@@ -31,31 +31,36 @@
     @media (max-width: 800px) { .lab.segment .fig { width: 100%; } }
     .dn .check .math, .tight .check .math { font-size: clamp(12px, 1.35vw, 15.5px); }
     .how li { margin: 0.3vh 0; }
+    .lab.world .fig, .lab.sec .fig, .lab.tri .fig { width: min(300px, 24vw); background: #0f0f0f; border-radius: 14px; }
+    .lab.world .read, .lab.sec .read, .lab.tri .read { font-size: clamp(12px, 1.3vw, 15.5px); line-height: 1.55; }
+    .lab.world .verdict, .lab.sec .verdict, .lab.tri .verdict { font-size: clamp(12px, 1.25vw, 14.5px); }
+    .lab.world .picks button, .lab.tri .picks button { font-size: clamp(11px, 1.15vw, 14px); }
+    @media (max-width: 800px) { .lab.world .fig, .lab.sec .fig, .lab.tri .fig { width: 100%; } }
   </style>
 </head>
-<body data-deck-name="1.4 · Session 2" data-help-note="Work through this deck on your own. Use the arrow keys or the arrow buttons to move. On every slide, try the step on paper first, then tap the box to check. Click any figure to enlarge it. In the Segment Lab, drag the sliders or tap the angle buttons.">
+<body data-deck-name="1.4 · Session 2" data-help-note="Use the arrow keys or the arrow buttons to move. On every slide, try the step on paper first, then tap the box to check. Click any figure to enlarge it. In the labs, drag the sliders or tap the buttons.">
 
 <!-- 1 · title + how to work today -->
 <section class="slide active">
-  <p class="eyebrow">9709 Pure 1 · 1.4 Circular Measure · Session 2 of 2 · work at your own pace</p>
+  <p class="eyebrow">9709 Pure 1 · 1.4 Circular Measure · Session 2 of 2</p>
   <h1>Segments and Compound Shapes</h1>
   <p class="muted">Session 1 gave you the arc and the sector. Today: the segment, then shapes built from sectors and triangles, with two real Cambridge questions.</p>
   <div class="cols" style="margin-top:0.6vh">
     <div><div class="agenda">
-      <div class="row"><span>Do Now, and why this matters</span><span class="t">7 min</span></div>
-      <div class="row"><span>Triangle area, then segment = sector − triangle</span><span class="t">14 min</span></div>
+      <div class="row"><span>Do Now, and where you will see it</span><span class="t">9 min</span></div>
+      <div class="row"><span>Where the two formulas come from</span><span class="t">10 min</span></div>
+      <div class="row"><span>The triangle, then segment = sector − triangle</span><span class="t">13 min</span></div>
       <div class="row"><span>Angles in a triangle, in radians</span><span class="t">4 min</span></div>
       <div class="row"><span>Cambridge: November 2020, Paper 12, <span class="lit">Q8</span></span><span class="t">15 min</span></div>
-      <div class="row"><span>Cambridge: Specimen Paper 1, <span class="lit">Q9</span></span><span class="t">9 min</span></div>
-      <div class="row"><span>Practice, recap and exit ticket</span><span class="t">9 min</span></div>
+      <div class="row"><span>Exit check, then workbook practice</span><span class="t">rest</span></div>
     </div></div>
     <div><div class="card how">
-      <p class="eyebrow">How to work today</p>
+      <p class="eyebrow">Today</p>
       <ol class="small">
         <li>Paper and calculator out. Put the calculator in <b>radians</b> mode now.</li>
-        <li>Each step is hidden in a box. <b>Write your own step first</b>, then tap the box to check it.</li>
+        <li><b>Write your own step first</b>, then we check it together.</li>
         <li>Keep 4 or more figures in your working. Round only the final answer.</li>
-                <li>Put your name on your paper and hand it in at the end of class.</li>
+        <li>The exit check is on paper, with your name, before you leave.</li>
       </ol>
     </div></div>
   </div>
@@ -102,27 +107,49 @@
   </div>
 </section>
 
-<!-- 3 · why this matters -->
-<section class="slide duo">
-  <p class="eyebrow">Why this matters · 2 min</p>
-  <h2>Real shapes are rarely a single sector. They are sectors with pieces added or cut away.</h2>
-  <div class="cols" style="margin-top:0.4vh">
-    <div><div class="card">
-      <p class="eyebrow">Where you will see it</p>
-      <p class="small"><b>A windshield wiper</b> wipes a band of glass: a big sector with a small sector cut out where the arm has no rubber.</p>
-      <p class="small"><b>An arched doorway or window</b>, like the arches along the streets of Christiansted, has a curved top. The piece above the straight line is a segment.</p>
-      <p class="small"><b>A slice of pizza with the crust cut off</b> is a sector minus a segment.</p>
-    </div></div>
-    <div><div class="card">
-      <p class="eyebrow">On the exam</p>
-      <p class="small">Circular measure questions on recent Paper 1s were worth <b>4 to 10 marks</b> each. Almost all of them are compound shapes: you are never told "find the segment"; you have to see it.</p>
-      <p class="small">Today's method for any shaded region: <b>name the shapes it is made of, find each one, then add or subtract.</b></p>
-      <p class="small">From today on, you use <b>sin</b>, so the calculator mode matters again: radians.</p>
-    </div></div>
+<!-- 3 · where you will see it (interactive) -->
+<section class="slide">
+  <p class="eyebrow">Where you will see it · 3 min</p>
+  <h2>Real shapes are sectors, triangles and segments, added or cut away. Pick one and drag the angle.</h2>
+  <div class="lab world" id="lab-world"></div>
+  <div class="cols" style="margin-top:0.6vh">
+    <div><p class="small"><b>On the exam:</b> recent Paper 1 circular measure questions were worth 4 to 10 marks, and almost all of them are compound shapes. You are never told "find the segment"; you have to see it.</p></div>
+    <div><p class="small"><b>The method for any shaded region:</b> name the shapes it is made of, find each one, then add or subtract.</p></div>
   </div>
 </section>
 
-<!-- 4 · triangle area -->
+<!-- 4 · where the sector formula comes from -->
+<section class="slide">
+  <p class="eyebrow">Where the formulas come from · 1 · the sector (Session 1)</p>
+  <h2>A sector is a fraction of the whole circle: \(\dfrac{\theta}{2\pi}\) of it, because a full turn is \(2\pi\).</h2>
+  <div class="lab sec" id="lab-sec"></div>
+  <div class="cols" style="margin-top:0.6vh">
+    <div>
+      <div class="math small">arc \(= \dfrac{\theta}{2\pi} \times 2\pi r = r\theta\)</div>
+      <div class="math small result">area \(= \dfrac{\theta}{2\pi} \times \pi r^2 = \tfrac{1}{2}r^2\theta\)</div>
+    </div>
+    <div><p class="small"><b>No sin here.</b> The edge is a curve, and \(\theta\) itself says how much of the circle you have. Check: \(\theta = \pi\) is half the circle, and \(\tfrac{1}{2}r^2\pi\) is half of \(\pi r^2\).</p></div>
+  </div>
+</section>
+
+<!-- 5 · where half ab sin C comes from -->
+<section class="slide">
+  <p class="eyebrow">Where the formulas come from · 2 · the triangle</p>
+  <h2>Area \(= \tfrac{1}{2} \times \text{base} \times \text{height}\). The height is hidden, and sin finds it: \(h = b\sin C\).</h2>
+  <div class="lab tri" id="lab-tri"></div>
+  <div class="cols" style="margin-top:0.6vh">
+    <div>
+      <div class="math small"><span class="lbl">green right triangle:</span>&nbsp; \(\sin C = \dfrac{h}{b}\), so \(h = b\sin C\)</div>
+      <div class="math small result">area \(= \tfrac{1}{2} \times a \times b\sin C = \tfrac{1}{2}ab\sin C\)</div>
+    </div>
+    <div>
+      <p class="small"><b>Any triangle,</b> as long as \(C\) is the angle <i>between</i> \(a\) and \(b\). At \(90^\circ\), \(\sin C = 1\) and it becomes \(\tfrac{1}{2}ab\), the right-triangle formula.</p>
+      <p class="small"><b>In a sector:</b> both sides are radii (\(a = b = r\)) and the angle between them is \(\theta\), so the triangle is \(\tfrac{1}{2}r^2\sin\theta\). Next slide.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6 · triangle area -->
 <section class="slide duo">
   <p class="eyebrow">New · the triangle inside a sector</p>
   <h2>Triangle \(OAB\) has two sides of length \(r\) with the angle \(\theta\) between them, so its area is \(\tfrac{1}{2}r^2\sin\theta\).</h2>
@@ -132,7 +159,7 @@
       <p class="key"><span class="sw rad"></span>radii \(OA\), \(OB\) &nbsp; <span class="sw gold"></span>chord \(AB\) &nbsp; <span class="sw red"></span>triangle \(OAB\)</p>
     </div></div>
     <div><div class="card">
-      <p class="small"><b>The rule you used in the Do Now:</b> a triangle with two sides \(a\) and \(b\) and the angle \(C\) <i>between</i> them has area \(\tfrac{1}{2}ab\sin C\). No height needed.</p>
+      <p class="small"><b>From the last slide:</b> two sides \(a\) and \(b\) with the angle \(C\) <i>between</i> them give area \(\tfrac{1}{2}ab\sin C\).</p>
       <p class="small"><b>In a sector:</b> the two sides are both radii, \(a = b = r\), and the angle between them is \(\theta\).</p>
       <div class="math small result">triangle \(OAB = \tfrac{1}{2}r^2\sin\theta\)</div>
       <p class="small">It looks like the sector formula \(\tfrac{1}{2}r^2\theta\), with \(\sin\theta\) in place of \(\theta\). Don't mix them up.</p>
@@ -149,7 +176,7 @@
   </div>
 </section>
 
-<!-- 5 · segment lab -->
+<!-- 7 · segment lab -->
 <section class="slide">
   <p class="eyebrow">Segment Lab · segment = sector − triangle</p>
   <h2>The segment is the sector with the triangle taken away. Drag \(\theta\) and watch all three areas.</h2>
@@ -160,7 +187,7 @@
   </div>
 </section>
 
-<!-- 6 · worked example -->
+<!-- 8 · worked example -->
 <section class="slide duo tight">
   <p class="eyebrow">Worked example · segment area, exactly</p>
   <h2>A sector has radius 6 cm and angle \(\dfrac{2\pi}{3}\). Find the area of the segment cut off by the chord, exactly and to 3 s.f.</h2>
@@ -182,7 +209,7 @@
   </div>
 </section>
 
-<!-- 7 · angles in a triangle -->
+<!-- 9 · angles in a triangle -->
 <section class="slide duo tight">
   <p class="eyebrow">Angles in radians · needed for the Cambridge questions</p>
   <h2>The angles of a triangle add to \(\pi\), and a straight line is \(\pi\).</h2>
@@ -211,7 +238,7 @@
   </div>
 </section>
 
-<!-- 8 · Nov 2020 Q8 (a) -->
+<!-- 10 · Nov 2020 Q8 (a) -->
 <section class="slide duo tight">
   <p class="eyebrow">Cambridge · November 2020, Paper 12, <span class="lit">Q8</span> · part (a) · 3 marks</p>
   <h2>Part (a): the shaded region is the triangle with the sector taken away.</h2>
@@ -238,7 +265,7 @@
   </div>
 </section>
 
-<!-- 9 · Nov 2020 Q8 (b) -->
+<!-- 11 · Nov 2020 Q8 (b) -->
 <section class="slide duo tight">
   <p class="eyebrow">Cambridge · November 2020, Paper 12, <span class="lit">Q8</span> · part (b) · 4 marks</p>
   <h2>Part (b): in the case where \(r = 10\) and \(\theta = 0.6\), find the perimeter of the shaded region.</h2>
@@ -266,7 +293,7 @@
   </div>
 </section>
 
-<!-- 10 · Specimen Q9 -->
+<!-- 12 · Specimen Q9 -->
 <section class="slide duo tight">
   <p class="eyebrow">Cambridge · Specimen Paper 1, <span class="lit">Q9</span> · 7 marks</p>
   <h2>Two circles. The shaded region is half the small circle with a segment of the big circle taken away.</h2>
@@ -296,7 +323,7 @@
   </div>
 </section>
 
-<!-- 11 · practice -->
+<!-- 13 · practice -->
 <section class="slide duo tight">
   <p class="eyebrow">Practice · 5 min · on paper, then check</p>
   <h2>Two more. Give exact answers where you can, otherwise 3 s.f.</h2>
@@ -320,7 +347,7 @@
   </div>
 </section>
 
-<!-- 12 · recap + homework -->
+<!-- 14 · recap + homework -->
 <section class="slide">
   <p class="eyebrow">Recap and homework · 2 min</p>
   <h2>Name the shapes, find each one, then add or subtract.</h2>
@@ -328,28 +355,27 @@
   <p><b>Segment:</b> sector − triangle \(= \tfrac{1}{2}r^2(\theta - \sin\theta)\). Its perimeter is arc + chord.</p>
   <p><b>Angles:</b> a triangle's angles add to \(\pi\). Use the angle <i>between</i> the two sides in \(\tfrac{1}{2}ab\sin C\), and the angle <i>opposite</i> the side you want in the cosine rule.</p>
   <div class="card" style="margin-top:0.6vh">
-    <p class="small"><b>Homework.</b> Finish the If-time slide. <b>Exit ticket due Thursday, November 19, 11:59 pm</b>. Hand in your paper with today's working before you leave.</p>
+    <p class="small"><b>Homework.</b> Read the textbook, pages 297 to 306 (sections 8.7 to 8.9). Do the workbook questions on the board (Chapter 8, circular measure). If you have time, try the last slide of this deck.</p>
   </div>
 </section>
 
-<!-- 13 · exit ticket -->
+<!-- 15 · exit check (paper) -->
 <section class="slide">
-  <p class="eyebrow">Exit ticket · 5 min · Schoology, Paper 1 → 1.4 Circular Measure</p>
-  <h2>Four questions. Work on paper first, then enter your answers in Schoology.</h2>
+  <p class="eyebrow">Exit check · 6 min · on paper, no notes, calculator in radians</p>
+  <h2>Three parts. Name on your paper, show your working, hand it in.</h2>
   <div class="cols" style="margin-top:0.4vh">
     <div>
-      <div class="card"><p class="small"><b>1.</b> Triangle \(OAB\) has \(OA = OB = 9\) cm and angle \(AOB = 0.8\) radians. Find its area.</p></div>
-      <div class="card"><p class="small"><b>2.</b> Triangle \(PQR\) is isosceles with \(PQ = PR\) and angle \(QPR = 1.4\) radians. Find angle \(PQR\).</p></div>
+      <div class="card"><p class="small"><b>1.</b> Triangle \(OAB\) has \(OA = OB = 7\) cm and angle \(AOB = 1.1\) radians. Find its area. <span class="marks">[2]</span></p></div>
     </div>
     <div>
-      <div class="card"><p class="small"><b>3.</b> A sector has radius 4 cm and angle \(\tfrac{\pi}{3}\). Find the exact area of the segment cut off by its chord.</p></div>
-      <div class="card"><p class="small"><b>4.</b> Sector \(OAB\) has radius 12 cm and angle 0.9 radians. Find the area of the segment between the chord \(AB\) and the arc \(AB\). Show your working.</p></div>
+      <div class="card"><p class="small"><b>2.</b> Sector \(OAB\) has radius 10 cm and angle 1.2 radians.</p>
+        <p class="small">(a) Find the area of the segment between the chord \(AB\) and the arc \(AB\). <span class="marks">[3]</span></p>
+        <p class="small">(b) Find the perimeter of the segment. <span class="marks">[3]</span></p></div>
     </div>
   </div>
-  <div class="math result">Submit when you finish. An attempt left open scores nothing.</div>
 </section>
 
-<!-- 14 · if time -->
+<!-- 16 · if time -->
 <section class="slide duo tight">
   <p class="eyebrow">If time, else finish at home · on your own</p>
   <h2>Three more compound shapes.</h2>
@@ -459,6 +485,140 @@
     s += K.txt(-14, -12, 'A', W, 14) + K.txt(B[0] - 14, 0, 'B', W, 14) + K.txt(E[0] + 14, 0, 'E', W, 14) + K.txt(10, C[1] - 14, 'C', W, 14) + K.txt(10, D[1] + 14, 'D', W, 14) + K.txt(-12, -r / 2, 'r', W, 13);
     s += '<circle cx="0" cy="0" r="3" fill="' + W + '"/><circle cx="' + B[0] + '" cy="0" r="3" fill="' + W + '"/>';
     fit(svg, s, [B[0] - Rb, r + 4], [-Rb, Rb], 22);
+  })();
+
+  /* slides 3 to 5: Where you will see it, the sector fraction, the hidden height */
+  function arcD(cx, cy, R, a0, a1, rev) {
+    var q = K.at(cx, cy, R, rev ? a0 : a1), lg = (a1 - a0) > P ? 1 : 0;
+    return ' A' + R.toFixed(1) + ',' + R.toFixed(1) + ' 0 ' + lg + ' ' + (rev ? 1 : 0) + ' ' + pt(q);
+  }
+  function fmt(x) { return x >= 1000 ? Math.round(x).toLocaleString('en-US') : x.toFixed(1); }
+  function pressOnly(btns, b) { btns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); }
+
+  /* slide 3: three real shapes */
+  (function () {
+    var box = document.getElementById('lab-world'); if (!box) return;
+    var KINDS = { wiper: [0.6, 2.6, 2.1], arch: [0.8, 3.1, 2.0], pizza: [0.3, 1.3, 0.7] };
+    box.innerHTML = '<svg class="fig" viewBox="0 0 320 250" role="img" aria-label="The chosen real shape drawn as sectors, triangles and segments"></svg>' +
+      '<div class="panel"><div class="picks" role="group" aria-label="Choose a shape">' +
+      '<button type="button" data-k="wiper" aria-pressed="true">Windshield wiper</button>' +
+      '<button type="button" data-k="arch" aria-pressed="false">Arched window</button>' +
+      '<button type="button" data-k="pizza" aria-pressed="false">Pizza, crust off</button></div>' +
+      '<label for="wTh">angle θ = <span class="cval" id="wThV"></span> rad</label>' +
+      '<input type="range" id="wTh" min="0.6" max="2.6" step="0.01" value="2.1">' +
+      '<div class="read" id="wRead"></div><div class="verdict ok" id="wVer"></div></div>';
+    var svg = box.querySelector('svg'), rng = box.querySelector('#wTh'), tv = box.querySelector('#wThV'),
+        rd = box.querySelector('#wRead'), ver = box.querySelector('#wVer'), kind = 'wiper',
+        btns = [].slice.call(box.querySelectorAll('.picks button'));
+    function draw() {
+      var t = +rng.value, a0 = P / 2 - t / 2, a1 = P / 2 + t / 2, s = '', rows, v;
+      tv.textContent = t.toFixed(2);
+      if (kind === 'wiper') {
+        var c = [160, 220], R = 55 * 2.6, r = 15 * 2.6, Po = K.at(c[0], c[1], R, a0), Pi = K.at(c[0], c[1], r, a1), e = K.at(c[0], c[1], R, a1);
+        s += '<path d="M14,222 L306,222 L272,30 L48,30 Z" fill="rgba(255,255,255,0.04)" stroke="' + GR + '" stroke-width="1.5"/>';
+        s += '<path d="M' + pt(Po) + arcD(c[0], c[1], R, a0, a1) + ' L' + pt(Pi) + arcD(c[0], c[1], r, a0, a1, true) + ' Z" fill="rgba(0,229,255,0.28)" stroke="' + CY + '" stroke-width="2"/>';
+        s += '<path d="M' + pt(c) + ' L' + pt(K.at(c[0], c[1], r, a0)) + arcD(c[0], c[1], r, a0, a1) + ' Z" fill="none" stroke="' + GR + '" stroke-width="1.5" stroke-dasharray="5 4"/>';
+        s += K.line(c, e, W, 2.4) + K.line(Pi, e, GO, 5) + '<circle cx="160" cy="220" r="5" fill="' + W + '"/>';
+        s += K.txt(160, 118, 'wiped glass', CY, 13) + K.txt(160, 244, 'pivot', GR, 12);
+        var big = 0.5 * 55 * 55 * t, sm = 0.5 * 15 * 15 * t;
+        rows = ['<span class="lw">big sector ½(55²)θ =</span> ' + fmt(big) + ' cm²', '<span class="lw">small sector ½(15²)θ =</span> ' + fmt(sm) + ' cm²', '<span class="lw">wiped = big − small =</span> <b>' + fmt(big - sm) + ' cm²</b>'];
+        v = 'Shapes: big sector − small sector. The rubber blade (gold) runs from 15 cm to 55 cm from the pivot.';
+      } else if (kind === 'arch') {
+        var k = 1.25, rr = 60 * k, h = t / 2, cx0 = 160, cy0 = 85 + rr * Math.cos(h), x0 = cx0 - rr * Math.sin(h), x1 = cx0 + rr * Math.sin(h), A0 = K.at(cx0, cy0, rr, a0);
+        s += '<rect x="' + x0.toFixed(1) + '" y="85" width="' + (x1 - x0).toFixed(1) + '" height="' + (100 * k) + '" fill="rgba(0,229,255,0.16)" stroke="' + W + '" stroke-width="2"/>';
+        s += '<path d="M' + pt(A0) + arcD(cx0, cy0, rr, a0, a1) + ' Z" fill="rgba(255,196,107,0.38)" stroke="' + W + '" stroke-width="2"/>';
+        s += K.line([x0, 85], [x1, 85], GO, 2, '6 4');
+        s += K.txt(x1 + 8, 72, 'segment', GO, 12, 'start') + K.txt(x1 + 8, 150, 'rectangle', CY, 12, 'start') + K.txt(160, 230, 'chord = width', GR, 12);
+        var ch = 2 * 60 * Math.sin(h), rect = ch * 100, seg = 0.5 * 3600 * (t - Math.sin(t));
+        rows = ['<span class="lw">width = chord = 2(60) sin(θ/2) =</span> ' + ch.toFixed(1) + ' cm', '<span class="lw">rectangle = width × 100 =</span> ' + fmt(rect) + ' cm²', '<span class="lw">segment = ½(60²)(θ − sin θ) =</span> ' + fmt(seg) + ' cm²', '<span class="lw">glass = rectangle + segment =</span> <b>' + fmt(rect + seg) + ' cm²</b>'];
+        v = 'Shapes: rectangle + segment. The arch is part of a circle of radius 60 cm, above a window 100 cm tall.';
+      } else {
+        var cp = [160, 232], R2 = 20 * 9.5, A = K.at(cp[0], cp[1], R2, a0), B = K.at(cp[0], cp[1], R2, a1);
+        s += '<path d="M' + pt(cp) + ' L' + pt(A) + arcD(cp[0], cp[1], R2, a0, a1) + ' Z" fill="rgba(255,196,107,0.35)"/>';
+        s += '<path d="M' + pt(A) + arcD(cp[0], cp[1], R2, a0, a1) + ' Z" fill="rgba(196,120,60,0.65)"/>';
+        s += '<path d="M' + pt(A) + arcD(cp[0], cp[1], R2, a0, a1) + '" fill="none" stroke="#c4783c" stroke-width="6"/>';
+        s += K.line(cp, A, W, 2) + K.line(cp, B, W, 2) + K.line(A, B, W, 2, '6 4');
+        s += K.txt(160, 26, 'crust cut off', GO, 12) + K.txt(160, 175, 'what is left', W, 12);
+        var sec = 200 * t, sg = 200 * (t - Math.sin(t)), tri = 200 * Math.sin(t);
+        rows = ['<span class="lw">whole slice (sector) ½(20²)θ =</span> ' + fmt(sec) + ' cm²', '<span class="lw">crust cut off (segment) =</span> ' + fmt(sg) + ' cm²', '<span class="lw">what is left = sector − segment =</span> <b>' + fmt(sec - sg) + ' cm²</b>', '<span class="lw">check, triangle ½(20²) sin θ =</span> ' + fmt(tri) + ' cm²'];
+        v = 'Shapes: sector − segment. What is left is the triangle, so it matches ½r² sin θ.';
+      }
+      svg.innerHTML = s; rd.innerHTML = rows.join('<br>'); ver.textContent = v;
+    }
+    btns.forEach(function (b) {
+      b.addEventListener('click', function () {
+        kind = b.getAttribute('data-k'); pressOnly(btns, b);
+        var g = KINDS[kind]; rng.min = g[0]; rng.max = g[1]; rng.value = g[2]; draw();
+      });
+    });
+    rng.addEventListener('input', draw); draw();
+  })();
+
+  /* slide 4: a sector is theta / 2pi of the circle */
+  (function () {
+    var box = document.getElementById('lab-sec'); if (!box) return;
+    box.innerHTML = '<svg class="fig" viewBox="0 0 300 260" role="img" aria-label="A circle of radius 5 cm with a sector of angle theta shaded"></svg>' +
+      '<div class="panel"><label for="sTh">θ = <span class="cval" id="sThV"></span> rad, r = 5 cm</label>' +
+      '<input type="range" id="sTh" min="0.2" max="6.28" step="0.01" value="1.2">' +
+      '<div class="read" id="sRead"></div><div class="verdict ok" id="sVer"></div></div>';
+    var svg = box.querySelector('svg'), rng = box.querySelector('#sTh'), tv = box.querySelector('#sThV'), rd = box.querySelector('#sRead'), ver = box.querySelector('#sVer');
+    function draw() {
+      var t = +rng.value, c = [150, 130], R = 105, s = '', full = t > 2 * P - 0.01;
+      tv.textContent = t.toFixed(2);
+      s += '<circle cx="150" cy="130" r="' + R + '" fill="none" stroke="' + GR + '" stroke-width="1.5" stroke-dasharray="5 4"/>';
+      if (full) s += '<circle cx="150" cy="130" r="' + R + '" fill="rgba(0,229,255,0.22)" stroke="' + CY + '" stroke-width="3.2"/>';
+      else {
+        s += '<path d="M' + pt(c) + ' L' + pt(K.at(150, 130, R, 0)) + arcD(150, 130, R, 0, t) + ' Z" fill="rgba(0,229,255,0.22)"/>';
+        s += '<path d="M' + pt(K.at(150, 130, R, 0)) + arcD(150, 130, R, 0, t) + '" fill="none" stroke="' + CY + '" stroke-width="3.2"/>';
+        s += K.line(c, K.at(150, 130, R, t), W, 2);
+        s += '<path d="M' + pt(K.at(150, 130, 24, 0)) + arcD(150, 130, 24, 0, t) + '" fill="none" stroke="' + GO + '" stroke-width="2"/>';
+        var lp = K.at(150, 130, 40, t / 2); s += K.txt(lp[0], lp[1] + 5, 'θ', GO, 15);
+      }
+      s += K.line(c, K.at(150, 130, R, 0), W, 2) + K.txt(205, 148, 'r = 5', W, 13) + '<circle cx="150" cy="130" r="3.5" fill="' + W + '"/>';
+      svg.innerHTML = s;
+      var fr = t / (2 * P);
+      rd.innerHTML = '<span class="lw">fraction of the circle = θ ÷ 2π =</span> ' + fr.toFixed(3) +
+        '<br><span class="lw">arc = (θ ÷ 2π) × 2π(5) = 5θ =</span> <b>' + (5 * t).toFixed(1) + ' cm</b>' +
+        '<br><span class="lw">area = (θ ÷ 2π) × π(5²) = ½(5²)θ =</span> <b>' + (12.5 * t).toFixed(1) + ' cm²</b>';
+      ver.textContent = Math.abs(t - P) < 0.02 ? 'θ = π: half the circle, so half of π(5²) = 39.3 cm².' : full ? 'θ = 2π: the whole circle, π(5²) = 78.5 cm².' : 'The sector is ' + Math.round(100 * fr) + '% of the circle, so it gets ' + Math.round(100 * fr) + '% of the arc and ' + Math.round(100 * fr) + '% of the area.';
+    }
+    rng.addEventListener('input', draw); draw();
+  })();
+
+  /* slide 5: the hidden height h = b sin C */
+  (function () {
+    var box = document.getElementById('lab-tri'); if (!box) return;
+    box.innerHTML = '<svg class="fig" viewBox="0 98 320 156" role="img" aria-label="A triangle with base a = 8 and side b = 5 meeting at angle C; a dashed height from A to the base line forms a right triangle with hypotenuse b"></svg>' +
+      '<div class="panel"><div class="picks" role="group" aria-label="Set the angle C">' +
+      '<button type="button" data-c="0.5235988" aria-pressed="true">C = 30°</button>' +
+      '<button type="button" data-c="1.5707963" aria-pressed="false">C = 90°</button>' +
+      '<button type="button" data-c="2.6179939" aria-pressed="false">C = 150°</button></div>' +
+      '<label for="tC">angle C = <span class="cval" id="tCV"></span>, a = 8, b = 5</label>' +
+      '<input type="range" id="tC" min="0.3" max="2.84" step="any" value="0.5235988">' +
+      '<div class="read" id="tRead"></div><div class="verdict ok" id="tVer"></div></div>';
+    var svg = box.querySelector('svg'), rng = box.querySelector('#tC'), tv = box.querySelector('#tCV'), rd = box.querySelector('#tRead'), ver = box.querySelector('#tVer'),
+        btns = [].slice.call(box.querySelectorAll('.picks button'));
+    function draw() {
+      var C = +rng.value, Cp = [120, 220], Bp = [280, 220], A = [120 + 100 * Math.cos(C), 220 - 100 * Math.sin(C)], H = [A[0], 220], s = '', deg = Math.round(C * 180 / P);
+      tv.textContent = C.toFixed(2) + ' rad (' + deg + '°)';
+      if (A[0] < 119) s += K.line([A[0] - 6, 220], Cp, GR, 1.5, '5 4');
+      s += '<path d="M' + pt(Cp) + ' L' + pt(H) + ' L' + pt(A) + ' Z" fill="rgba(79,224,138,0.24)"/>';
+      s += '<path d="M' + pt(Cp) + ' L' + pt(Bp) + ' L' + pt(A) + ' Z" fill="none" stroke="' + W + '" stroke-width="2.4" stroke-linejoin="round"/>';
+      s += K.line(A, H, GO, 2.4, '6 4');
+      if (Math.abs(H[0] - 120) > 12) { var sd = H[0] > 120 ? -1 : 1; s += '<polyline points="' + pt([H[0] + sd * 9, 220]) + ' ' + pt([H[0] + sd * 9, 211]) + ' ' + pt([H[0], 211]) + '" fill="none" stroke="' + W + '" stroke-width="1.4"/>'; }
+      s += '<path d="M' + pt(K.at(120, 220, 22, 0)) + arcD(120, 220, 22, 0, C) + '" fill="none" stroke="' + GO + '" stroke-width="2"/>';
+      s += K.txt(108, 238, 'C', W, 14) + K.txt(292, 238, 'B', W, 14) + K.txt(A[0], A[1] - 10, 'A', W, 14);
+      s += K.txt(200, 244, 'a = 8', GR, 12) + K.txt(H[0] + (H[0] >= 120 ? 16 : -16), (A[1] + 220) / 2 + 4, 'h', GO, 14);
+      var m = C > P / 2 ? [(120 + A[0]) / 2 + 12, (220 + A[1]) / 2 - 12] : [(120 + A[0]) / 2 - 18 * Math.sin(C), (220 + A[1]) / 2 - 18 * Math.cos(C)]; s += K.txt(m[0], m[1], 'b = 5', W, 12);
+      svg.innerHTML = s;
+      var h = 5 * Math.sin(C);
+      rd.innerHTML = '<span class="lw">h = b sin C = 5 sin C =</span> <b>' + h.toFixed(2) + '</b><br><span class="lw">area = ½ × a × h = ½ × 8 × ' + h.toFixed(2) + ' =</span> <b>' + (4 * h).toFixed(2) + ' cm²</b>';
+      ver.textContent = Math.abs(C - P / 2) < 0.02 ? 'C = 90°: sin C = 1, so the height is b itself and the area is ½ab, the right-triangle formula.'
+        : C > P / 2 ? 'C is obtuse: the height lands outside the base (dashed), and sin C is still positive, so ½ab sin C still works.'
+        : 'No height was given. The green right triangle has hypotenuse b, so sin finds the height.';
+    }
+    btns.forEach(function (b) { b.addEventListener('click', function () { pressOnly(btns, b); rng.value = b.getAttribute('data-c'); draw(); }); });
+    rng.addEventListener('input', function () { pressOnly(btns, null); draw(); }); draw();
   })();
 
   /* click any figure to enlarge it */
