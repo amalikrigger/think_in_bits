@@ -1,0 +1,443 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <title>Exact Values and Angles of Any Size</title>
+  <link rel="icon" type="image/png" href="../../../images/favicon.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="../../assets/katex/katex.min.css">
+  <link rel="stylesheet" href="../../assets/deck.css">
+  <style>
+    svg.cg { width: 100%; max-width: 300px; height: auto; display: block; margin: 0 auto; background: #0f0f0f; border-radius: 14px; cursor: zoom-in; }
+    .slide.duo .card svg.cg { max-width: 260px; }
+    #cgZoom { position: fixed; inset: 0; z-index: 60; background: rgba(5,5,8,0.94); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; cursor: zoom-out; padding: 3vh 3vw; }
+    #cgZoom.on { display: flex; }
+    #cgZoom svg { width: auto; height: min(84vh, 92vw); max-width: 92vw; }
+    #cgZoom p { color: #b0b0b0; font-family: 'JetBrains Mono', monospace; font-size: clamp(12px, 1.4vw, 16px); margin: 0; }
+    .lab.unit .fig { width: min(300px, 25vw); background: #0f0f0f; border-radius: 14px; }
+    .lab.unit .read { font-size: clamp(12px, 1.3vw, 15.5px); line-height: 1.6; }
+    .lab.unit .verdict { font-size: clamp(12px, 1.25vw, 14.5px); }
+    .lab.unit .picks button { font-size: clamp(11px, 1.15vw, 14px); }
+    @media (max-width: 800px) { .lab.unit .fig { width: 100%; } }
+    table.ev { border-collapse: collapse; width: 100%; font-size: clamp(12px, 1.35vw, 16px); }
+    table.ev th, table.ev td { border: 1px solid rgba(255,255,255,0.12); padding: 0.55vh 0.6vw; text-align: center; }
+    table.ev th { color: var(--text-2, #b0b0b0); font-weight: 500; }
+    table.ev td:first-child, table.ev th:first-child { color: var(--accent, #00e5ff); }
+    .tight .check .math, .dn .check .math { font-size: clamp(12px, 1.35vw, 15.5px); }
+    .how li { margin: 0.3vh 0; }
+    .slide ul.small { font-size: clamp(12px, 1.35vw, 15.5px); margin: 0.4vh 0; }
+  </style>
+</head>
+<body data-deck-name="1.5 · Session 1" data-help-note="Use the arrow keys or the arrow buttons to move. On every slide, try the step on paper first, then tap the box to check. Click any figure to enlarge it. In the Unit Circle Lab, drag the slider or tap a preset angle.">
+
+<!-- 1 · title -->
+<section class="slide active">
+  <p class="eyebrow">9709 Pure 1 · 1.5 Trigonometry · Session 1 of 6</p>
+  <h1>Exact Values and Angles of Any Size</h1>
+  <p class="muted">No calculator: sin, cos and tan of 30°, 45° and 60° from two triangles. Then the unit circle, which gives sin, cos and tan for any angle, in degrees or radians.</p>
+  <div class="cols" style="margin-top:0.6vh">
+    <div><div class="agenda">
+      <div class="row"><span>Do Now, and why exact values matter</span><span class="t">7 min</span></div>
+      <div class="row"><span>Right-angle trig, then the 30°–60° triangle</span><span class="t">9 min</span></div>
+      <div class="row"><span>The 45° triangle and the exact-value table</span><span class="t">8 min</span></div>
+      <div class="row"><span>Exact values inside a triangle</span><span class="t">5 min</span></div>
+      <div class="row"><span>The unit circle: any angle</span><span class="t">8 min</span></div>
+      <div class="row"><span>Signs in the four quadrants, related angles, practice</span><span class="t">16 min</span></div>
+      <div class="row"><span>Exit check</span><span class="t">5 min</span></div>
+    </div></div>
+    <div><div class="card how">
+      <p class="eyebrow">Today</p>
+      <ol class="small">
+        <li><b>Calculators away</b> until the Unit Circle Lab. Exact values are not on the formula sheet.</li>
+        <li><b>Write your own step first</b>, then we check it together.</li>
+        <li>"Exact" means \(\tfrac{\sqrt{3}}{2}\), never 0.866.</li>
+        <li>The exit check is on paper, with your name, before you leave.</li>
+      </ol>
+    </div></div>
+  </div>
+</section>
+
+<!-- 2 · do now -->
+<section class="slide duo dn">
+  <p class="eyebrow">Do Now · 5 min · no notes</p>
+  <h2>Three questions: two from 1.4, one from Pre-Calculus.</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <p class="small"><b>1.</b> A sector has radius 4 cm and angle \(\tfrac{\pi}{3}\). Find its exact area.</p>
+      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans">
+        <div class="math small">\(\tfrac{1}{2}r^2\theta = \tfrac{1}{2} \times 16 \times \tfrac{\pi}{3}\)</div>
+        <div class="math small result">\(\dfrac{8\pi}{3}\) cm²</div></div></div>
+    </div></div>
+    <div><div class="card">
+      <p class="small"><b>2.</b> A sector has radius 6 cm and angle \(\tfrac{\pi}{2}\). Find the exact area of the segment cut off by its chord.</p>
+      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans">
+        <div class="math small">\(\tfrac{1}{2}(36)\left(\tfrac{\pi}{2} - \sin\tfrac{\pi}{2}\right) = 18\left(\tfrac{\pi}{2} - 1\right)\)</div>
+        <div class="math small result">\(9\pi - 18\) cm²</div></div></div>
+    </div></div>
+    <div><div class="card">
+      <p class="small"><b>3.</b> A right-angled triangle has sides 3, 4 and 5. Angle \(A\) is opposite the side 3. Find \(\sin A\), \(\cos A\) and \(\tan A\).</p>
+      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans">
+        <div class="math small">opposite 3, adjacent 4, hypotenuse 5</div>
+        <div class="math small result">\(\sin A = \tfrac{3}{5}\), \(\cos A = \tfrac{4}{5}\), \(\tan A = \tfrac{3}{4}\)</div></div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 3 · why this matters -->
+<section class="slide duo">
+  <p class="eyebrow">Why this matters · 2 min</p>
+  <h2>Exact values are not on the formula sheet, and anything that turns needs angles past 90°.</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <p class="eyebrow">On the exam</p>
+      <p class="small">The list of formulae (MF19) gives no exact values, and "exact" questions do not accept 0.866 for \(\tfrac{\sqrt{3}}{2}\). The Cambridge learner guide says it plainly: know sin, cos and tan of 30°, 45° and 60°.</p>
+      <p class="small"><b>June 2024 Paper 12, Q5</b> starts with the first two terms \(\tan\theta\) and \(\sin\theta\) at \(\theta = \tfrac{\pi}{4}\). You need \(1\) and \(\tfrac{1}{\sqrt{2}}\) on sight before the question even begins.</p>
+    </div></div>
+    <div><div class="card">
+      <p class="eyebrow">Where you will see it</p>
+      <p class="small"><b>A Ferris wheel seat</b> or <b>a wind turbine blade</b> turns through 90°, 180°, 270° and on. Its height is a sine of the angle, so we need sin for any angle, not just inside a triangle.</p>
+      <p class="small"><b>The tide at Christiansted harbor</b> rises and falls in a repeating wave. That wave is the sine graph we draw on Friday.</p>
+      <p class="small">Today builds the values. Friday turns them into graphs.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- 4 · right-angle trig recap -->
+<section class="slide duo">
+  <p class="eyebrow">Recap · right-angled triangles · 3 min</p>
+  <h2>In a right-angled triangle, sin, cos and tan are ratios of two sides.</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <svg class="cg" id="fig-rt" aria-label="A right-angled triangle with angle theta at the bottom left, the hypotenuse, the side opposite theta and the side adjacent to theta labelled; the top angle is 90 degrees minus theta"></svg>
+    </div></div>
+    <div><div class="card">
+      <div class="math small">\(\sin\theta = \dfrac{\text{opposite}}{\text{hypotenuse}}\)</div><div class="math small">\(\cos\theta = \dfrac{\text{adjacent}}{\text{hypotenuse}}\)</div><div class="math small">\(\tan\theta = \dfrac{\text{opposite}}{\text{adjacent}}\)</div>
+      <p class="small"><b>One more fact from the same triangle.</b> The top angle is \(90^\circ - \theta\). The side opposite \(\theta\) is adjacent to the top angle, so</p>
+      <div class="math small result">\(\sin\theta = \cos(90^\circ - \theta)\) and \(\cos\theta = \sin(90^\circ - \theta)\)</div>
+      <p class="small"><b>Your turn:</b> \(\cos 50^\circ = \sin\ ?\)</p>
+      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans">
+        <div class="math small result">\(\sin 40^\circ\), because \(90^\circ - 50^\circ = 40^\circ\)</div></div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 5 · 30 and 60 -->
+<section class="slide duo tight">
+  <p class="eyebrow">Exact values · 1 · 30° and 60°</p>
+  <h2>Cut an equilateral triangle of side 2 in half. The half is a 30°–60°–90° triangle.</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <svg class="cg" id="fig-eq" aria-label="Equilateral triangle ABC of side 2 with the line of symmetry AD; triangle ABD has angle 60 degrees at B, 30 degrees at A, BD = 1 and AD = root 3"></svg>
+      <p class="small">All angles of an equilateral triangle are 60°. The line of symmetry \(AD\) halves the base and the top angle.</p>
+    </div></div>
+    <div><div class="card">
+      <div class="check" tabindex="0"><div class="math small">Step 1 · the sides of triangle \(ABD\). Tap.</div><div class="ans">
+        <div class="math small">\(AB = 2\), \(BD = 1\) (half of 2), angle \(B = 60^\circ\), angle \(BAD = 30^\circ\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">Step 2 · the height \(AD\). Tap.</div><div class="ans">
+        <div class="math small">Pythagoras: \(AD^2 + 1^2 = 2^2\), so \(AD = \sqrt{3}\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">Step 3 · read the ratios. Tap.</div><div class="ans">
+        <div class="math small result">\(\sin 60^\circ = \tfrac{\sqrt{3}}{2}\quad \cos 60^\circ = \tfrac{1}{2}\quad \tan 60^\circ = \sqrt{3}\)</div>
+        <div class="math small result">\(\sin 30^\circ = \tfrac{1}{2}\quad \cos 30^\circ = \tfrac{\sqrt{3}}{2}\quad \tan 30^\circ = \tfrac{1}{\sqrt{3}}\)</div>
+        <p class="small">\(\tfrac{1}{\sqrt{3}}\) and \(\tfrac{\sqrt{3}}{3}\) are the same number; Cambridge accepts either.</p></div></div>
+      <p class="small">Notice \(\sin 30^\circ = \cos 60^\circ\): the recap fact from the last slide.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- 6 · 45, 0 and 90 -->
+<section class="slide duo tight">
+  <p class="eyebrow">Exact values · 2 · 45°, then 0° and 90°</p>
+  <h2>A right-angled isosceles triangle with equal sides 1 gives 45°.</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <svg class="cg" id="fig-45" aria-label="Right-angled isosceles triangle PQR with PR = QR = 1, angle 45 degrees at P and hypotenuse PQ = root 2"></svg>
+      <div class="check" tabindex="0"><div class="math small">The hypotenuse, then the ratios. Tap.</div><div class="ans">
+        <div class="math small">\(PQ = \sqrt{1^2 + 1^2} = \sqrt{2}\)</div>
+        <div class="math small result">\(\sin 45^\circ = \cos 45^\circ = \tfrac{1}{\sqrt{2}}\quad \tan 45^\circ = 1\)</div>
+        <p class="small">\(\tfrac{1}{\sqrt{2}} = \tfrac{\sqrt{2}}{2}\), either form.</p></div></div>
+    </div></div>
+    <div><div class="card">
+      <p class="small"><b>0° and 90°.</b> Squash a triangle with hypotenuse 1 until the angle at the bottom is 0°: the opposite side shrinks to 0 and the adjacent side becomes 1. Stand it up until the angle is 90°: now the opposite side is 1 and the adjacent side is 0.</p>
+      <div class="check" tabindex="0"><div class="math small">So the values are… Tap.</div><div class="ans">
+        <div class="math small">\(\sin 0^\circ = 0,\ \cos 0^\circ = 1,\ \tan 0^\circ = 0\)</div>
+        <div class="math small">\(\sin 90^\circ = 1,\ \cos 90^\circ = 0\)</div>
+        <div class="math small result">\(\tan 90^\circ = \tfrac{1}{0}\) is <b>undefined</b>: you cannot divide by 0</div></div></div>
+      <p class="small">The unit circle later today shows the same thing with no squashing.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- 7 · table + example -->
+<section class="slide duo tight">
+  <p class="eyebrow">The exact-value table · learn it</p>
+  <h2>One table, in degrees and radians. The sin row counts up: \(\tfrac{\sqrt{0}}{2}, \tfrac{\sqrt{1}}{2}, \tfrac{\sqrt{2}}{2}, \tfrac{\sqrt{3}}{2}, \tfrac{\sqrt{4}}{2}\).</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <table class="ev" aria-label="Exact values of sin, cos and tan">
+        <tr><th>θ</th><th>0</th><th>30° = \(\tfrac{\pi}{6}\)</th><th>45° = \(\tfrac{\pi}{4}\)</th><th>60° = \(\tfrac{\pi}{3}\)</th><th>90° = \(\tfrac{\pi}{2}\)</th></tr>
+        <tr><td>sin</td><td>0</td><td>\(\tfrac{1}{2}\)</td><td>\(\tfrac{\sqrt{2}}{2}\)</td><td>\(\tfrac{\sqrt{3}}{2}\)</td><td>1</td></tr>
+        <tr><td>cos</td><td>1</td><td>\(\tfrac{\sqrt{3}}{2}\)</td><td>\(\tfrac{\sqrt{2}}{2}\)</td><td>\(\tfrac{1}{2}\)</td><td>0</td></tr>
+        <tr><td>tan</td><td>0</td><td>\(\tfrac{1}{\sqrt{3}}\)</td><td>1</td><td>\(\sqrt{3}\)</td><td>undefined</td></tr>
+      </table>
+      <p class="small">cos is the sin row backwards. tan = sin ÷ cos in each column.</p>
+    </div></div>
+    <div><div class="card">
+      <p class="small"><b>Worked:</b> without a calculator, find \(\sin 60^\circ \cos 30^\circ + \sin^2 45^\circ\). (\(\sin^2 45^\circ\) means \((\sin 45^\circ)^2\).)</p>
+      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans">
+        <div class="math small">\(\tfrac{\sqrt{3}}{2} \times \tfrac{\sqrt{3}}{2} + \left(\tfrac{1}{\sqrt{2}}\right)^2 = \tfrac{3}{4} + \tfrac{1}{2}\)</div>
+        <div class="math small result">\(\tfrac{5}{4}\)</div></div></div>
+      <p class="small"><b>Your turn:</b> find \(\tan^2 30^\circ + \sin^2 60^\circ\).</p>
+      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans">
+        <div class="math small">\(\left(\tfrac{1}{\sqrt{3}}\right)^2 + \left(\tfrac{\sqrt{3}}{2}\right)^2 = \tfrac{1}{3} + \tfrac{3}{4}\)</div>
+        <div class="math small result">\(\tfrac{13}{12}\)</div></div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 8 · exact values in a triangle -->
+<section class="slide duo tight">
+  <p class="eyebrow">Exact values inside a triangle · 5 min</p>
+  <h2>Find a length exactly, then use it to find an angle with no calculator.</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <svg class="cg" id="fig-ex" aria-label="Points A, D and C on a horizontal line with B above D; angle ADB is 90 degrees, AB = 8 cm, angle BAD = 60 degrees, DC = 12 cm"></svg>
+      <p class="small">Triangles \(ABD\) and \(CBD\) are right-angled at \(D\). \(AB = 8\) cm, angle \(BAD = 60^\circ\) and \(DC = 12\) cm.</p>
+      <p class="small">(a) Find \(BD\) exactly. &nbsp;(b) Find angle \(BCD\).</p>
+    </div></div>
+    <div><div class="card">
+      <div class="check" tabindex="0"><div class="math small">(a) Which ratio links \(BD\) and \(AB\)? Tap.</div><div class="ans">
+        <div class="math small">\(BD\) is opposite the 60°, \(AB\) is the hypotenuse: \(\sin 60^\circ = \dfrac{BD}{8}\)</div>
+        <div class="math small result">\(BD = 8 \times \tfrac{\sqrt{3}}{2} = 4\sqrt{3}\) cm</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">(b) In triangle \(CBD\), which ratio? Tap.</div><div class="ans">
+        <div class="math small">opposite \(BD = 4\sqrt{3}\), adjacent \(DC = 12\): \(\tan BCD = \dfrac{4\sqrt{3}}{12} = \dfrac{\sqrt{3}}{3} = \dfrac{1}{\sqrt{3}}\)</div>
+        <div class="math small result">angle \(BCD = 30^\circ\), because \(\tan 30^\circ = \tfrac{1}{\sqrt{3}}\)</div></div></div>
+      <p class="small">Keep \(4\sqrt{3}\) exact. Writing 6.93 here turns the last step into a calculator guess.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- 9 · unit circle lab -->
+<section class="slide">
+  <p class="eyebrow">Any angle · the unit circle</p>
+  <h2>Put \(P\) on a circle of radius 1, at angle \(\theta\) from the positive \(x\)-axis. Then \(\cos\theta = x\) and \(\sin\theta = y\).</h2>
+  <div class="lab unit" data-deg="30"></div>
+  <div class="cols" style="margin-top:0.6vh">
+    <div><div class="math small">\(\sin\theta = y,\quad \cos\theta = x,\quad \tan\theta = \dfrac{y}{x}\)</div>
+      <p class="small">This is SOH CAH TOA with hypotenuse 1, so it agrees with the triangles, and it still works past 90°.</p></div>
+    <div><p class="small"><b>Angles:</b> counterclockwise is positive, clockwise is negative. <b>Try:</b> drag \(\theta\) from 30° to 150°. Which leg changes sign, and which value does that make negative?</p></div>
+  </div>
+</section>
+
+<!-- 10 · CAST -->
+<section class="slide duo tight">
+  <p class="eyebrow">Signs · All, Sin, Tan, Cos</p>
+  <h2>The quadrant decides the sign. The reference angle \(\alpha\) decides the size.</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <svg class="cg" id="fig-cast" aria-label="Axes divided into four quadrants: top right A for all positive, top left S for sin positive, bottom left T for tan positive, bottom right C for cos positive"></svg>
+      <p class="small">Read counterclockwise from the top right: <b>A</b>ll, <b>S</b>in, <b>T</b>an, <b>C</b>os. The letter names what is positive there.</p>
+    </div></div>
+    <div><div class="card">
+      <p class="small"><b>Why:</b> \(\cos\theta = x\) and \(\sin\theta = y\).</p>
+      <ul class="small">
+        <li>Quadrant 2: \(x &lt; 0,\ y &gt; 0\), so only sin is positive.</li>
+        <li>Quadrant 3: \(x &lt; 0,\ y &lt; 0\), so \(\tan = \tfrac{y}{x}\) is positive.</li>
+        <li>Quadrant 4: \(x &gt; 0,\ y &lt; 0\), so only cos is positive.</li>
+      </ul>
+      <p class="small"><b>Reference angle \(\alpha\):</b> the acute angle between \(OP\) and the \(x\)-axis.</p>
+      <div class="math small">Q2: \(180^\circ - \theta\) &nbsp; Q3: \(\theta - 180^\circ\) &nbsp; Q4: \(360^\circ - \theta\) &nbsp; (radians: \(\pi - \theta,\ \theta - \pi,\ 2\pi - \theta\))</div>
+      <p class="small"><b>Quick check:</b> which quadrant is 200°, and is \(\cos 200^\circ\) positive or negative?</p>
+      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans">
+        <div class="math small result">quadrant 3, so \(\cos 200^\circ\) is negative (only tan is positive there)</div></div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 11 · worked related angles -->
+<section class="slide duo tight">
+  <p class="eyebrow">Worked examples · three steps every time</p>
+  <h2>1. Which quadrant? 2. Reference angle \(\alpha\). 3. The value at \(\alpha\), with the quadrant's sign.</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <div class="check" tabindex="0"><div class="math small">\(\sin 150^\circ\). Tap.</div><div class="ans">
+        <div class="math small">Q2, \(\alpha = 180^\circ - 150^\circ = 30^\circ\), sin positive in Q2</div>
+        <div class="math small result">\(\sin 150^\circ = +\sin 30^\circ = \tfrac{1}{2}\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">\(\cos 240^\circ\). Tap.</div><div class="ans">
+        <div class="math small">Q3, \(\alpha = 240^\circ - 180^\circ = 60^\circ\), cos negative in Q3</div>
+        <div class="math small result">\(\cos 240^\circ = -\cos 60^\circ = -\tfrac{1}{2}\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">\(\tan 315^\circ\). Tap.</div><div class="ans">
+        <div class="math small">Q4, \(\alpha = 360^\circ - 315^\circ = 45^\circ\), tan negative in Q4</div>
+        <div class="math small result">\(\tan 315^\circ = -\tan 45^\circ = -1\)</div></div></div>
+    </div></div>
+    <div><div class="card">
+      <p class="small"><b>The same in radians.</b> Change to degrees if that helps: \(\pi = 180^\circ\).</p>
+      <div class="check" tabindex="0"><div class="math small">\(\sin\tfrac{5\pi}{6}\). Tap.</div><div class="ans">
+        <div class="math small">\(\tfrac{5\pi}{6} = 150^\circ\): Q2, \(\alpha = \tfrac{\pi}{6}\), sin positive</div>
+        <div class="math small result">\(\tfrac{1}{2}\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">\(\cos\left(-\tfrac{\pi}{3}\right)\). Tap.</div><div class="ans">
+        <div class="math small">\(-60^\circ\), clockwise: Q4, \(\alpha = \tfrac{\pi}{3}\), cos positive</div>
+        <div class="math small result">\(\tfrac{1}{2}\)</div></div></div>
+      <p class="small">Check any of these in the Unit Circle Lab: tap a preset, read the exact value.</p>
+    </div></div>
+  </div>
+</section>
+
+<!-- 12 · practice -->
+<section class="slide duo tight">
+  <p class="eyebrow">Practice · 4 min · on paper, no calculator</p>
+  <h2>Find the exact value of each.</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <div class="check" tabindex="0"><div class="math small">(a) \(\cos 135^\circ\)</div><div class="ans">
+        <div class="math small">Q2, \(\alpha = 45^\circ\), cos negative</div><div class="math small result">\(-\tfrac{1}{\sqrt{2}}\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">(b) \(\sin(-30^\circ)\)</div><div class="ans">
+        <div class="math small">clockwise into Q4, \(\alpha = 30^\circ\), sin negative</div><div class="math small result">\(-\tfrac{1}{2}\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">(c) \(\sin 300^\circ\)</div><div class="ans">
+        <div class="math small">Q4, \(\alpha = 60^\circ\), sin negative</div><div class="math small result">\(-\tfrac{\sqrt{3}}{2}\)</div></div></div>
+    </div></div>
+    <div><div class="card">
+      <div class="check" tabindex="0"><div class="math small">(d) \(\tan\tfrac{4\pi}{3}\)</div><div class="ans">
+        <div class="math small">\(240^\circ\): Q3, \(\alpha = \tfrac{\pi}{3}\), tan positive</div><div class="math small result">\(\sqrt{3}\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">(e) \(\cos\tfrac{7\pi}{6}\)</div><div class="ans">
+        <div class="math small">\(210^\circ\): Q3, \(\alpha = \tfrac{\pi}{6}\), cos negative</div><div class="math small result">\(-\tfrac{\sqrt{3}}{2}\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">(f) \(\cos 150^\circ\) (the syllabus's own example)</div><div class="ans">
+        <div class="math small">Q2, \(\alpha = 30^\circ\), cos negative</div><div class="math small result">\(-\tfrac{\sqrt{3}}{2}\)</div></div></div>
+    </div></div>
+  </div>
+</section>
+
+<!-- 13 · recap + homework -->
+<section class="slide">
+  <p class="eyebrow">Recap and homework · 1 min</p>
+  <h2>Two triangles give the exact values. The unit circle gives the sign for any angle.</h2>
+  <p><b>Exact values:</b> 30° and 60° from half an equilateral triangle of side 2; 45° from the 1, 1, \(\sqrt{2}\) triangle. Learn the table.</p>
+  <p><b>Any angle:</b> \(\cos\theta = x\), \(\sin\theta = y\) on the unit circle. Quadrant, then reference angle, then sign: All, Sin, Tan, Cos.</p>
+  <div class="card" style="margin-top:0.6vh">
+    <p class="small"><b>Homework.</b> Read the textbook, pages 274 to 282 (sections 8.1 to 8.3; stop at "Identities"). Workbook section 8.2, page 77: questions 1, 2 and 3. For Q2 and Q3, draw a right-angled triangle first.</p>
+  </div>
+</section>
+
+<!-- 14 · exit check -->
+<section class="slide">
+  <p class="eyebrow">Exit check · 5 min · on paper, no calculator</p>
+  <h2>Four parts. Name on your paper, show your working, hand it in.</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div>
+      <div class="card"><p class="small"><b>1.</b> Find the exact value of \(\cos 30^\circ \tan 60^\circ\). <span class="marks">[2]</span></p></div>
+      <div class="card"><p class="small"><b>2.</b> Find the exact value of \(\sin 135^\circ\). <span class="marks">[2]</span></p></div>
+    </div>
+    <div>
+      <div class="card"><p class="small"><b>3.</b> Find the exact value of \(\cos\tfrac{4\pi}{3}\). <span class="marks">[2]</span></p></div>
+      <div class="card"><p class="small"><b>4.</b> Find the exact value of \(\sin 210^\circ\). <span class="marks">[2]</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 15 · if time -->
+<section class="slide duo tight">
+  <p class="eyebrow">If time, else finish at home · on your own</p>
+  <h2>\(\theta\) is acute and \(\sin\theta = k\). Write each in terms of \(k\).</h2>
+  <div class="cols" style="margin-top:0.4vh">
+    <div><div class="card">
+      <div class="check" tabindex="0"><div class="math small">(a) \(\sin(180^\circ - \theta)\)</div><div class="ans">
+        <div class="math small">Q2, reference angle \(\theta\), sin positive</div><div class="math small result">\(k\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">(b) \(\sin(180^\circ + \theta)\)</div><div class="ans">
+        <div class="math small">Q3, reference angle \(\theta\), sin negative</div><div class="math small result">\(-k\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">(c) \(\sin(-\theta)\)</div><div class="ans">
+        <div class="math small">clockwise into Q4, sin negative</div><div class="math small result">\(-k\)</div></div></div>
+    </div></div>
+    <div><div class="card">
+      <div class="check" tabindex="0"><div class="math small">(d) \(\cos(90^\circ - \theta)\)</div><div class="ans">
+        <div class="math small">the recap fact: \(\cos(90^\circ - \theta) = \sin\theta\)</div><div class="math small result">\(k\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">(e) \(\cos\theta\)</div><div class="ans">
+        <div class="math small">draw it: opposite \(k\), hypotenuse 1, so adjacent \(= \sqrt{1 - k^2}\)</div><div class="math small result">\(\sqrt{1 - k^2}\)</div></div></div>
+      <p class="small">This is workbook 8.2 Q3 with sin in place of cos.</p>
+    </div></div>
+  </div>
+</section>
+
+<script src="../../assets/katex/katex.min.js"></script>
+<script src="../../assets/katex/auto-render.min.js"></script>
+<script src="../../assets/deck.js"></script>
+<script src="../../assets/labs/trig-labs.js"></script>
+<script>
+/* static figures for this deck; the Unit Circle Lab lives in ../../assets/labs/trig-labs.js */
+(function () {
+  'use strict';
+  var T = TrigKit, CY = T.CY, W = T.W, GR = T.GR, GO = T.GO, GN = T.GN;
+  function pt(p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }
+  function poly(ps, fill, stroke) { return '<polygon points="' + ps.map(pt).join(' ') + '" fill="' + fill + '" stroke="' + (stroke || W) + '" stroke-width="2.4" stroke-linejoin="round"/>'; }
+  function sq(p, dx, dy) { return '<polyline points="' + pt([p[0] + dx, p[1]]) + ' ' + pt([p[0] + dx, p[1] + dy]) + ' ' + pt([p[0], p[1] + dy]) + '" fill="none" stroke="' + W + '" stroke-width="1.5"/>'; }
+  function arc(c, r, a0, a1, col) { var ps = [], N = 14; for (var i = 0; i <= N; i++) ps.push(T.at(c[0], c[1], r, a0 + (a1 - a0) * i / N)); return '<polyline points="' + ps.map(pt).join(' ') + '" fill="none" stroke="' + (col || GO) + '" stroke-width="2"/>'; }
+  function put(id, vb, s) { var svg = document.getElementById(id); if (!svg) return; svg.setAttribute('viewBox', vb); svg.innerHTML = s; }
+  var D2R = Math.PI / 180;
+
+  /* slide 4: right-angled triangle */
+  (function () {
+    var A = [30, 200], B = [250, 200], C = [250, 50], s = '';
+    s += poly([A, B, C], 'rgba(0,229,255,0.08)') + sq(B, -14, -14) + arc(A, 34, 0, Math.atan2(150, 220), GO);
+    s += T.txt(74, 192, 'θ', GO, 15) + T.txt(232, 82, '90° − θ', GR, 12, 'end');
+    s += T.txt(140, 222, 'adjacent', W, 13) + T.txt(262, 130, 'opposite', W, 13, 'start') + T.txt(122, 112, 'hypotenuse', CY, 13, 'end');
+    put('fig-rt', '0 30 330 205', s);
+  })();
+
+  /* slide 5: equilateral triangle side 2 */
+  (function () {
+    var k = 90, B = [30, 200], C = [30 + 2 * k, 200], A = [30 + k, 200 - Math.sqrt(3) * k], D = [30 + k, 200], s = '';
+    s += poly([A, B, D], 'rgba(0,229,255,0.16)') + poly([A, D, C], 'rgba(255,255,255,0.03)', GR);
+    s += sq(D, -12, -12) + arc(B, 26, 0, 60 * D2R, GO) + arc(A, 26, -90 * D2R, -120 * D2R, GO);
+    s += T.txt(70, 186, '60°', GO, 12, 'start') + T.txt(A[0] - 6, A[1] + 52, '30°', GO, 12, 'end');
+    s += T.txt(A[0], A[1] - 8, 'A', W, 14) + T.txt(B[0] - 10, B[1] + 16, 'B', W, 14) + T.txt(C[0] + 10, C[1] + 16, 'C', W, 14) + T.txt(D[0], D[1] + 18, 'D', W, 14);
+    s += T.txt(56, 120, '2', W, 14) + T.txt(75, 218, '1', W, 13) + T.txt(A[0] + 8, 140, '√3', CY, 14, 'start') + T.txt(176, 120, '2', GR, 13);
+    put('fig-eq', '0 20 240 210', s);
+  })();
+
+  /* slide 6: right isosceles 1,1 */
+  (function () {
+    var P = [40, 200], R = [200, 200], Q = [200, 40], s = '';
+    s += poly([P, R, Q], 'rgba(255,196,107,0.16)') + sq(R, -14, -14) + arc(P, 32, 0, 45 * D2R, GO);
+    s += T.txt(84, 190, '45°', GO, 12) + T.txt(P[0] - 10, P[1] + 16, 'P', W, 14) + T.txt(R[0] + 10, R[1] + 16, 'R', W, 14) + T.txt(Q[0] + 10, Q[1] - 6, 'Q', W, 14);
+    s += T.txt(120, 220, '1', W, 14) + T.txt(214, 124, '1', W, 14, 'start') + T.txt(110, 112, '√2', CY, 14, 'end');
+    put('fig-45', '0 20 240 215', s);
+  })();
+
+  /* slide 8: A, D, C on a line; B above D */
+  (function () {
+    var k = 14, A = [20, 190], D = [20 + 4 * k, 190], B = [20 + 4 * k, 190 - 4 * Math.sqrt(3) * k], C = [20 + 16 * k, 190], s = '';
+    s += poly([A, D, B], 'rgba(0,229,255,0.12)') + poly([D, C, B], 'rgba(255,196,107,0.12)', W);
+    s += sq(D, 12, -12) + arc(A, 22, 0, 60 * D2R, GO) + arc(C, 34, Math.PI - 30 * D2R, Math.PI, GN);
+    s += T.txt(48, 180, '60°', GO, 12) + T.txt(C[0] - 52, 182, '?', GN, 14);
+    s += T.txt(A[0] - 8, A[1] + 16, 'A', W, 14) + T.txt(D[0], D[1] + 18, 'D', W, 14) + T.txt(B[0], B[1] - 8, 'B', W, 14) + T.txt(C[0] + 8, C[1] + 16, 'C', W, 14);
+    s += T.txt(28, 128, '8', W, 14) + T.txt(160, 210, '12', W, 13);
+    put('fig-ex', '0 70 260 160', s);
+  })();
+
+  /* slide 10: CAST */
+  (function () {
+    var s = '';
+    s += '<rect x="20" y="20" width="110" height="110" fill="rgba(255,255,255,0.03)"/><rect x="130" y="20" width="110" height="110" fill="rgba(0,229,255,0.10)"/>';
+    s += '<rect x="20" y="130" width="110" height="110" fill="rgba(255,255,255,0.03)"/><rect x="130" y="130" width="110" height="110" fill="rgba(255,255,255,0.03)"/>';
+    s += T.line([12, 130], [250, 130], GR, 1.4) + T.line([130, 248], [130, 12], GR, 1.4);
+    s += T.txt(185, 86, 'A', CY, 34) + T.txt(75, 86, 'S', GO, 34) + T.txt(75, 196, 'T', GO, 34) + T.txt(185, 196, 'C', GO, 34);
+    s += T.txt(185, 108, 'all +', GR, 11) + T.txt(75, 108, 'sin +', GR, 11) + T.txt(75, 218, 'tan +', GR, 11) + T.txt(185, 218, 'cos +', GR, 11);
+    s += T.txt(240, 146, '0°', GR, 11, 'end') + T.txt(136, 28, '90°', GR, 11, 'start') + T.txt(22, 146, '180°', GR, 11, 'start') + T.txt(136, 244, '270°', GR, 11, 'start');
+    put('fig-cast', '0 0 260 260', s);
+  })();
+
+  /* click any figure to enlarge it */
+  var box = document.createElement('div'); box.id = 'cgZoom'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Enlarged figure');
+  document.body.appendChild(box);
+  function close() { box.classList.remove('on'); box.innerHTML = ''; }
+  box.addEventListener('click', close);
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && box.classList.contains('on')) close(); });
+  [].slice.call(document.querySelectorAll('svg.cg')).forEach(function (svg) {
+    svg.setAttribute('tabindex', '0'); svg.setAttribute('role', 'img');
+    function open() { var c = svg.cloneNode(true); c.removeAttribute('tabindex'); c.removeAttribute('id'); box.innerHTML = ''; box.appendChild(c); var p = document.createElement('p'); p.textContent = 'Click or press Esc to close'; box.appendChild(p); box.classList.add('on'); }
+    svg.addEventListener('click', open);
+    svg.addEventListener('keydown', function (e) { if (e.key === 'Enter') open(); });
+  });
+})();
+</script>
+</body>
+</html>
