@@ -2,6 +2,7 @@ import type { HostCommand, HostView } from "@bitblitz/schema";
 import { AnimatePresence, motion } from "motion/react";
 import QRCode from "qrcode";
 import { useEffect, useState } from "react";
+import { joinAddress } from "../lib/code-in-url";
 import { spacedCode } from "../lib/format";
 import { lobbyPillSize } from "../lib/stage";
 import { PlayerActions } from "./PlayerActions";
@@ -26,6 +27,7 @@ export function Lobby({ view, code, command }: { view: HostView; code: string; c
   const [selected, setSelected] = useState<string | null>(null);
   const [showSettings, setShowSettings] = useState(false);
   const url = joinUrl(code);
+  const address = joinAddress(window.location.origin, import.meta.env.BASE_URL);
   const pill = PILL[lobbyPillSize(view.players.length)];
 
   useEffect(() => {
@@ -39,7 +41,7 @@ export function Lobby({ view, code, command }: { view: HostView; code: string; c
       <div className="grid items-center gap-4 lg:grid-cols-[1fr_auto] lg:gap-6">
         <div className="bb-card min-w-0 p-5 text-center lg:p-6 lg:text-left">
           <p className="text-base font-semibold text-muted lg:text-lg">Join at</p>
-          <p className="break-all text-xl font-bold text-primary sm:text-2xl lg:text-3xl">{url.replace(/^https?:\/\//, "")}</p>
+          <p className="break-all text-xl font-bold text-primary sm:text-2xl lg:text-3xl">{address}</p>
           <p className="mt-3 text-base font-semibold text-muted lg:text-lg">Game code</p>
           <p className="bb-lobby-code font-extrabold tabular-nums" aria-label={`Game code ${code.split("").join(" ")}`}>
             {spacedCode(code)}

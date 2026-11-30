@@ -10,3 +10,12 @@ export function addressForStep(href: string, code: string | null, leftGame: bool
   else if (leftGame) url.searchParams.delete("c");
   return url.href === href ? null : url.href;
 }
+
+/**
+ * The address students type, as the projector shows it: like kahoot.it, just the place to go
+ * ("www.thinkinbits.site/play"), with the game code shown separately. The QR code still
+ * carries the code in its link, so scanning skips the code screen.
+ */
+export function joinAddress(origin: string, basePath: string): string {
+  return `${new URL(origin).host}${basePath}`.replace(/\/+$/, "");
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressForStep } from "./code-in-url";
+import { addressForStep, joinAddress } from "./code-in-url";
 
 const BASE = "http://192.168.1.20:5173/play/";
 
@@ -27,5 +27,15 @@ describe("addressForStep", () => {
   it("keeps other query parameters", () => {
     expect(addressForStep(`${BASE}?lang=en`, "123456", false)).toBe(`${BASE}?lang=en&c=123456`);
     expect(addressForStep(`${BASE}?lang=en&c=123456`, null, true)).toBe(`${BASE}?lang=en`);
+  });
+});
+
+describe("joinAddress", () => {
+  it("shows students just the place to go, without the scheme, the code or a trailing slash", () => {
+    expect(joinAddress("https://www.thinkinbits.site", "/play/")).toBe("www.thinkinbits.site/play");
+  });
+
+  it("keeps the port on a classroom laptop address", () => {
+    expect(joinAddress("http://192.168.1.20:5173", "/play/")).toBe("192.168.1.20:5173/play");
   });
 });
