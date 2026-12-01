@@ -1,5 +1,27 @@
 # BitBlitz: ship status
 
+## Rehearsal deploy: game server only (30 Nov 2026, evening; Cloudflare times 1 Dec UTC)
+
+The game server is on Cloudflare. The screens are **not** published: `play/` was not built,
+`main`, the live site, Hostinger and DNS were not touched. No students have used it.
+
+| What | Result |
+|---|---|
+| Commit deployed | `52067d5` (CI green: [run](https://github.com/amalikrigger/think_in_bits/actions/runs/46404445733); 288 local tests pass) |
+| Address | `https://bitblitz.gcoat.workers.dev` |
+| Plan | Cloudflare Free, checked on the dashboard's Workers plans page |
+| Secrets | `wrangler secret list --env production` shows exactly `HOST_PASSPHRASE_HASH` and `SESSION_SECRET`. New passphrase chosen by Amali, typed only in his own Terminal |
+| Deploy 1 | Version `bf9db4f3-6239-4faa-8ccb-cca03f623d82`; `/api/health` → `{"ok":true,"version":"52067d5"}` |
+| Deploy 2 | Version `a2266bf3-0912-4e2e-8e67-7e42aadc371d`; `/api/health` → `52067d5` |
+| Rollback | `rollback:production` put `bf9db4f3-…` back on 100% of traffic (`wrangler deployments status` confirms); `/api/health` → `52067d5` |
+
+This clears two blockers below: the one-command deploy and the executed rollback. Both
+versions came from the same commit, so the version id, not `/api/health`, shows which one is live.
+
+Noticed during the deploy: Wrangler warns that **Preview URLs** are on by default because
+`preview_urls` isn't set in `wrangler.toml`. Consider `preview_urls = false` under
+`[env.production]` in a later commit.
+
 ## Next session: start here (handoff, 6 Nov 2026)
 
 **Where things are:** `feat/bitblitz` on GitHub holds everything, up to the commit that added
@@ -87,8 +109,8 @@ their real names as nicknames. That is personal data about minors, so the higher
 
 | Gate | What clears it |
 |---|---|
-| A · deploy is one reproducible command, proven | Run DEPLOY.md once against Cloudflare, then confirm `/api/health` shows the commit |
-| A · rollback written **and executed once** | During that first deploy: deploy, deploy again, run `rollback:production`, check the health check |
+| ~~A · deploy is one reproducible command, proven~~ | **Cleared 30 Nov 2026**: deployed `52067d5`, `/api/health` showed it (see top) |
+| ~~A · rollback written **and executed once**~~ | **Cleared 30 Nov 2026**: deployed twice, rolled back to `bf9db4f3`, health check answered (see top) |
 | B · OWASP Top 10 pass against the **running** system (S2) | Two adversarial reviews covered the local stack (29 Oct, 5 Nov). Repeat the pass against the workers.dev URL and the live `/play` page before students join, and record the date and findings here |
 | E · uptime check | A free monitor (for example UptimeRobot) on `/api/health` and `https://www.thinkinbits.site/play/`, pointed once at a bad URL to prove the alert arrives |
 | PLAN.md · school Wi-Fi test | A Chromebook and a phone on school Wi-Fi play a game against the deployed server. This decides whether the long-polling fallback is needed |
