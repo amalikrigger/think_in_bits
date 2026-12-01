@@ -31,6 +31,16 @@
     @media (max-width: 800px) { .lab.segment .fig { width: 100%; } }
     .dn .check .math, .tight .check .math { font-size: clamp(12px, 1.35vw, 15.5px); }
     .how li { margin: 0.3vh 0; }
+    .stepper { display: flex; flex-direction: column; align-items: center; gap: 1.2vh; margin-top: 0.6vh; }
+    .stepper .stepfig { width: min(760px, 62vw); max-height: 44vh; background: #0f0f0f; border-radius: 14px; }
+    .stepper .stepfig g[data-k] { transition: opacity .35s; }
+    .stepbar { display: flex; gap: 1vw; align-items: center; }
+    .stepbar button { font-family: var(--mono, 'JetBrains Mono', monospace); font-size: clamp(13px, 1.4vw, 17px); padding: 0.7vh 1.4vw; border-radius: 50px; border: 1px solid rgba(0,229,255,0.45); background: rgba(0,229,255,0.08); color: #fff; cursor: pointer; }
+    .stepbar button:disabled { opacity: .35; cursor: default; }
+    .sb-n { font-family: var(--mono, monospace); color: #b0b0b0; font-size: clamp(12px, 1.3vw, 15px); }
+    .stepcap { max-width: 62vw; font-size: clamp(14px, 1.65vw, 21px); line-height: 1.55; min-height: 9vh; margin: 0; text-align: left; }
+    .stepcap .m { font-family: 'JetBrains Mono', monospace; color: #00e5ff; background: rgba(0,229,255,0.08); padding: 0 6px; border-radius: 4px; white-space: nowrap; }
+    @media (max-width: 800px) { .stepper .stepfig { width: 100%; } .stepcap { max-width: 100%; } .stepcap .m { white-space: normal; } }
     .lab.world .fig, .lab.sec .fig, .lab.tri .fig { width: min(300px, 24vw); background: #0f0f0f; border-radius: 14px; }
     .lab.world .read, .lab.sec .read, .lab.tri .read { font-size: clamp(12px, 1.3vw, 15.5px); line-height: 1.55; }
     .lab.world .verdict, .lab.sec .verdict, .lab.tri .verdict { font-size: clamp(12px, 1.25vw, 14.5px); }
@@ -351,7 +361,55 @@
   </div>
 </section>
 
-<!-- 14 · J24/12 Q8 plate (a) -->
+<!-- 14 · Specimen Q9 step by step -->
+<section class="slide">
+  <p class="eyebrow">Specimen Paper 1, <span class="lit">Q9</span> · step by step · tap Next</p>
+  <h2>Where every number comes from: moon = half circle − bite, and bite = slice − triangle.</h2>
+  <div class="stepper" id="st-q9" data-steps='[[["gold"], "<b>Goal:</b> the area of the <b>gold</b> moon shape. There is no formula for a moon shape, so we build it from shapes we know."], [["half", "seg"], "<b>Gold = half circle \u2212 red bite.</b> The right half of the small circle is gold + red. The red bite is inside the big circle. Half circle = <span class=\"m\">\u00bd\u03c0r\u00b2</span>. Only the red bite is hard."], [["seg"], "<b>The red bite is a segment of the BIG circle:</b> the gap between the straight line CD and the big circle&#39;s curve. Segment = <b>slice \u2212 triangle</b>."], [["sector", "rad", "angle"], "<b>The big circle&#39;s slice (blue).</b> A slice starts at the circle&#39;s <b>center, B</b>. <span class=\"m\">\u00bdR\u00b2\u03b8</span> needs the radius <b>R = BC = r\u221a2</b> (part a) and the angle <b>at B = 90\u00b0 = \u03c0/2</b> (45\u00b0 + 45\u00b0). Slice <span class=\"m\">= \u00bd \u00d7 2r\u00b2 \u00d7 \u03c0/2 = \u00bd\u03c0r\u00b2</span>."], [["tri", "rad", "angle"], "<b>The triangle in the slice (green).</b> Same radius, same angle: <span class=\"m\">\u00bdR\u00b2 sin \u03b8 = \u00bd \u00d7 2r\u00b2 \u00d7 sin 90\u00b0 = r\u00b2</span>."], [["seg"], "<b>Red bite = blue slice \u2212 green triangle</b> <span class=\"m\">= \u00bd\u03c0r\u00b2 \u2212 r\u00b2</span>."], [["gold"], "<b>Gold = half circle \u2212 red bite</b> <span class=\"m\">= \u00bd\u03c0r\u00b2 \u2212 (\u00bd\u03c0r\u00b2 \u2212 r\u00b2) = r\u00b2</span>. The \u00bd\u03c0r\u00b2 cancel. <b>Answer: r\u00b2</b>."]]'>
+    <svg class="stepfig" viewBox="120 40 400 260" role="img" aria-label="Two circles: the step being explained is highlighted">
+<g data-k="half"><path d="M340 80 A90 90 0 0 1 340 260 Z" fill="#EF9F27" fill-opacity="0.28"/></g>
+<g data-k="sector"><path d="M250 170 L340 80 A127.3 127.3 0 0 1 340 260 Z" fill="#378ADD" fill-opacity="0.35" stroke="#5aa6ff" stroke-width="2"/></g>
+<g data-k="tri"><polygon points="250,170 340,80 340,260" fill="#1D9E75" fill-opacity="0.45" stroke="#4fe08a" stroke-width="2"/></g>
+<g data-k="seg"><path d="M340 80 A127.3 127.3 0 0 1 340 260 Z" fill="#E24B4A" fill-opacity="0.6"/></g>
+<g data-k="gold"><path d="M340 80 A90 90 0 0 1 340 260 A127.3 127.3 0 0 0 340 80 Z" fill="#EF9F27" fill-opacity="0.8"/></g>
+<circle cx="250" cy="170" r="127.3" fill="none" stroke="#ffffff" stroke-width="1.4"/>
+<circle cx="340" cy="170" r="90" fill="none" stroke="#00e5ff" stroke-width="2"/>
+<line x1="250" y1="170" x2="430" y2="170" stroke="#b0b0b0" stroke-width="1"/><line x1="340" y1="80" x2="340" y2="260" stroke="#b0b0b0" stroke-width="1"/>
+<g data-k="angle"><path d="M275 145 A35 35 0 0 1 275 195" fill="none" stroke="#ffc46b" stroke-width="3"/><text x="290" y="175" fill="#ffc46b" font-family="JetBrains Mono, monospace" font-size="15">90°</text></g>
+<g data-k="rad"><line x1="250" y1="170" x2="340" y2="80" stroke="#00e5ff" stroke-width="3.5"/><text x="262" y="112" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15">r√2</text></g>
+<circle cx="340" cy="170" r="3.5" fill="#fff"/><circle cx="250" cy="170" r="3.5" fill="#fff"/>
+<text x="348" y="192" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15">A</text><text x="230" y="175" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15">B</text><text x="334" y="68" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15">C</text><text x="334" y="284" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15">D</text><text x="438" y="175" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15">E</text><text x="346" y="128" fill="#b0b0b0" font-family="JetBrains Mono, monospace" font-size="13">r</text>
+</svg>
+    <div class="stepbar"><button type="button" class="sb-back">Back</button><button type="button" class="sb-next">Next step</button><span class="sb-n"></span></div>
+    <p class="stepcap"></p>
+  </div>
+</section>
+
+<!-- 15 · plate step by step -->
+<section class="slide">
+  <p class="eyebrow">June 2024, Paper 12, <span class="lit">Q8</span> · step by step · tap Next</p>
+  <h2>The plate: a trapezium with a slice of a circle at each end.</h2>
+  <div class="stepper" id="st-plate" data-steps='[[["all"], "<b>The plate.</b> Top edge ABCD is straight. Each end is a <b>slice of a circle</b>: center <b>B</b> on the left (BA = BF = r), center <b>C</b> on the right. Each slice opens <b>60\u00b0 = \u03c0/3</b>. Part (a): <b>r = 0.4</b>."], [["trap", "sec"], "<b>Name the shapes.</b> Middle (blue) = a <b>trapezium</b> (top and bottom are parallel). Ends (gold) = <b>two slices</b>. Plate = trapezium + 2 slices."], [["rtri"], "<b>(a)(i) Find EF.</b> Go straight up from F to the top line, at X. The green right triangle: slanted side BF = <b>0.4</b> (a radius), angle at B = <b>60\u00b0</b>."], [["rtri", "over"], "<b>How far does F stick out past B?</b> XB is <b>next to</b> the 60\u00b0: <span class=\"m\">XB = 0.4 cos 60\u00b0 = 0.2</span>. Same on the right, so <span class=\"m\">EF = 0.2 + 2 + 0.2 = 2.4</span> (M1 A1)."], [["rtri", "h"], "<b>(a)(ii) The height</b> FX is <b>opposite</b> the 60\u00b0: <span class=\"m\">FX = 0.4 sin 60\u00b0 = 0.3464</span> (B1). Not 0.4, not 0.2."], [["trap", "h"], "<b>Trapezium</b> = average of the parallel sides \u00d7 height: <span class=\"m\">\u00bd(2 + 2.4) \u00d7 0.3464 = 0.7621</span>. (Or rectangle 2 \u00d7 0.3464 + two triangles \u00bd \u00d7 0.2 \u00d7 0.3464.)"], [["sec"], "<b>Each slice</b> <span class=\"m\">= \u00bdr\u00b2\u03b8 = \u00bd \u00d7 0.4\u00b2 \u00d7 \u03c0/3 = 0.0838</span> (B1). Two slices <span class=\"m\">= 0.1676</span>."], [["trap", "sec"], "<b>Plate</b> = trapezium + 2 slices <span class=\"m\">= 0.7621 + 0.1676 = 0.930 cm\u00b2</span> (M1 A1)."], [["walk"], "<b>(b) Perimeter = 6. Find r.</b> Walk round (red) and write each edge with r. Top: <span class=\"m\">r + 2 + r</span>. Each curve: <span class=\"m\">r\u03c0/3</span>. Bottom: sticks out <span class=\"m\">r cos 60\u00b0 = r/2</span> each side, so <span class=\"m\">EF = 2 + r</span>. Not 2.4: r changed!"], [["walk"], "<b>Add, set equal to 6:</b> <span class=\"m\">(2 + 2r) + 2\u03c0r/3 + (2 + r) = 6 \u2192 3r + 2\u03c0r/3 = 2 \u2192 r = 2 \u00f7 5.094 = 0.393 cm</span>."]]'>
+    <svg class="stepfig" viewBox="110 30 460 150" role="img" aria-label="The plate: the step being explained is highlighted">
+<g data-k="all"><path d="M144 60 L536 60 A56 56 0 0 1 508 108.5 L172 108.5 A56 56 0 0 1 144 60 Z" fill="#ffffff" fill-opacity="0.06"/></g>
+<g data-k="trap"><polygon points="200,60 480,60 508,108.5 172,108.5" fill="#378ADD" fill-opacity="0.45"/></g>
+<g data-k="sec"><path d="M200 60 L144 60 A56 56 0 0 0 172 108.5 Z" fill="#EF9F27" fill-opacity="0.7"/><path d="M480 60 L536 60 A56 56 0 0 1 508 108.5 Z" fill="#EF9F27" fill-opacity="0.7"/></g>
+<g data-k="rtri"><polygon points="200,60 172,60 172,108.5" fill="#1D9E75" fill-opacity="0.6" stroke="#4fe08a" stroke-width="1.5"/><text x="166" y="54" fill="#b0b0b0" font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">X</text></g>
+<g data-k="over"><line x1="172" y1="140" x2="200" y2="140" stroke="#ff6b6b" stroke-width="3"/><line x1="480" y1="140" x2="508" y2="140" stroke="#ff6b6b" stroke-width="3"/><line x1="200" y1="140" x2="480" y2="140" stroke="#b0b0b0" stroke-width="1.2" stroke-dasharray="4 4"/><text x="186" y="160" fill="#ff6b6b" font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">0.2</text><text x="340" y="160" fill="#b0b0b0" font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">2</text><text x="494" y="160" fill="#ff6b6b" font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">0.2</text></g>
+<g data-k="h"><line x1="172" y1="60" x2="172" y2="108.5" stroke="#ffc46b" stroke-width="3.5"/><text x="118" y="92" fill="#ffc46b" font-family="JetBrains Mono, monospace" font-size="12">h</text></g>
+<g data-k="walk"><path d="M144 60 L536 60 A56 56 0 0 1 508 108.5 L172 108.5 A56 56 0 0 1 144 60 Z" fill="none" stroke="#ff6b6b" stroke-width="4"/></g>
+<path d="M144 60 L536 60 A56 56 0 0 1 508 108.5 L172 108.5 A56 56 0 0 1 144 60 Z" fill="none" stroke="#ffffff" stroke-width="1.6"/>
+<line x1="200" y1="60" x2="172" y2="108.5" stroke="#b0b0b0" stroke-width="1.2" stroke-dasharray="4 3"/><line x1="480" y1="60" x2="508" y2="108.5" stroke="#b0b0b0" stroke-width="1.2" stroke-dasharray="4 3"/>
+<text x="210" y="84" fill="#ffc46b" font-family="JetBrains Mono, monospace" font-size="12">60°</text><text x="446" y="84" fill="#ffc46b" font-family="JetBrains Mono, monospace" font-size="12">60°</text>
+<text x="140" y="50" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15" text-anchor="middle">A</text><text x="200" y="50" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15" text-anchor="middle">B</text><text x="480" y="50" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15" text-anchor="middle">C</text><text x="540" y="50" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15" text-anchor="middle">D</text>
+<text x="164" y="126" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15" text-anchor="middle">F</text><text x="516" y="126" fill="#ffffff" font-family="JetBrains Mono, monospace" font-size="15" text-anchor="middle">E</text><text x="340" y="52" fill="#b0b0b0" font-family="JetBrains Mono, monospace" font-size="13" text-anchor="middle">2 cm</text>
+</svg>
+    <div class="stepbar"><button type="button" class="sb-back">Back</button><button type="button" class="sb-next">Next step</button><span class="sb-n"></span></div>
+    <p class="stepcap"></p>
+  </div>
+</section>
+
+<!-- 16 · J24/12 Q8 plate (a) -->
 <section class="slide duo tight">
   <p class="eyebrow">Cambridge · June 2024, Paper 12, <span class="lit">Q8</span> · part (a) · 6 marks</p>
   <h2>A symmetrical plate: a trapezium with a sector on each end.</h2>
@@ -381,7 +439,7 @@
   </div>
 </section>
 
-<!-- 15 · J24/12 Q8 plate (b) -->
+<!-- 17 · J24/12 Q8 plate (b) -->
 <section class="slide duo tight">
   <p class="eyebrow">Cambridge · June 2024, Paper 12, <span class="lit">Q8</span> · part (b) · 4 marks</p>
   <h2>Part (b): it is given instead that the perimeter of the plate is 6 cm. Find \(r\) to 3 s.f.</h2>
@@ -406,7 +464,7 @@
   </div>
 </section>
 
-<!-- 16 · practice -->
+<!-- 18 · practice -->
 <section class="slide duo tight">
   <p class="eyebrow">Practice · 8 min · on paper, silent, then hand it in</p>
   <h2>Two more. Give exact answers where you can, otherwise 3 s.f.</h2>
@@ -430,7 +488,7 @@
   </div>
 </section>
 
-<!-- 17 · recap + homework -->
+<!-- 19 · recap + homework -->
 <section class="slide">
   <p class="eyebrow">Recap and homework · 2 min</p>
   <h2>Name the shapes, find each one, then add or subtract.</h2>
@@ -442,7 +500,7 @@
   </div>
 </section>
 
-<!-- 18 · exit check (paper) -->
+<!-- 20 · exit check (paper) -->
 <section class="slide">
   <p class="eyebrow">Exit check · 6 min · on paper, no notes, calculator in radians</p>
   <h2>Three parts. Name on your paper, show your working, hand it in.</h2>
@@ -458,7 +516,7 @@
   </div>
 </section>
 
-<!-- 19 · if time -->
+<!-- 21 · if time -->
 <section class="slide duo tight">
   <p class="eyebrow">If time, else finish at home · on your own</p>
   <h2>Three more compound shapes.</h2>
@@ -727,6 +785,22 @@
     fit(svg, s, [A[0], D[0]], [10, F[1] + 18], 20);
   }
   plate('fig-plate', '0.4'); plate('fig-plate-b', 'r');
+
+
+  /* click-through steppers: each step lights up some parts of the figure and shows a caption */
+  [].slice.call(document.querySelectorAll('.stepper')).forEach(function (box) {
+    var steps = JSON.parse(box.getAttribute('data-steps')), i = 0;
+    var parts = [].slice.call(box.querySelectorAll('g[data-k]')), cap = box.querySelector('.stepcap'),
+        back = box.querySelector('.sb-back'), next = box.querySelector('.sb-next'), n = box.querySelector('.sb-n');
+    function show() {
+      parts.forEach(function (g) { g.style.opacity = steps[i][0].indexOf(g.getAttribute('data-k')) >= 0 ? 1 : 0; });
+      cap.innerHTML = steps[i][1]; n.textContent = 'Step ' + (i + 1) + ' of ' + steps.length;
+      back.disabled = i === 0; next.textContent = i === steps.length - 1 ? 'Start again' : 'Next step';
+    }
+    next.addEventListener('click', function (e) { e.stopPropagation(); i = (i + 1) % steps.length; show(); });
+    back.addEventListener('click', function (e) { e.stopPropagation(); if (i > 0) { i--; show(); } });
+    show();
+  });
 
   /* click any figure to enlarge it */
   var box = document.createElement('div'); box.id = 'cgZoom'; box.setAttribute('role', 'dialog'); box.setAttribute('aria-label', 'Enlarged figure');
