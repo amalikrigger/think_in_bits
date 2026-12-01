@@ -328,15 +328,16 @@
     <div><div class="card">
       <p class="small">The diagram shows a circle with center \(A\) and radius \(r\). Diameters \(CAD\) and \(BAE\) are perpendicular to each other. A larger circle has center \(B\) and passes through \(C\) and \(D\).</p>
       <p class="small">(a) Show that the radius of the larger circle is \(r\sqrt{2}\). <span class="marks">[1]</span> &nbsp; (b) Find the area of the shaded region in terms of \(r\). <span class="marks">[6]</span></p>
-      <p class="small"><b>The plan:</b> shaded = right half of the small circle − the part of it inside the big circle, which is the big circle's segment on the chord \(CD\).</p>
+      <p class="small"><b>The plan:</b> the right half of the small circle is everything to the right of \(CD\) (gold + red). The red part is inside the big circle: it is the big circle's segment on the chord \(CD\). Shaded (gold) = right half − red.</p>
       <svg class="cg" id="fig-sp9" style="max-width:210px" aria-label="A small circle with center A and a larger circle with center B on the small circle, passing through C and D; the crescent between the right half of the small circle and the larger circle is shaded"></svg>
+      <p class="key"><span class="sw gold"></span>shaded &nbsp; <span class="sw red"></span>segment of the big circle &nbsp; gold + red = right half</p>
       <div class="check" tabindex="0"><div class="math small">(a) Tap to check.</div><div class="ans">
         <div class="math small">triangle \(BAC\) has a right angle at \(A\): \(BC^2 = r^2 + r^2 = 2r^2\)</div>
         <div class="math small">\(BC = r\sqrt{2}\) &nbsp;<span class="lbl">B1</span></div></div></div>
     </div></div>
     <div><div class="card">
       <div class="check" tabindex="0"><div class="math small">(b) Angle \(CBD\)? Tap to check.</div><div class="ans">
-        <div class="math small">triangle \(BAC\) is right-angled with \(AB = AC\), so angle \(ABC = \tfrac{\pi}{4}\); by symmetry angle \(ABD = \tfrac{\pi}{4}\) too</div>
+        <div class="math small">\(AB = AC = r\) (both radii of the small circle) and angle \(BAC = \tfrac{\pi}{2}\) (the diameters are perpendicular), so triangle \(BAC\) is right-angled and isosceles: its other two angles are equal and share \(\pi - \tfrac{\pi}{2}\), so angle \(ABC = \tfrac{\pi}{4}\); by symmetry angle \(ABD = \tfrac{\pi}{4}\) too</div>
         <div class="math small">angle \(CBD = \tfrac{\pi}{2}\)</div></div></div>
       <div class="check" tabindex="0"><div class="math small">Segment of the big circle cut off by \(CD\). Tap.</div><div class="ans">
         <div class="math small"><span class="lbl">M1 sector:</span> \(\tfrac{1}{2}(r\sqrt{2})^2 \cdot \tfrac{\pi}{2} = \tfrac{1}{2}\pi r^2\) &nbsp; <span class="lbl">M1 triangle:</span> \(\tfrac{1}{2}(r\sqrt{2})^2 \sin\tfrac{\pi}{2} = r^2\)</div>
@@ -560,6 +561,7 @@
     var r = 90, A = [0, 0], B = [-r, 0], Rb = r * Math.SQRT2, C = [0, -r], D = [0, r], E = [r, 0], s = '';
     /* crescent: right half of the small circle (from C round through E to D), back along the big circle from D to C */
     s += '<path d="M' + pt(C) + ' A' + r + ',' + r + ' 0 0 1 ' + pt(D) + ' A' + Rb.toFixed(1) + ',' + Rb.toFixed(1) + ' 0 0 0 ' + pt(C) + ' Z" fill="rgba(255,196,107,0.38)"/>';
+    s += '<path d="M' + pt(C) + ' L' + pt(D) + ' A' + Rb.toFixed(1) + ',' + Rb.toFixed(1) + ' 0 0 0 ' + pt(C) + ' Z" fill="rgba(255,107,107,0.42)"/>';
     s += '<circle cx="' + B[0] + '" cy="0" r="' + Rb.toFixed(1) + '" fill="none" stroke="' + W + '" stroke-width="2"/>';
     s += '<circle cx="0" cy="0" r="' + r + '" fill="none" stroke="' + CY + '" stroke-width="2.4"/>';
     s += K.line(B, E, GR, 1.8) + K.line(C, D, GR, 1.8);
