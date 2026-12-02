@@ -1,0 +1,24 @@
+{
+  "name": "@bitblitz/tools",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "e2e": "tsx e2e-smoke.ts",
+    "botload": "tsx botload.ts",
+    "screenshots": "tsx screenshots.ts",
+    "robot": "tsx robot-edge-cases.ts",
+    "typecheck": "tsc -p .",
+    "rehearse": "tsx rehearse-published.ts"
+  },
+  "dependencies": {
+    "@bitblitz/schema": "workspace:*"
+  },
+  "devDependencies": {
+    "@axe-core/playwright": "4.14.0",
+    "@types/node": "^24.19.2",
+    "playwright": "1.64.1",
+    "tsx": "^4.23.15",
+    "typescript": "^5.9.3"
+  }
+}
