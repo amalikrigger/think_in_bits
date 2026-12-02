@@ -1,6 +1,21 @@
 # BitBlitz: ship status
 
-## Security pass and go-live prep (2 Dec 2026, not yet committed or deployed)
+## Go-live (2 Dec 2026): server deployed, screens waiting on the PR merge
+
+Approved by Amali in this session.
+
+| What | Result |
+|---|---|
+| Fixes committed | `d47feca` on `feat/bitblitz`, CI green: [run](https://github.com/amalikrigger/think_in_bits/actions/runs/46950588391) |
+| Server deployed | Version `88cf4a97-cffb-4f55-ad53-1b860bbf0824`. The CI gate passed. `/api/health` → `{"ok":true,"version":"d47feca"}` |
+| Live checks | `http://` → 308 to `https://`. A wrong host login → 401 |
+| Screens | Built from `70511bc` (main + `feat/bitblitz`) with `VITE_API_BASE=https://bitblitz.gcoat.workers.dev`. Committed on `bitblitz-publish`: [PR #1](https://github.com/amalikrigger/think_in_bits/pull/1) into `main`. **Not merged**: merging puts `/play/` live |
+| Server rollback target | `bf9db4f3-…` (`52067d5`), via `rollback:production` |
+
+Still open: merge the PR (Amali), the live check (`GO-LIVE.md` 3.5, Amali types the
+passphrase), the OWASP check on the live `/play` page, UptimeRobot (Amali signs up), and the Wi-Fi test.
+
+## Security pass and go-live prep (2 Dec 2026)
 
 `GO-LIVE.md` has the details, the Wi-Fi test, the uptime monitor steps and the publish steps.
 OWASP pass against the running server (live probes) plus a code review: no high findings.
@@ -9,7 +24,7 @@ records never expiring, http not redirected, Preview URLs on, `http://` quiz ima
 `deploy:production` now refuses a commit whose BitBlitz CI run didn't pass.
 Checks: typecheck, 304 tests, mutation check, samples, and the published-build rehearsal
 (full game, QR shown, no browser errors, no CSP violations). Merging into `main` is clean.
-Waiting for Amali's yes: commit and push, deploy the server, publish the screens, uptime account.
+Committed and deployed 2 Dec (see above).
 
 ## Rehearsal deploy: game server only (30 Nov 2026, evening; Cloudflare times 1 Dec UTC)
 
