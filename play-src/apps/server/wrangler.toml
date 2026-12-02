@@ -34,9 +34,13 @@ new_sqlite_classes = ["GameRoom", "LoginLimiter"]
 [env.production]
 name = "bitblitz"
 workers_dev = true
+# No per-version preview addresses: each would be another public copy of the game server.
+preview_urls = false
 
 [env.production.vars]
 ALLOWED_ORIGINS = "https://www.thinkinbits.site,https://thinkinbits.site"
+# Plain http requests to workers.dev are redirected to https (index.ts).
+REQUIRE_HTTPS = "true"
 
 # Workers Logs: the structured error lines from index.ts become queryable in the dashboard.
 [env.production.observability]

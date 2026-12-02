@@ -53,8 +53,8 @@ The screens talk to the server across origins. The server only accepts
    ```
    It must end with `no browser errors and no CSP violations`. Then stop the preview and
    delete the rehearsal build: `rm -rf ../play`.
-3. **Server.** It refuses to deploy uncommitted changes, so the version it reports is a
-   real commit:
+3. **Server.** It refuses to deploy uncommitted changes, or a commit whose BitBlitz CI run
+   on GitHub hasn't passed (needs `gh` signed in), so the version it reports is a real, tested commit:
    ```bash
    corepack pnpm --filter @bitblitz/server deploy:production
    ```

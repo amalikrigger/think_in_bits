@@ -10,7 +10,7 @@ import { spendMessage, type MessageBudget } from "./rate-limit";
 
 /** Games and their nicknames are deleted after this long without activity. */
 const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000;
-const MEDIA_MAX_BYTES = 1024 * 1024;
+export const MEDIA_MAX_BYTES = 1024 * 1024;
 const MEDIA_MAX_FILES = 40;
 const MEDIA_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"]);
 /** The largest legitimate client message (a settings patch) is a few hundred bytes. */

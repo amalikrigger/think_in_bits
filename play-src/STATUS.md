@@ -1,5 +1,16 @@
 # BitBlitz: ship status
 
+## Security pass and go-live prep (2 Dec 2026, not yet committed or deployed)
+
+`GO-LIVE.md` has the details, the Wi-Fi test, the uptime monitor steps and the publish steps.
+OWASP pass against the running server (live probes) plus a code review: no high findings.
+Fixed with tests: teacher lockout on a shared school IP, uncapped body reads, login-limiter
+records never expiring, http not redirected, Preview URLs on, `http://` quiz images.
+`deploy:production` now refuses a commit whose BitBlitz CI run didn't pass.
+Checks: typecheck, 304 tests, mutation check, samples, and the published-build rehearsal
+(full game, QR shown, no browser errors, no CSP violations). Merging into `main` is clean.
+Waiting for Amali's yes: commit and push, deploy the server, publish the screens, uptime account.
+
 ## Rehearsal deploy: game server only (30 Nov 2026, evening; Cloudflare times 1 Dec UTC)
 
 The game server is on Cloudflare. The screens are **not** published: `play/` was not built,
@@ -99,11 +110,11 @@ their real names as nicknames. That is personal data about minors, so the higher
 
 | Gate | Risk | Owner | Revisit |
 |---|---|---|---|
-| A · prod deploy requires a passing CI run, enforced (S2) | Deploys are run by hand. Step 1 of the runbook says "CI green", but nothing enforces it | Amali | Before BitBlitz is used by a second class, or 2026-12-01 |
+| A · prod deploy requires a passing CI run, enforced (S2) | Deploys are run by hand. Step 1 of the runbook says "CI green", but nothing enforces it | Amali | **Closed once the 2 Dec work is committed:** `deploy:production` checks GitHub for a green run of the exact commit (`scripts/require-green-ci.ts`) |
 | B · HSTS and `nosniff` on the screens | GitHub Pages can't send response headers. The CSP is in the page, but HSTS and `nosniff` aren't. Pages forces HTTPS | Amali | If `/play` moves to Cloudflare (Workers static assets would allow every header) |
 | C · rate limiting on public writes | Joining is public: anyone with a 6-digit code can fill a lobby up to its capacity. There are per-connection limits, but no per-IP limit | Amali | Before any use beyond one class with a code shown on a projector |
-| D · log retention | The plan's default Workers Logs retention (days). A deliberate choice: games last one lesson | Amali | 2026-12-01 |
-| E · error-rate and p95 alarms, a read channel, fired once | No automated alarms. The first responder is in the room, watching the game live | Amali | 2026-12-01, or before anyone uses it without Amali present |
+| D · log retention | The plan's default Workers Logs retention (days). A deliberate choice: games last one lesson | Amali | Reviewed 2 Dec: keep the default (no student data in logs). Next 2027-06-01 |
+| E · error-rate and p95 alarms, a read channel, fired once | No automated alarms. The first responder is in the room, watching the game live | Amali | Reviewed 2 Dec: the uptime monitor covers outages while Amali is in the room. Before anyone uses it without Amali present, or 2027-03-01 |
 
 ### Blockers before students use it
 
@@ -111,7 +122,7 @@ their real names as nicknames. That is personal data about minors, so the higher
 |---|---|
 | ~~A · deploy is one reproducible command, proven~~ | **Cleared 30 Nov 2026**: deployed `52067d5`, `/api/health` showed it (see top) |
 | ~~A · rollback written **and executed once**~~ | **Cleared 30 Nov 2026**: deployed twice, rolled back to `bf9db4f3`, health check answered (see top) |
-| B · OWASP Top 10 pass against the **running** system (S2) | Two adversarial reviews covered the local stack (29 Oct, 5 Nov). Repeat the pass against the workers.dev URL and the live `/play` page before students join, and record the date and findings here |
+| B · OWASP Top 10 pass against the **running** system (S2) | Two adversarial reviews covered the local stack (29 Oct, 5 Nov). **Server: done 2 Dec 2026** (findings and fixes in `GO-LIVE.md`; fixes go live with the next deploy). Still to do: the live `/play` page once published (`GO-LIVE.md` step 3.5) |
 | E · uptime check | A free monitor (for example UptimeRobot) on `/api/health` and `https://www.thinkinbits.site/play/`, pointed once at a bad URL to prove the alert arrives |
 | PLAN.md · school Wi-Fi test | A Chromebook and a phone on school Wi-Fi play a game against the deployed server. This decides whether the long-polling fallback is needed |
 

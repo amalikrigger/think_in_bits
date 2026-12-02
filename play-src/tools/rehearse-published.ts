@@ -20,7 +20,8 @@ await host.getByRole("button", { name: "Log in" }).click();
 await host.getByRole("button", { name: "circles-warm-up", exact: true }).click();
 await host.getByRole("button", { name: "Create game" }).click();
 const code = (await host.getByLabel(/^Game code \d/).first().getAttribute("aria-label", { timeout: 15000 }))!.replace(/\D/g, "");
-const qrShown = await host.getByLabel("QR code that opens the join page").isVisible();
+// The QR code is drawn a moment after the code appears, so wait for it rather than sampling once.
+const qrShown = await host.getByLabel("QR code that opens the join page").waitFor({ timeout: 5000 }).then(() => true, () => false);
 const phone = await (await browser.newContext({ viewport: { width: 390, height: 800 } })).newPage();
 watch(phone, "phone");
 await phone.goto(`${WEB}?c=${code}`);

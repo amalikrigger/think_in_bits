@@ -33,7 +33,7 @@ const timeLimitSec = z
  * quiz that validates never names an image the upload would refuse.
  */
 export const MEDIA_FILE_NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} _().-]{0,79}$/u;
-const isImageSource = (src: string) => /^https?:\/\/\S+$/.test(src) || MEDIA_FILE_NAME_PATTERN.test(src);
+const isImageSource = (src: string) => /^https:\/\/\S+$/.test(src) || MEDIA_FILE_NAME_PATTERN.test(src);
 
 export const ImageMedia = z.strictObject({
   type: z.literal("image"),

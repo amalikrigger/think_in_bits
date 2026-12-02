@@ -147,6 +147,14 @@ describe("validateQuiz: rejects with plain-language problems", () => {
     );
   });
 
+  it("a plain http:// image link (students' devices would block it, and it isn't private)", () => {
+    const quiz = validQuiz();
+    quiz.questions[0] = { ...quiz.questions[0]!, media: { type: "image", src: "http://example.com/circle.png", alt: "Circle" } };
+    expect(problemsFor(quiz)).toContain(
+      "Question 1: image src must be an https:// link or an image file name using only letters, numbers, spaces and _ ( ) . -",
+    );
+  });
+
   it("a javascript: or data: link as an image src", () => {
     for (const src of ["javascript:alert(1)", "data:image/png;base64,AAAA"]) {
       const quiz = validQuiz();

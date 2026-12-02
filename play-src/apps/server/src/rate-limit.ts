@@ -4,14 +4,20 @@
 
 export const LOGIN_MAX_FAILURES = 5;
 export const LOGIN_WINDOW_MS = 10 * 60 * 1000;
+/**
+ * Passphrase checks allowed per window, for all over-limit addresses together. A school puts
+ * the teacher and every student behind one IP, so an IP over its limit still gets its passphrase
+ * checked (a correct one gets in), but these extra checks share this one small budget.
+ */
+export const LOGIN_OVERFLOW_MAX = 30;
 
 export type LoginAttempts = { failures: number[] };
 
 export type LoginDecision = { allowed: true } | { allowed: false; retryAfterSec: number };
 
-export function decideLogin(attempts: LoginAttempts, now: number): LoginDecision {
+export function decideLogin(attempts: LoginAttempts, now: number, max = LOGIN_MAX_FAILURES): LoginDecision {
   const recent = attempts.failures.filter((t) => now - t < LOGIN_WINDOW_MS);
-  if (recent.length < LOGIN_MAX_FAILURES) return { allowed: true };
+  if (recent.length < max) return { allowed: true };
   const oldest = Math.min(...recent);
   return { allowed: false, retryAfterSec: Math.max(1, Math.ceil((oldest + LOGIN_WINDOW_MS - now) / 1000)) };
 }
@@ -25,8 +31,8 @@ export function recordFailure(attempts: LoginAttempts, now: number): LoginAttemp
  * recording the failure only after the slow passphrase check would let a burst of parallel
  * requests all pass the check with zero failures on record. A success clears the record.
  */
-export function reserveLoginAttempt(attempts: LoginAttempts, now: number): { decision: LoginDecision; attempts: LoginAttempts } {
-  const decision = decideLogin(attempts, now);
+export function reserveLoginAttempt(attempts: LoginAttempts, now: number, max = LOGIN_MAX_FAILURES): { decision: LoginDecision; attempts: LoginAttempts } {
+  const decision = decideLogin(attempts, now, max);
   return { decision, attempts: decision.allowed ? recordFailure(attempts, now) : attempts };
 }
 

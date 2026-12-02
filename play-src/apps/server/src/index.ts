@@ -1,8 +1,11 @@
 import { MEDIA_FILE_NAME_PATTERN, validateQuiz } from "@bitblitz/schema";
 import { SESSION_TTL_MS, signSession, verifyPassphrase, verifySession } from "./auth";
 import type { Env } from "./env";
+import { httpsRedirect, readBodyLimited } from "./http";
+import { LOGIN_OVERFLOW_MAX } from "./rate-limit";
 
 export { GameRoom } from "./game-room";
+import { MEDIA_MAX_BYTES } from "./game-room";
 export { LoginLimiter } from "./login-limiter";
 
 // HTTP routes. Everything stateful lives in a Durable Object; this file only checks
@@ -22,6 +25,10 @@ const QUIZ_MAX_BYTES = 512 * 1024;
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    // workers.dev answers plain http too, and a zone's "Always Use HTTPS" doesn't reach it.
+    // In production, send every http request to https (308 keeps the method and body).
+    const location = env.REQUIRE_HTTPS === "true" ? httpsRedirect(request.url) : null;
+    if (location) return secured(new Response(null, { status: 308, headers: { Location: location } }));
     const origin = request.headers.get("Origin");
     if (origin && !allowedOrigins(env).includes(origin)) return secured(json({ error: "origin not allowed" }, 403));
     if (request.method === "OPTIONS") return secured(withCors(new Response(null, { status: 204 }), origin));
@@ -89,7 +96,10 @@ async function route(request: Request, env: Env): Promise<Response> {
       if (request.method === "PUT") {
         if (!(await room.isHostKey(request.headers.get("X-Host-Key") ?? ""))) return json({ error: "not the host" }, 401);
         const contentType = (request.headers.get("Content-Type") ?? "").split(";")[0]!.trim();
-        const result = await room.putMedia(mediaName, contentType, await request.arrayBuffer());
+        // Stop reading at the cap, so an oversized upload is never buffered in full.
+        const bytes = await readBodyLimited(request.body, MEDIA_MAX_BYTES);
+        if (!bytes) return json({ error: "too_large" }, 413);
+        const result = await room.putMedia(mediaName, contentType, bytes.buffer as ArrayBuffer);
         return result === "ok" ? json({ ok: true }) : json({ error: result }, result === "too_large" ? 413 : 400);
       }
     }
@@ -118,14 +128,21 @@ async function login(request: Request, env: Env): Promise<Response> {
   // cannot all pass the limit at once; a correct passphrase clears the count.
   const limiter = env.LOGIN_LIMITER.get(env.LOGIN_LIMITER.idFromName(clientIp(request)));
   const decision = await limiter.reserve();
+  const tooMany = (retryAfterSec: number) =>
+    json({ error: "too many attempts, try again later" }, 429, { "Retry-After": String(retryAfterSec) });
+  // A school shares one IP between the teacher and every student, so a student's wrong guesses
+  // must not lock the teacher out mid-lesson. An IP over its limit still has its passphrase
+  // checked, and a correct one gets in; these extra checks share one small budget for everyone,
+  // so guessing stays slow.
   if (!decision.allowed) {
-    return json({ error: "too many attempts, try again later" }, 429, { "Retry-After": String(decision.retryAfterSec) });
+    const shared = await env.LOGIN_LIMITER.get(env.LOGIN_LIMITER.idFromName("over-limit-checks")).reserve(LOGIN_OVERFLOW_MAX);
+    if (!shared.allowed) return tooMany(Math.max(decision.retryAfterSec, shared.retryAfterSec));
   }
 
   const body = await readJson(request, 4096);
   const passphrase = typeof body === "object" && body && "passphrase" in body ? String(body.passphrase) : "";
   if (!(await verifyPassphrase(passphrase, env.HOST_PASSPHRASE_HASH))) {
-    return json({ error: "that passphrase isn't right" }, 401);
+    return !decision.allowed ? tooMany(decision.retryAfterSec) : json({ error: "that passphrase isn't right" }, 401);
   }
   await limiter.succeed();
   const expiresAt = Date.now() + SESSION_TTL_MS;
@@ -168,10 +185,10 @@ async function readJson(request: Request, maxBytes: number): Promise<unknown> {
   // Refuse by the declared length first, so an oversized upload is not buffered before being rejected.
   const declared = Number(request.headers.get("Content-Length") ?? 0);
   if (declared > maxBytes) return undefined;
-  const text = await request.text();
-  if (text.length > maxBytes) return undefined;
+  const bytes = await readBodyLimited(request.body, maxBytes);
+  if (!bytes) return undefined;
   try {
-    return JSON.parse(text);
+    return JSON.parse(new TextDecoder().decode(bytes));
   } catch {
     return undefined;
   }
