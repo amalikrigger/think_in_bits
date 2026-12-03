@@ -269,5 +269,15 @@ describe("a script opening sockets in bulk", () => {
     expect((await answer(ada, 0, [0])).accepted).toBe(true);
     for (const c of [host, ada, ...idle]) c.close();
   }, 60_000);
+
+  it("when full, sockets that never joined within 30 s make way for a student in the same request", async () => {
+    const { host, code } = await hostGame(server, quiz([single("Q1")], { lobbyCapacity: 1 }));
+    const idle = await Promise.all(Array.from({ length: 50 }, () => openSocket(server, code)));
+    await expect(openSocket(server, code)).rejects.toThrow();
+    await new Promise((resolve) => setTimeout(resolve, 31_000));
+    const { reply } = await tryJoin(server, code, "Ada");
+    expect(reply.admitted).toBe(true);
+    for (const c of [host, ...idle]) c.close();
+  }, 90_000);
 });
 

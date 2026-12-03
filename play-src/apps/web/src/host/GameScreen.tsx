@@ -8,7 +8,7 @@ import { preloadMath } from "../components/MathText";
 import { CenteredCard, Screen } from "../components/Screen";
 import { spacedCode } from "../lib/format";
 import { useSound } from "../lib/sound";
-import type { HostGame } from "../lib/storage";
+import { lastHostGame, type HostGame } from "../lib/storage";
 import { useGameSocket } from "../lib/useGameSocket";
 import { Lobby } from "./Lobby";
 import { PlayersPanel } from "./PlayersPanel";
@@ -36,6 +36,12 @@ export function GameScreen({ game, onLeave }: { game: HostGame; onLeave: () => v
     hello: () => ({ type: "host_auth", key: game.hostKey }),
     onMessage,
   });
+
+  // Once the game has ended there is nothing to resume: don't leave its host key on the computer.
+  const ended = view?.phase === "ended";
+  useEffect(() => {
+    if (ended && lastHostGame.get()?.code === game.code) lastHostGame.set(null);
+  }, [ended, game.code]);
 
   const command = useCallback(
     (c: HostCommand) => {

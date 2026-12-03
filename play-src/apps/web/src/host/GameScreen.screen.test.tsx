@@ -4,6 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { installFakeServer, skipAnimations, type FakeServer } from "../test/fake-server";
 import { aHostView, anEntry, aQuestion, CODE, somePlayers } from "../test/views";
+import { lastHostGame } from "../lib/storage";
 import { GameScreen } from "./GameScreen";
 import type { HostView } from "@bitblitz/schema";
 
@@ -312,3 +313,18 @@ describe("control bar toggles", () => {
     expect(controls().getByText("Keyboard: right arrow or Page Down advances, Space pauses and resumes.")).toBeInTheDocument();
   });
 });
+
+describe("when the game ends", () => {
+  it("forgets the saved host key, so it doesn't linger on a shared computer", () => {
+    lastHostGame.set({ code: CODE, hostKey: "host-key", title: "Circles", savedAt: Date.now() });
+    startGame(aHostView({ phase: "ended", players: class24 }));
+    expect(lastHostGame.get()).toBeNull();
+  });
+
+  it("keeps it while the game is still running", () => {
+    lastHostGame.set({ code: CODE, hostKey: "host-key", title: "Circles", savedAt: Date.now() });
+    startGame(openQuestion());
+    expect(lastHostGame.get()).not.toBeNull();
+  });
+});
+

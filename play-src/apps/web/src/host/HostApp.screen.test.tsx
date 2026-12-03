@@ -146,6 +146,17 @@ describe("closing the projector tab mid-game", () => {
     expect(lastHostGame.get()).toBeNull();
   });
 
+  it("offers nothing, and forgets the game, when it has already ended", async () => {
+    lastHostGame.set(saved);
+    loggedIn();
+    gameInfo({ ...live, phase: "ended" });
+    render(<HostApp />);
+
+    expect(await screen.findByRole("heading", { name: "Upload a quiz" })).toBeInTheDocument();
+    await waitFor(() => expect(lastHostGame.get()).toBeNull());
+    expect(screen.queryByRole("button", { name: /Resume game/ })).not.toBeInTheDocument();
+  });
+
   it("offers nothing, and forgets the game, when the server no longer has it", async () => {
     lastHostGame.set(saved);
     loggedIn();

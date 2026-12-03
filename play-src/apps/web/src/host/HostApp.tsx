@@ -85,7 +85,8 @@ function ResumeGame({ onResume }: { onResume: (saved: SavedHostGame) => void }) 
     fetchGameInfo(candidate.code)
       .then((info) => {
         if (cancelled) return;
-        if (info.exists) setSaved({ ...candidate, title: candidate.title || info.title });
+        // An ended game has nothing to resume, and its host key should not linger on a shared computer.
+        if (info.exists && info.phase !== "ended") setSaved({ ...candidate, title: candidate.title || info.title });
         else lastHostGame.set(null);
       })
       // No Wi-Fi: keep the saved game for next time, but don't offer what can't be checked.

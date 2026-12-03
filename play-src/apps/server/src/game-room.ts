@@ -130,8 +130,10 @@ export class GameRoom extends DurableObject<Env> {
     // Each socket can cost the room work and storage: a script must not open thousands. When the
     // game is full, sockets that connected but never joined make way first.
     const limit = game.state.settings.lobbyCapacity + SOCKET_HEADROOM;
-    if (this.ctx.getWebSockets().length >= limit) this.closeIdlePending(Date.now());
-    if (this.ctx.getWebSockets().length >= limit) return new Response("this game is full", { status: 503 });
+    let open = this.ctx.getWebSockets().length;
+    // Sockets being closed may stay listed until their close completes: count them as gone.
+    if (open >= limit) open -= this.closeIdlePending(Date.now());
+    if (open >= limit) return new Response("this game is full", { status: 503 });
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     this.ctx.acceptWebSocket(server);
@@ -351,11 +353,16 @@ export class GameRoom extends DurableObject<Env> {
   }
 
   /** Closes sockets that connected but never joined or authenticated within PENDING_IDLE_MS. */
-  private closeIdlePending(now: number): void {
+  private closeIdlePending(now: number): number {
+    let closed = 0;
     for (const ws of this.ctx.getWebSockets()) {
       const a = ws.deserializeAttachment() as Attachment | null;
-      if (a?.role === "pending" && now - (a.since ?? 0) >= PENDING_IDLE_MS) ws.close(CLOSE.expired, "joined too slowly");
+      if (a?.role === "pending" && now - (a.since ?? 0) >= PENDING_IDLE_MS) {
+        ws.close(CLOSE.expired, "joined too slowly");
+        closed++;
+      }
     }
+    return closed;
   }
 }
 
