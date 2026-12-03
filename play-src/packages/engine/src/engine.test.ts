@@ -91,6 +91,19 @@ describe("game flow", () => {
 });
 
 describe("answers", () => {
+  it("by default, ticking every box on a multi-select scores nothing: each wrong pick cancels a right one", () => {
+    const multiOnly = sampleQuiz({ questions: [sampleQuiz().questions[2]!] as never });
+    const game = new Harness(multiOnly);
+    const all = game.join("Ada");
+    const exact = game.join("Bo");
+    game.startAndOpenFirstQuestion();
+    game.answer(all, [0, 1, 2, 3]);
+    game.answer(exact, [0, 1]);
+
+    expect(game.playerView(all).result).toMatchObject({ outcome: "wrong", points: { total: 0 } });
+    expect(game.playerView(exact).result).toMatchObject({ outcome: "correct" });
+  });
+
   it("scores a correct answer with speed, fastest-finger and the breakdown the student sees", () => {
     const game = new Harness();
     const ada = game.join("Ada");
