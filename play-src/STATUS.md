@@ -15,7 +15,8 @@ Full report: `DEMO-READINESS.md`. Plan: `TEST-PLAN.md`.
 | Server deployed | Version `ce05e7f9-1545-4ff3-b66e-d745987470f9` (Amali's yes). `/api/health` → `{"ok":true,"version":"144260d"}`. Earlier today: `c02ee8e0` (`5b998f4`). The old screens still work with it (login's new `device` field is ignored). Rollback: `rollback:production` to `88cf4a97` (`d47feca`) |
 | Screens | [PR #2](https://github.com/amalikrigger/think_in_bits/pull/2) built from `144260d`, merged into `main` 3 Dec (merge `ac8b7a2`, Amali's yes). `https://www.thinkinbits.site/play/` serves it. Rollback: `git revert --no-edit -m 1 ac8b7a2 && git push origin main` |
 | Live rehearsal | Against the live page after the merge, Amali typing the passphrase: game created, QR shown, phone joined and answered, formulas and font loaded, **no browser errors and no CSP violations** |
-| Next | 5 live mock classes; a school Wi-Fi try with a real phone |
+| Live mock classes | 5 classes of 30 bots against the live server from Amali's home network (Cloudflare Atlanta). **Scores: 4 games finished, 1,050 results checked, 0 mismatches, 0 bots dropped, every late answer refused (34 of 34).** Answer acks p50 95 to 251 ms, p95 166 to 351 ms: classes 3 and 5 missed the tool's 300 ms p95 limit, which was set for the local server. Plain TCP connect from this network alone took 50 to 270 ms; the server spent 2 to 5 ms of CPU per message. Class 2 stopped after 1 min 45 s: the tool's projector socket closed with 1006 and the tool does not reconnect. Cloudflare's logs show no server error and no close from the server's side before the tool exited, so it was a network drop between this Mac and Cloudflare. The real projector screen reconnects on its own |
+| Next | A school Wi-Fi try with a real phone |
 
 
 ## Live (3 Dec 2026): server deployed, screens published, live check passed
