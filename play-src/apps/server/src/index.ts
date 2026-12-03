@@ -1,5 +1,5 @@
 import { MEDIA_FILE_NAME_PATTERN, validateQuiz } from "@bitblitz/schema";
-import { SESSION_TTL_MS, signSession, verifyPassphrase, verifySession } from "./auth";
+import { DEVICE_TTL_MS, randomToken, SESSION_TTL_MS, signDevice, signSession, verifyDevice, verifyPassphrase, verifySession } from "./auth";
 import type { Env } from "./env";
 import { httpsRedirect, readBodyLimited } from "./http";
 import { LOGIN_OVERFLOW_MAX } from "./rate-limit";
@@ -126,15 +126,18 @@ async function login(request: Request, env: Env): Promise<Response> {
   }
   // The attempt is counted before the slow hash check, so a burst of parallel guesses
   // cannot all pass the limit at once; a correct passphrase clears the count.
-  const limiter = env.LOGIN_LIMITER.get(env.LOGIN_LIMITER.idFromName(clientIp(request)));
+  // A laptop that has logged in before is limited on its own, apart from the school's shared IP.
+  const deviceId = await verifyDevice(env.SESSION_SECRET, request.headers.get("X-Host-Device"), Date.now());
+  const limiter = env.LOGIN_LIMITER.get(env.LOGIN_LIMITER.idFromName(deviceId ? `device:${deviceId}` : clientIp(request)));
   const decision = await limiter.reserve();
   const tooMany = (retryAfterSec: number) =>
     json({ error: "too many attempts, try again later" }, 429, { "Retry-After": String(retryAfterSec) });
+  if (deviceId && !decision.allowed) return tooMany(decision.retryAfterSec);
   // A school shares one IP between the teacher and every student, so a student's wrong guesses
   // must not lock the teacher out mid-lesson. An IP over its limit still has its passphrase
   // checked, and a correct one gets in; these extra checks share one small budget for everyone,
   // so guessing stays slow.
-  if (!decision.allowed) {
+  if (!decision.allowed && !deviceId) {
     const shared = await env.LOGIN_LIMITER.get(env.LOGIN_LIMITER.idFromName("over-limit-checks")).reserve(LOGIN_OVERFLOW_MAX);
     if (!shared.allowed) return tooMany(Math.max(decision.retryAfterSec, shared.retryAfterSec));
   }
@@ -145,8 +148,10 @@ async function login(request: Request, env: Env): Promise<Response> {
     return !decision.allowed ? tooMany(decision.retryAfterSec) : json({ error: "that passphrase isn't right" }, 401);
   }
   await limiter.succeed();
-  const expiresAt = Date.now() + SESSION_TTL_MS;
-  return json({ token: await signSession(env.SESSION_SECRET, expiresAt), expiresAt });
+  const now = Date.now();
+  const expiresAt = now + SESSION_TTL_MS;
+  const device = await signDevice(env.SESSION_SECRET, deviceId ?? randomToken(24), now + DEVICE_TTL_MS);
+  return json({ token: await signSession(env.SESSION_SECRET, expiresAt), expiresAt, device });
 }
 
 async function createGame(request: Request, env: Env): Promise<Response> {
@@ -216,7 +221,7 @@ function withCors(response: Response, origin: string | null): Response {
   if (!origin || response.status === 101) return response;
   const headers = new Headers(response.headers);
   headers.set("Access-Control-Allow-Origin", origin);
-  headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Host-Key");
+  headers.set("Access-Control-Allow-Headers", "Authorization, Content-Type, X-Host-Device, X-Host-Key");
   headers.set("Access-Control-Allow-Methods", "GET, POST, PUT, OPTIONS");
   headers.set("Vary", "Origin");
   return new Response(response.body, { status: response.status, statusText: response.statusText, headers });

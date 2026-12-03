@@ -49,8 +49,21 @@ export function createGame(quiz: Quiz, options: { code: string; seed: number }):
 
 /** When the shell should deliver the next `tick`, or null if nothing is scheduled. */
 export function nextDeadline(state: GameState): number | null {
-  return state.paused ? null : (state.timer?.at ?? null);
+  if (state.paused) return null;
+  let deadline = state.timer?.at ?? null;
+  // A dropped player's grace running out may let the question close early: wake up for it.
+  if (state.phase === "question" && state.open) {
+    for (const player of Object.values(state.players)) {
+      if (player.connected || player.droppedAt == null || state.open.answers[player.id]) continue;
+      const graceEnds = player.droppedAt + DROP_GRACE_MS;
+      if (deadline === null || graceEnds < deadline) deadline = graceEnds;
+    }
+  }
+  return deadline;
 }
+
+/** How long a dropped player still holds a question open, waiting for them to reconnect. */
+export const DROP_GRACE_MS = 5000;
 
 export function step(previous: GameState, event: EngineEvent, now: number): StepResult {
   const game = new Step(structuredClone(previous), now);
@@ -163,6 +176,7 @@ class Step {
     const player = this.activePlayers().find((p) => p.token === token);
     if (!player) return this.rejectJoin(connectionId, "unknown_token");
     player.connected = true;
+    player.droppedAt = null;
     this.send({ kind: "connection", connectionId }, {
       type: "welcome",
       playerId: player.id,
@@ -177,8 +191,10 @@ class Step {
     const player = this.state.players[playerId];
     if (!player) return;
     player.connected = false;
+    player.droppedAt = this.now;
     this.sendHostView();
-    // A dropped player no longer holds up "everyone has answered".
+    // A dropped player stops holding up "everyone has answered" once DROP_GRACE_MS passes
+    // without them reconnecting (a tick is due then; see nextDeadline).
     if (this.state.phase === "question") this.closeIfEveryoneAnswered();
   }
 
@@ -198,12 +214,14 @@ class Step {
 
     const open = this.state.open!;
     const question = this.currentQuestion()!;
-    const responseMs = responseTimeMs({
-      openedAt: open.openedAt,
-      receivedAt: this.now,
-      oneWayLatencyMs: oneWayLatencyMs(player.rttSamplesMs),
-    });
-    if (responseMs > question.timeLimitMs) {
+    // The allowance fixed at open; a player who joined since gets at most the class's grace.
+    const frozen = open.latencyMs;
+    const maxGrace = frozen ? Math.max(0, ...Object.values(frozen)) : Number.POSITIVE_INFINITY;
+    const latencyMs = frozen?.[playerId] ?? Math.min(oneWayLatencyMs(player.rttSamplesMs), maxGrace);
+    const responseMs = responseTimeMs({ openedAt: open.openedAt, receivedAt: this.now, oneWayLatencyMs: latencyMs });
+    // Nothing counts after the scheduled close, even if its alarm has not been handled yet.
+    const closesAt = this.state.timer?.at;
+    if (responseMs > question.timeLimitMs || (closesAt !== undefined && this.now > closesAt)) {
       return this.send({ kind: "player", playerId }, { type: "answer_ack", questionIndex, accepted: false, reason: "too_late" });
     }
 
@@ -415,6 +433,13 @@ class Step {
   private tick(): void {
     const deadline = nextDeadline(this.state);
     if (deadline === null || this.now < deadline) return;
+    // Woken before the question's own close by a dropped player's grace running out.
+    const { phase, timer, paused } = this.state;
+    if (phase === "question" && !paused && timer && this.now < timer.at) {
+      this.expireDropGrace();
+      this.sendHostView();
+      return this.closeIfEveryoneAnswered();
+    }
     this.state.timer = null;
     switch (this.state.phase) {
       case "countdown":
@@ -443,9 +468,11 @@ class Step {
   private openQuestion(): void {
     const question = this.currentQuestion()!;
     this.state.phase = "question";
-    this.state.open = { index: this.state.questionIndex, openedAt: this.now, answers: {} };
+    const latencyMs = Object.fromEntries(this.activePlayers().map((p) => [p.id, oneWayLatencyMs(p.rttSamplesMs)]));
+    this.state.open = { index: this.state.questionIndex, openedAt: this.now, answers: {}, latencyMs };
+    this.expireDropGrace();
     // Close a little after the limit so a player on slow Wi-Fi still gets their fair time.
-    const grace = Math.max(0, ...this.activePlayers().map((p) => oneWayLatencyMs(p.rttSamplesMs)));
+    const grace = Math.max(0, ...Object.values(latencyMs));
     this.state.timer = { at: this.now + question.timeLimitMs + grace, totalMs: question.timeLimitMs };
     this.broadcast();
   }
@@ -596,9 +623,17 @@ class Step {
     return total;
   }
 
+  /** Players offline for longer than the grace stop holding questions open. */
+  private expireDropGrace(): void {
+    for (const player of this.activePlayers()) {
+      if (player.droppedAt != null && this.now - player.droppedAt >= DROP_GRACE_MS) player.droppedAt = null;
+    }
+  }
+
   private answerProgress(): { count: number; total: number } {
     const answers = this.state.open?.answers ?? {};
-    const expected = this.activePlayers().filter((p) => p.connected || answers[p.id]);
+    const inGrace = (p: PlayerState) => p.droppedAt != null && this.now - p.droppedAt < DROP_GRACE_MS;
+    const expected = this.activePlayers().filter((p) => p.connected || answers[p.id] || inGrace(p));
     return { count: expected.filter((p) => answers[p.id]).length, total: expected.length };
   }
 

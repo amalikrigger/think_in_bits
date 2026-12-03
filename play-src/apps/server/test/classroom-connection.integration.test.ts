@@ -162,13 +162,9 @@ describe("the server restarts under a live game", () => {
     for (const c of [host, ada, bo]) c.close();
   }, 30_000);
 
-  // BUG: when the game's Durable Object restarts and drops every socket mid-question (a deploy,
-  // or Cloudflare moving the object), the restart marks every player offline, and "everyone has
-  // answered" then counts only the students who already answered, so the question closes the
-  // moment the object wakes. Expected: the students reconnecting a second later find the question
-  // still open and can answer. Actual: they reconnect to the reveal with "no_answer" and lose their
-  // streak. (game-room.ts reconcileConnections → engine disconnect → closeIfEveryoneAnswered.)
-  it.skip("after a restart that drops every socket mid-question, students who reconnect can still answer", async () => {
+  // Was a bug (found 3 Dec 2026): the restart marked everyone offline and the question closed at once.
+  // Dropped players now hold the question open for a short grace (engine DROP_GRACE_MS).
+  it("after a restart that drops every socket mid-question, students who reconnect can still answer", async () => {
     const { host, code, hostKey } = await hostGame(server, quiz([single("Q1")]));
     const { player: ada, welcome: adaSeat } = await joinAs(server, code, "Ada");
     const { player: bo, welcome: boSeat } = await joinAs(server, code, "Bo");
@@ -260,3 +256,18 @@ describe("a code with no game behind it (never created, or expired)", () => {
     await expect(phone.opened()).rejects.toThrow();
   });
 });
+
+describe("a script opening sockets in bulk", () => {
+  it("is refused once a game has its capacity plus headroom in sockets, and the class already in keeps playing", async () => {
+    const { host, code } = await hostGame(server, quiz([single("Q1")], { lobbyCapacity: 1 }));
+    const { player: ada } = await joinAs(server, code, "Ada");
+    // Capacity 1 + 50 headroom = 51 sockets; the host and Ada hold 2.
+    const idle = await Promise.all(Array.from({ length: 49 }, () => openSocket(server, code)));
+    await expect(openSocket(server, code)).rejects.toThrow();
+    host.command({ kind: "start" });
+    await ada.waitForPhase("question", 8000);
+    expect((await answer(ada, 0, [0])).accepted).toBe(true);
+    for (const c of [host, ada, ...idle]) c.close();
+  }, 60_000);
+});
+

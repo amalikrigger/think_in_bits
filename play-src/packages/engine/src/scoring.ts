@@ -20,7 +20,8 @@ export function basePoints(level: PointsLevel, multiplier: number): number {
 
 /** 1 for an instant answer, 0.5 at the last moment. */
 export function speedFactor(responseMs: number, timeLimitMs: number): number {
-  const t = Math.min(Math.max(responseMs, 0), timeLimitMs);
+  // A time that isn't a number counts as the slowest, never as NaN points.
+  const t = Number.isNaN(responseMs) ? timeLimitMs : Math.min(Math.max(responseMs, 0), timeLimitMs);
   return 1 - t / timeLimitMs / 2;
 }
 

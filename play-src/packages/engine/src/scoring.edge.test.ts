@@ -68,12 +68,8 @@ describe("speed points at the edges of the clock (rules 2–4)", () => {
     expect(singleAnswer({ timeLimitMs: 5_000, t: 5_000 }).points.speed).toBe(500);
   });
 
-  // BUG: (low; not reachable through the engine today, because step() drops non-finite latency
-  // samples and the clock is the server's own.) Expected: a NaN response time is treated as
-  // not on time and scores 0. Actual: speed and total come back NaN, because the late answer's
-  // fraction 0 is multiplied by speedFactor(NaN) = NaN. One NaN added to a player's score would
-  // stay forever and break the leaderboard sort for the whole class.
-  it.skip("a NaN response time scores nothing rather than NaN points", () => {
+  // Was a bug (found 3 Dec 2026): speedFactor(NaN) made the points NaN.
+  it("a NaN response time scores nothing rather than NaN points", () => {
     const result = singleAnswer({ t: Number.NaN });
     expect(result.points).toEqual({ speed: 0, first: 0, streak: 0, total: 0 });
   });

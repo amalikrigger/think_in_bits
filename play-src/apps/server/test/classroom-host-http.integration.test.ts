@@ -170,7 +170,9 @@ describe("the shared budget for over-limit login checks", () => {
 
     // Students at school spend the school's own 5 tries; the teacher, same IP, still gets in (1 shared check).
     for (let i = 0; i < 5; i++) expect((await loginFrom(school, SCHOOL, `student guess ${i}`)).status).toBe(401);
-    expect((await loginFrom(school, SCHOOL, TEST_PASSPHRASE)).status).toBe(200);
+    const firstLogin = await loginFrom(school, SCHOOL, TEST_PASSPHRASE);
+    expect(firstLogin.status).toBe(200);
+    const { device } = (await firstLogin.json()) as { device: string };
 
     // Someone elsewhere spends their own 5 tries and then the rest of the shared budget.
     for (let i = 0; i < 5; i++) expect((await loginFrom(school, ELSEWHERE, `guess ${i}`)).status).toBe(401);
@@ -184,5 +186,21 @@ describe("the shared budget for over-limit login checks", () => {
 
     // An address that is under its own limit is not affected by the shared budget.
     expect((await loginFrom(school, HOTSPOT, TEST_PASSPHRASE)).status).toBe(200);
+
+    // The teacher's own laptop, trusted since its first login, is never locked out by others.
+    const laptop = await school.client.login(TEST_PASSPHRASE, { "CF-Connecting-IP": SCHOOL, "X-Host-Device": device });
+    expect(laptop.status).toBe(200);
   }, 120_000);
+
+  it("a trusted-device token still needs the passphrase, has its own limit, and can't be forged", async () => {
+    const IP = "203.0.113.77";
+    const first = await loginFrom(school, IP, TEST_PASSPHRASE);
+    const { device } = (await first.json()) as { device: string };
+    const asDevice = (passphrase: string, token = device) => school.client.login(passphrase, { "CF-Connecting-IP": IP, "X-Host-Device": token });
+    for (let i = 0; i < 5; i++) expect((await asDevice(`wrong ${i}`)).status).toBe(401);
+    expect((await asDevice(TEST_PASSPHRASE)).status).toBe(429);
+    // A tampered token is just ignored: the request falls back to the IP's own limit.
+    const forged = device.replace(/.$/, (c) => (c === "A" ? "B" : "A"));
+    expect((await school.client.login(TEST_PASSPHRASE, { "CF-Connecting-IP": "203.0.113.78", "X-Host-Device": forged })).status).toBe(200);
+  }, 60_000);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hashPassphrase, signSession, verifyPassphrase, verifySession } from "./auth";
+import { hashPassphrase, signDevice, signSession, verifyDevice, verifyPassphrase, verifySession } from "./auth";
 import {
   decideLogin,
   LOGIN_MAX_FAILURES,
@@ -132,3 +132,24 @@ describe("per-connection message budget", () => {
     expect(spendMessage(empty, 500).budget.tokens).toBeGreaterThanOrEqual(0);
   });
 });
+
+describe("trusted-device tokens", () => {
+  const secret = "s".repeat(32);
+  const id = "abcdefghijklmnopqrstuvwx";
+  const now = 1_000_000;
+
+  it("round-trips the device id while unexpired", async () => {
+    const token = await signDevice(secret, id, now + 1000);
+    expect(await verifyDevice(secret, token, now)).toBe(id);
+    expect(await verifyDevice(secret, token, now + 1000)).toBeNull();
+  });
+
+  it("refuses a token signed with another secret, a tampered id, or a session token", async () => {
+    const token = await signDevice(secret, id, now + 1000);
+    expect(await verifyDevice("t".repeat(32), token, now)).toBeNull();
+    expect(await verifyDevice(secret, token.replace(id, "zbcdefghijklmnopqrstuvwx"), now)).toBeNull();
+    expect(await verifyDevice(secret, await signSession(secret, now + 1000), now)).toBeNull();
+    expect(await verifySession(secret, token, now)).toBe(false);
+  });
+});
+

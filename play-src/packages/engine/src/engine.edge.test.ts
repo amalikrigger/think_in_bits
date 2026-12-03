@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { PHASES, type HostCommand, type Phase, type QuizSettingsInput } from "@bitblitz/schema";
-import { step } from "./engine";
+import { DROP_GRACE_MS, step } from "./engine";
 import { COUNTDOWN_MS, type EngineEvent, type GameState, type OutgoingMessage } from "./state";
 import { Harness, sampleQuiz } from "./test-harness";
 import { standings } from "./views";
@@ -160,6 +160,8 @@ describe("joining late and leaving mid-question", () => {
     toNextQuestion(g);
     g.send({ type: "disconnect", playerId: bo });
     g.answer(ada, [0]); // the only connected player has answered
+    expect(g.state.phase).toBe("question"); // Bo's grace to reconnect
+    g.advance(DROP_GRACE_MS);
     expect(g.state.phase).toBe("reveal");
     expect(g.state.players[bo]!.score).toBe(1000);
     expect(g.state.records[1]!.results[bo]).toMatchObject({ outcome: "no_answer", streak: 0 });

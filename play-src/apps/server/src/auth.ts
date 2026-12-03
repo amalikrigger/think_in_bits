@@ -47,6 +47,33 @@ export async function verifySession(secret: string | undefined, token: string | 
   return constantTimeEqual(await hmac(secret, `host.${expiresAt}`), signature);
 }
 
+/** How long a teacher's laptop stays trusted after a successful login. */
+export const DEVICE_TTL_MS = 90 * 24 * 60 * 60 * 1000;
+
+/**
+ * A "trusted device" token, given out only on a successful login. Presenting it on a later
+ * login gives that laptop its own attempt limit, so students guessing from the school's shared
+ * IP (or anyone spending the shared overflow budget) cannot lock the teacher out. It never
+ * replaces the passphrase.
+ */
+export async function signDevice(secret: string, deviceId: string, expiresAt: number): Promise<string> {
+  const payload = `device.${deviceId}.${expiresAt}`;
+  return `${payload}.${toBase64Url(await hmac(secret, payload))}`;
+}
+
+/** The device id from a valid, unexpired device token, else null. */
+export async function verifyDevice(secret: string | undefined, token: string | null, now: number): Promise<string | null> {
+  if (!secret || secret.length < 32 || !token) return null;
+  const parts = token.split(".");
+  if (parts.length !== 4 || parts[0] !== "device" || !/^[A-Za-z0-9_-]{16,64}$/.test(parts[1]!)) return null;
+  const expiresAt = Number(parts[2]);
+  if (!Number.isFinite(expiresAt) || expiresAt <= now) return null;
+  const signature = fromBase64Url(parts[3]!);
+  if (!signature) return null;
+  const ok = constantTimeEqual(await hmac(secret, `device.${parts[1]}.${expiresAt}`), signature);
+  return ok ? parts[1]! : null;
+}
+
 /** SHA-256 for comparing a presented host key against the stored hash. */
 export async function sha256(text: string): Promise<string> {
   return toBase64Url(new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode(text))));
