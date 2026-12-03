@@ -71,7 +71,7 @@ describe("class size", () => {
     const board = g.hostView().leaderboard!;
     expect(board.map((e) => e.rank)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(board.every((e) => e.score === 1000)).toBe(true);
-  });
+  }, 30_000); // 300 players: about 2 s on CI
 
   it("kicking someone from a full room frees a place", () => {
     const g = game({ lobbyCapacity: 2 });
@@ -617,7 +617,7 @@ describe("the state machine under 300 random games", () => {
     }
     // A sanity check on the generator itself: plenty of games get through the whole quiz.
     expect(playedToTheLastQuestion).toBeGreaterThan(50);
-  });
+  }, 30_000); // generated cases: well under 2 s here, slower on CI runners
 
   it("is deterministic: the same seed and events give the same game, message for message", () => {
     for (const seed of [5, 77, 202]) expect(playRandomGame(seed)).toEqual(playRandomGame(seed));

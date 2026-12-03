@@ -320,7 +320,7 @@ describe("invariants over 2,000 generated questions", () => {
         expect(r.streak, where).toBeGreaterThanOrEqual(0);
       }
     }
-  });
+  }, 30_000); // generated cases: well under 2 s here, slower on CI runners
 
   it("each fastest-finger place goes to at most one player, and only to an exactly-right answer", () => {
     for (const { seed, input } of cases) {
