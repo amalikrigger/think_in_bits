@@ -20,9 +20,14 @@ mutations = [
   ("Next while paused leaves the game paused", "src/engine.ts", "    this.state.paused = null;\n    this.state.timer = { at: this.now + COUNTDOWN_MS, totalMs: COUNTDOWN_MS };", "    this.state.timer = { at: this.now + COUNTDOWN_MS, totalMs: COUNTDOWN_MS };"),
   ("late joiner owes no time on the tie-break", "src/engine.ts", "totalResponseMs: this.missedTimeMs(),", "totalResponseMs: 0,"),
   ("blank-looking nicknames accepted", "src/nicknames.ts", "if (!VISIBLE.test(nickname) ||", "if (nickname.length === 0 ||"),
-  ("look-alike folding removed", "src/nicknames.ts", "    .normalize(\"NFKC\")\n", ""),
+  ("look-alike folding removed", "src/nicknames.ts", "    .map((ch) => CONFUSABLES[ch] ?? ch)\n", ""),
   ("leaderboard rank from the stale stored value", "src/views.ts", "    rank: position + 1,\n    previousRank: player.previousRank,", "    rank: player.rank ?? 0,\n    previousRank: player.previousRank,"),
   ("paused timer shows the grace close, not the visible clock", "src/views.ts", "const remaining = visibleEnd !== null ? visibleEnd - frozenAt : (state.paused.remainingMs ?? 0);", "const remaining = state.paused.remainingMs ?? 0;"),
+  # Classroom test pass (3 Dec 2026)
+  ("latency allowance read mid-question", "src/engine.ts", "const latencyMs = frozen?.[playerId] ?? Math.min(oneWayLatencyMs(player.rttSamplesMs), maxGrace);", "const latencyMs = oneWayLatencyMs(player.rttSamplesMs);"),
+  ("a dropped player gets no grace", "src/engine.ts", "p.connected || answers[p.id] || inGrace(p)", "p.connected || answers[p.id]"),
+  ("NaN response time scores NaN", "src/scoring.ts", "Number.isNaN(responseMs) ? timeLimitMs : ", ""),
+  ("rude emoji allowed", "src/nicknames.ts", "  if (BLOCKED_EMOJI.some((emoji) => nickname.includes(emoji))) return true;\n", ""),
   # Second adversarial review (Nov 2026)
   ("a drop-out ends the teacher's pause", "src/engine.ts", "    if (this.state.paused) return;\n    const { count, total } = this.answerProgress();", "    const { count, total } = this.answerProgress();"),
   ("a stale Next/Skip/Reveal press is obeyed", "src/engine.ts", "      return \"out_of_date\";\n    }", "    }"),

@@ -218,10 +218,10 @@ class Step {
     const frozen = open.latencyMs;
     const maxGrace = frozen ? Math.max(0, ...Object.values(frozen)) : Number.POSITIVE_INFINITY;
     const latencyMs = frozen?.[playerId] ?? Math.min(oneWayLatencyMs(player.rttSamplesMs), maxGrace);
+    // With the allowance fixed at open (never above the grace the close was scheduled with),
+    // nothing past the scheduled close can count, even before its alarm is handled.
     const responseMs = responseTimeMs({ openedAt: open.openedAt, receivedAt: this.now, oneWayLatencyMs: latencyMs });
-    // Nothing counts after the scheduled close, even if its alarm has not been handled yet.
-    const closesAt = this.state.timer?.at;
-    if (responseMs > question.timeLimitMs || (closesAt !== undefined && this.now > closesAt)) {
+    if (responseMs > question.timeLimitMs) {
       return this.send({ kind: "player", playerId }, { type: "answer_ack", questionIndex, accepted: false, reason: "too_late" });
     }
 
