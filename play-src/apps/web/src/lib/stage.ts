@@ -22,11 +22,25 @@ export function leaderboardRows(viewportHeight: number): number {
   return Math.max(5, Math.min(12, fit));
 }
 
-/** Phones stack answers in one column; wide screens use two. Shapes-only mode is always a grid. */
-export function answerColumns(answerCount: number, viewportWidth: number, shapesOnly: boolean): 1 | 2 {
+/**
+ * Phones stack answers in one column; wide screens use two. Shapes-only mode is always a grid,
+ * and so are four or more short answers (`allShort`): stacked, they push tiles below the fold
+ * on a 320×568 phone, especially under an image.
+ */
+export function answerColumns(answerCount: number, viewportWidth: number, shapesOnly: boolean, allShort = false): 1 | 2 {
   if (shapesOnly) return 2;
   if (viewportWidth >= 640) return 2;
+  if (allShort && answerCount >= 4) return 2;
   return answerCount >= 5 && viewportWidth >= 400 ? 2 : 1;
+}
+
+/** Short enough to sit in half a phone's width: about 12 characters as the student sees them. */
+export function isShortAnswer(text: string | null): boolean {
+  if (text === null) return true;
+  const seen = text
+    .replace(/\\[a-zA-Z]+/g, "#") // a TeX command (\sqrt, \circ, \pm) shows as about one symbol
+    .replace(/[$\s{}^_\\]/g, "");
+  return seen.length <= 12;
 }
 
 /** Lobby nickname pills shrink once the room is busy, so sixty names still fit above the fold. */

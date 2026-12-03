@@ -1,5 +1,7 @@
 import type { HostCommand, LobbyPlayer } from "@bitblitz/schema";
 import { useState } from "react";
+import { clampChars } from "../lib/format";
+import { NICKNAME_MAX_CHARS } from "../lib/rejection-text";
 
 // Rename or remove one player. Used in the lobby and, during the game, in the Players panel:
 // a late joiner whose name slips past the filter must be removable at any point.
@@ -21,7 +23,16 @@ export function PlayerActions({ player, command, onDone }: { player: LobbyPlayer
         <label className="sr-only" htmlFor={`rename-${player.id}`}>
           New nickname for {player.nickname}
         </label>
-        <input id={`rename-${player.id}`} className="w-36 bg-transparent text-lg font-bold outline-none" value={name} maxLength={20} onChange={(e) => setName(e.target.value)} autoFocus />
+        <input id={`rename-${player.id}`} className="w-36 bg-transparent text-lg font-bold outline-none" value={name} onChange={(e) => setName(clampChars(e.target.value, NICKNAME_MAX_CHARS))}
+          onKeyDown={(e) => {
+            // Escape cancels the rename only; the Players panel stays open.
+            if (e.key === "Escape") {
+              e.preventDefault();
+              onDone();
+            }
+          }}
+          autoFocus
+        />
         <button type="submit" className="bb-btn bb-btn-primary bb-btn-sm">
           Save
         </button>

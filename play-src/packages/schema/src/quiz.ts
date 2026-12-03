@@ -21,6 +21,28 @@ export const POINTS_LEVELS = ["standard", "double", "none"] as const;
 export const PointsLevel = z.enum(POINTS_LEVELS);
 export type PointsLevel = z.infer<typeof PointsLevel>;
 
+/**
+ * True when text would render as something: not only spaces, zero-width or format characters
+ * (U+200B, U+2060, U+FEFF...), braille blanks, Hangul fillers or bare combining marks.
+ */
+export function hasVisibleText(text: string): boolean {
+  return text.replace(/[\s\p{Z}\p{Cc}\p{Cf}\p{M}\u2800\u115F\u1160\u3164\uFFA0]/gu, "").length > 0;
+}
+
+/** Text that must show something; `message` is the same one a blank value gets. */
+const visibleText = (max: number, message: string) =>
+  z.string().trim().min(1, message).max(max).refine((s) => s === "" || hasVisibleText(s), message);
+
+/** The form two answers are compared in: case, spacing and invisible characters ignored. */
+export function answerTextKey(text: string): string {
+  return text
+    .normalize("NFKC")
+    .replace(/[\p{Cf}\p{Cc}]/gu, "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .toLocaleLowerCase("en");
+}
+
 const timeLimitSec = z
   .number()
   .int("time limit must be a whole number of seconds")
@@ -33,7 +55,11 @@ const timeLimitSec = z
  * quiz that validates never names an image the upload would refuse.
  */
 export const MEDIA_FILE_NAME_PATTERN = /^[\p{L}\p{N}][\p{L}\p{N} _().-]{0,79}$/u;
-const isImageSource = (src: string) => /^https:\/\/\S+$/.test(src) || MEDIA_FILE_NAME_PATTERN.test(src);
+// URL schemes are case-insensitive ("HTTPS://..." is a valid link); the scheme is stored in lower
+// case so code downstream that tells links from file names by /^https?:\/\// still sees a link.
+const HTTPS_LINK = /^https:\/\/\S+$/i;
+const isImageSource = (src: string) => HTTPS_LINK.test(src) || MEDIA_FILE_NAME_PATTERN.test(src);
+const lowerCaseScheme = (src: string) => (HTTPS_LINK.test(src) ? `https://${src.slice("https://".length)}` : src);
 
 export const ImageMedia = z.strictObject({
   type: z.literal("image"),
@@ -43,7 +69,8 @@ export const ImageMedia = z.strictObject({
     .trim()
     .min(1, "image src is required")
     .max(LIMITS.mediaSrcMaxChars, `image src must be a URL or file name of at most ${LIMITS.mediaSrcMaxChars} characters`)
-    .refine(isImageSource, "image src must be an https:// link or an image file name using only letters, numbers, spaces and _ ( ) . -"),
+    .refine(isImageSource, "image src must be an https:// link or an image file name using only letters, numbers, spaces and _ ( ) . -")
+    .overwrite(lowerCaseScheme),
   alt: z.string().trim().min(1, "image alt text is required, so screen readers can describe it").max(200),
 });
 
@@ -57,13 +84,13 @@ export const Media = z.discriminatedUnion("type", [ImageMedia, CodeMedia]);
 export type Media = z.infer<typeof Media>;
 
 export const Answer = z.strictObject({
-  text: z.string().trim().min(1, "answer text is required").max(LIMITS.answerMaxChars),
+  text: visibleText(LIMITS.answerMaxChars, "answer text is required"),
   correct: z.boolean().optional(),
 });
 export type Answer = z.infer<typeof Answer>;
 
 const questionCommon = {
-  prompt: z.string().trim().min(1, "the question prompt is required").max(LIMITS.promptMaxChars),
+  prompt: visibleText(LIMITS.promptMaxChars, "the question prompt is required"),
   media: Media.optional(),
   timeLimitSec: timeLimitSec.optional(),
   points: PointsLevel.optional(),
@@ -73,7 +100,19 @@ const questionCommon = {
 const answerList = z
   .array(Answer)
   .min(LIMITS.answersMin, `needs at least ${LIMITS.answersMin} answers`)
-  .max(LIMITS.answersMax, `can have at most ${LIMITS.answersMax} answers`);
+  .max(LIMITS.answersMax, `can have at most ${LIMITS.answersMax} answers`)
+  // Two tiles reading the same on the projector cannot be told apart, and if only one is marked
+  // correct a student who taps the other scores 0 for the right answer.
+  .superRefine((answers, ctx) => {
+    const firstIndex = new Map<string, number>();
+    answers.forEach((answer, i) => {
+      if (typeof answer?.text !== "string") return;
+      const key = answerTextKey(answer.text);
+      const first = firstIndex.get(key);
+      if (first === undefined) firstIndex.set(key, i);
+      else ctx.addIssue({ code: "custom", path: [i, "text"], message: `this answer has the same text as answer ${first + 1}; each answer needs different text` });
+    });
+  });
 
 const countCorrect = (answers: Answer[]) => answers.filter((a) => a.correct === true).length;
 
@@ -98,6 +137,12 @@ export const TrueFalseQuestion = z.strictObject({
 });
 
 export const Question = z.discriminatedUnion("type", [SingleQuestion, MultiQuestion, TrueFalseQuestion]);
+
+/**
+ * The fields every question type shares, checked on their own when the type itself is missing or
+ * unknown, so the teacher sees every problem in one upload instead of one layer at a time.
+ */
+export const QuestionCommonFields = z.looseObject({ ...questionCommon, answers: answerList.optional() });
 export type Question = z.infer<typeof Question>;
 export type QuestionType = Question["type"];
 
@@ -157,7 +202,7 @@ export const QuizDefaults = z.strictObject({
 
 export const Quiz = z.strictObject({
   schemaVersion: z.literal(1, { error: "schemaVersion must be 1" }),
-  title: z.string().trim().min(1, "the quiz needs a title").max(LIMITS.titleMaxChars),
+  title: visibleText(LIMITS.titleMaxChars, "the quiz needs a title"),
   description: z.string().trim().max(500).optional(),
   settings: QuizSettings.prefault({}),
   music: QuizMusic.optional(),

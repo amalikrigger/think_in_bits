@@ -1,4 +1,5 @@
 import type { QuizProblem } from "@bitblitz/schema";
+import { hostDevice } from "./storage";
 
 // HTTP calls to the game server. In dev, Vite proxies /api to wrangler on :8787, so the
 // default base is same-origin. A deployed build sets VITE_API_BASE to the workers.dev URL.
@@ -28,22 +29,29 @@ export type LoginResult = { ok: true; token: string; expiresAt: number } | { ok:
 
 export async function hostLogin(passphrase: string): Promise<LoginResult> {
   try {
+    const device = hostDevice.get();
     const response = await fetch(`${API_BASE}/api/host/login`, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...(device ? { "X-Host-Device": device } : {}) },
       body: JSON.stringify({ passphrase }),
     });
-    const body = (await response.json().catch(() => ({}))) as { token?: string; expiresAt?: number; error?: string };
-    if (response.ok && body.token) return { ok: true, token: body.token, expiresAt: body.expiresAt ?? 0 };
+    const body = (await response.json().catch(() => ({}))) as { token?: string; expiresAt?: number; device?: string; error?: string };
+    if (response.ok && body.token) {
+      if (body.device) hostDevice.set(body.device);
+      return { ok: true, token: body.token, expiresAt: body.expiresAt ?? 0 };
+    }
     if (response.status === 429) {
       const minutes = Math.ceil(Number(response.headers.get("Retry-After") ?? 600) / 60);
       return { ok: false, message: `Too many tries. Wait about ${minutes} minute${minutes === 1 ? "" : "s"}.` };
     }
-    return { ok: false, message: body.error ?? `Login failed (${response.status}).` };
+    return { ok: false, message: body.error ? capitalise(body.error) : `Login failed (${response.status}).` };
   } catch {
     return { ok: false, message: "Can't reach the game server. Is it running?" };
   }
 }
+
+// Some server messages start lowercase; on screen they begin a sentence.
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
 export type CreateResult =
   | { ok: true; code: string; hostKey: string }

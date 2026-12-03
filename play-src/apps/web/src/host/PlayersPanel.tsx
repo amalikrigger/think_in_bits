@@ -1,5 +1,5 @@
 import type { HostCommand, LobbyPlayer } from "@bitblitz/schema";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { PlayerActions } from "./PlayerActions";
 
 // Rename or remove students once the game is running (the lobby has its own list). Opened
@@ -10,9 +10,21 @@ export function PlayersPanel({ players, command, onClose }: { players: LobbyPlay
   const [selected, setSelected] = useState<string | null>(null);
   const sorted = [...players].sort((a, b) => a.nickname.localeCompare(b.nickname));
 
+  const dialogRef = useRef<HTMLElement>(null);
+
+  // Modal dialog pattern: focus moves into the panel on open and back to the opener on close.
+  useEffect(() => {
+    const opener = document.activeElement as HTMLElement | null;
+    dialogRef.current?.focus();
+    return () => {
+      if (opener?.isConnected) opener.focus();
+    };
+  }, []);
+
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onClose();
+      // A field inside the panel (renaming) handles its own Escape and marks it handled.
+      if (event.key === "Escape" && !event.defaultPrevented) onClose();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
@@ -21,10 +33,12 @@ export function PlayersPanel({ players, command, onClose }: { players: LobbyPlay
   return (
     <div className="fixed inset-0 z-30 flex items-start justify-center bg-black/60 p-4 pt-16" onClick={onClose}>
       <section
+        ref={dialogRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="players-panel-title"
-        className="bb-card flex max-h-[80vh] w-full max-w-2xl flex-col gap-4 overflow-hidden p-5"
+        className="bb-card flex max-h-[80vh] outline-none w-full max-w-2xl flex-col gap-4 overflow-hidden p-5"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between gap-3">

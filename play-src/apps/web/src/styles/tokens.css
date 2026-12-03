@@ -10,7 +10,10 @@
   /* Answer tiles: colour is never the only cue, each slot also has a shape (see tiles.ts). */
   --bb-tile-1: var(--tib-primary-color);   /* cyan   ▲ */
   --bb-tile-2: var(--tib-accent-game);     /* coral  ◆ */
-  --bb-tile-3: var(--tib-accent-website);  /* teal   ● */
+  /* Slot 3 was the site's teal (#4ecdc4), which sits 10° of hue from the cyan of slot 1 and
+     read as the same tile on a projector. Green is clearly apart and keeps the dark tile text
+     at 11:1 (lib/contrast.test.ts checks every slot). */
+  --bb-tile-3: #7bd88f;                    /* green  ● */
   --bb-tile-4: var(--tib-accent-animation);/* violet ■ */
   /* Questions may carry up to six answers; the site has no 5th/6th accent, so these are new. */
   --bb-tile-5: #ffd166;                    /* amber  ★ */

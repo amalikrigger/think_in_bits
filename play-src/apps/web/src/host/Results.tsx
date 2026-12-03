@@ -11,7 +11,10 @@ import type { HostGame } from "../lib/storage";
 // the full standings, and a CSV with nicknames only.
 
 export function Results({ view, game }: { view: HostView; game: HostGame }) {
-  const [showReview, setShowReview] = useState(view.phase === "ended");
+  // Collapsed by default: the review is for the teacher, and this screen is on the projector.
+  const [showReview, setShowReview] = useState(false);
+  // The buttons appear once the podium stands, so the rising 1st place never covers them.
+  const [podiumBuilt, setPodiumBuilt] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [downloading, setDownloading] = useState(false);
   const review = [...(view.review ?? [])].filter((r) => !r.skipped).sort((a, b) => a.correctRate - b.correctRate);
@@ -33,21 +36,27 @@ export function Results({ view, game }: { view: HostView; game: HostGame }) {
   return (
     <section className="flex flex-1 flex-col gap-5 pt-2 lg:gap-8">
       <h1 className="text-center text-3xl font-extrabold lg:text-5xl">{view.phase === "ended" ? "Final results" : "And the winners are…"}</h1>
-      {nobody ? <p className="text-center text-xl text-muted">No scores to show.</p> : <Podium entries={view.podium!} build={view.phase === "podium"} />}
+      {nobody ? (
+        <p className="text-center text-xl text-muted">No scores to show.</p>
+      ) : (
+        <Podium entries={view.podium!} build={view.phase === "podium"} onBuilt={() => setPodiumBuilt(true)} />
+      )}
       {view.teams && view.teams.length > 0 && (
         <div className="mx-auto">
           <TeamBoard teams={view.teams} />
         </div>
       )}
 
-      <div className="flex flex-wrap justify-center gap-3">
-        <button type="button" className="bb-btn bb-btn-ghost" onClick={() => setShowReview((s) => !s)} aria-expanded={showReview}>
-          {showReview ? "Hide answer review" : "Answer review"}
-        </button>
-        <button type="button" className="bb-btn bb-btn-ghost" onClick={download} disabled={downloading} aria-busy={downloading}>
-          {downloading ? "Preparing…" : "Download results (CSV)"}
-        </button>
-      </div>
+      {(nobody || podiumBuilt) && (
+        <div className="relative z-10 flex flex-wrap justify-center gap-3">
+          <button type="button" className="bb-btn bb-btn-ghost" onClick={() => setShowReview((s) => !s)} aria-expanded={showReview}>
+            {showReview ? "Hide answer review" : "Answer review"}
+          </button>
+          <button type="button" className="bb-btn bb-btn-ghost" onClick={download} disabled={downloading} aria-busy={downloading}>
+            {downloading ? "Preparing…" : "Download results (CSV)"}
+          </button>
+        </div>
+      )}
       {downloadError && (
         <p role="alert" className="text-center text-coral">
           {downloadError}

@@ -1,7 +1,7 @@
 import type { HostView, PlayerView, QuizInput } from "@bitblitz/schema";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { isType } from "../../../tools/lib/client";
-import { hostGame, isHostView, joinAs, nextPlayerView, startServer, type TestServer } from "./harness";
+import { hostGame, isHostView, joinAs, nextPlayerView, startServer, type Connection, type TestServer } from "./harness";
 
 // Integration: the real Worker + Durable Object + engine + schema, over real WebSockets and
 // alarms. These complement the engine's unit tests (which own the scoring arithmetic) by
@@ -113,10 +113,14 @@ describe("teacher controls", () => {
     await ada.waitForPhase("question", 8000);
     ada.send({ type: "answer", questionIndex: 0, choice: [0] });
     await ada.waitFor(isType("answer_ack"));
+    // A press carries the screen the host last saw; wait until that is the question, or the
+    // server rightly refuses the press as out of date (this raced and timed out now and then).
+    await hostOnQuestion(host, 0);
     host.press("skip");
     const next = await nextPlayerView(ada, (v) => v.phase === "question" && v.question?.index === 1, 10_000);
     expect(next.score).toBe(0);
 
+    await hostOnQuestion(host, 1);
     host.press("reveal_now");
     const reveal = (await ada.waitForPhase("reveal")) as PlayerView;
     expect(reveal.result!.outcome).toBe("no_answer");
@@ -258,3 +262,11 @@ describe("regressions from the second adversarial review, over the wire", () => 
     expect(body.problems?.[0]?.message).toMatch(/image file name using only letters/);
   }, 20_000);
 });
+
+/** Resolves once the host's latest view is question `index` (already, or when it arrives). */
+async function hostOnQuestion(host: Connection, index: number): Promise<void> {
+  const current = host.lastView();
+  if (current?.role === "host" && current.phase === "question" && current.questionIndex === index) return;
+  await host.waitFor((m) => isHostView(m) && m.view.phase === "question" && m.view.questionIndex === index, 10_000);
+}
+
