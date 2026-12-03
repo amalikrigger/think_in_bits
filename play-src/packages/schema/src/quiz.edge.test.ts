@@ -88,8 +88,17 @@ describe("how many questions and answers", () => {
   // with the same text, one marked correct and one not, are refused, because the class cannot
   // tell the tiles apart. Actual: accepted. On the projector two tiles both read "(2, 3)"; a
   // student who taps the "wrong" twin scores 0 for the right answer.
-  it.skip("two answers with the same text but different correctness are refused", () => {
+  it("two answers with the same text but different correctness are refused", () => {
     expect(validateQuiz(quizOf(single([{ text: "(2, 3)", correct: true }, { text: "(2, 3)" }, { text: "(3, 2)" }]))).ok).toBe(false);
+  });
+
+  it("answer texts that differ only in case, spacing or invisible characters count as the same", () => {
+    expect(problemsFor(quizOf(single([{ text: "Radius", correct: true }, { text: "b" }, { text: "  rADIUS\u200b " }])))).toContain(
+      "Question 1, answer 3: this answer has the same text as answer 1; each answer needs different text",
+    );
+    expect(problemsFor(quizOf(multi([{ text: "x  =  2", correct: true }, { text: "X = 2", correct: true }])))).toContain(
+      "Question 1, answer 2: this answer has the same text as answer 1; each answer needs different text",
+    );
   });
 });
 
@@ -125,9 +134,25 @@ describe("text: unicode, emoji, right-to-left, maths", () => {
   // the blank text the schema already refuses ("answer text is required"), and like nicknames,
   // which the engine already checks for something visible. Actual: accepted, because trim()
   // does not remove zero-width spaces. The tile or question renders blank on the projector.
-  it.skip("refuses a prompt or answer that is only invisible characters", () => {
+  it("refuses a prompt or answer that is only invisible characters", () => {
     expect(validateQuiz(quizOf(trueFalse({ prompt: "​​" }))).ok).toBe(false);
     expect(validateQuiz(quizOf(single([{ text: "​", correct: true }, { text: "b" }])))).toMatchObject({ ok: false });
+    expect(problemsFor(quizOf(trueFalse({ prompt: "\u200b\u2060\ufeff \u2800" })))).toContain("Question 1: the question prompt is required");
+    expect(problemsFor(quizOf(single([{ text: "\u200d\u3164", correct: true }, { text: "b" }])))).toContain(
+      "Question 1, answer 1: answer text is required",
+    );
+    expect(problemsFor({ schemaVersion: 1, title: "\u200b", questions: [trueFalse()] })).toContain("Quiz: the quiz needs a title");
+  });
+
+  it("reports blank text once, not once per rule", () => {
+    expect(problemsFor(quizOf(single([{ text: " ", correct: true }, { text: "b" }], { prompt: "" })))).toEqual([
+      "Question 1: the question prompt is required",
+      "Question 1, answer 1: answer text is required",
+    ]);
+  });
+
+  it("still accepts text that has a zero-width joiner inside visible text (emoji sequences)", () => {
+    accepted(quizOf(single([{ text: "👨‍👩‍👧", correct: true }, { text: "b" }])));
   });
 
   it.each([
@@ -173,6 +198,14 @@ describe("image links", () => {
     expect(validateQuiz(withImage(src)).ok).toBe(false);
   });
 
+  it("accepts an https link written in capitals (schemes are case-insensitive) and stores the scheme in lower case", () => {
+    for (const src of ["HTTPS://example.com/Circle.PNG", "Https://example.com/Circle.PNG"]) {
+      const quiz = accepted(withImage(src));
+      expect(quiz.questions[0]!.media).toMatchObject({ src: "https://example.com/Circle.PNG" });
+    }
+    expect(validateQuiz(withImage("HTTP://example.com/circle.png")).ok).toBe(false);
+  });
+
   it("refuses an image without alt text, or with only spaces as alt text", () => {
     expect(validateQuiz(quizOf(trueFalse({ media: { type: "image", src: "a.png", alt: "  " } }))).ok).toBe(false);
   });
@@ -193,8 +226,8 @@ describe("unknown fields are refused everywhere, so typos never pass silently", 
     ["the quiz", { ...(quizOf(trueFalse()) as object), autor: "Amali" }, 'Quiz: unknown field "autor"'],
     ["an answer", quizOf(single([{ text: "a", correct: true, why: "x" }, { text: "b" }])), 'Question 1, answer 1: unknown field "why"'],
     ["the media", quizOf(trueFalse({ media: { type: "image", src: "a.png", alt: "a", width: 300 } })), 'Question 1: unknown field "width"'],
-    ["the settings", { ...(quizOf(trueFalse()) as object), settings: { autoPlay: true } }, 'Settings (all): unknown field "autoPlay"'],
-    ["the team settings", { ...(quizOf(trueFalse()) as object), settings: { teams: { colour: "red" } } }, 'Settings (teams): unknown field "colour"'],
+    ["the settings", { ...(quizOf(trueFalse()) as object), settings: { autoPlay: true } }, 'Settings: unknown field "autoPlay"'],
+    ["the team settings", { ...(quizOf(trueFalse()) as object), settings: { teams: { colour: "red" } } }, 'Settings: unknown field "colour" in teams'],
     ["the music slots", { ...(quizOf(trueFalse()) as object), music: { victory: "win.mp3" } }, 'Quiz: unknown field "victory"'],
   ])("in %s", (_where, input, expected) => {
     expect(problemsFor(input)).toContain(expected);
@@ -240,7 +273,21 @@ describe("settings and defaults at their limits", () => {
     [{ autoplay: "yes" }],
   ])("refuses %j", (settings) => {
     const problems = problemsFor(withSettings(settings));
-    expect(problems.every((p) => p.startsWith("Settings ("))).toBe(true);
+    expect(problems.every((p) => p.startsWith("Settings: "))).toBe(true);
+    expect(problems.join("\n")).not.toMatch(/Too (small|big)|Invalid|expected/);
+  });
+
+  it.each([
+    [{ pointsMultiplier: -1 }, "Settings: points multiplier must be at least 0"],
+    [{ pointsMultiplier: 5.01 }, "Settings: points multiplier must be at most 5"],
+    [{ lobbyCapacity: 30.5 }, "Settings: lobby capacity must be a whole number"],
+    [{ teams: { size: 1 } }, "Settings: team size must be at least 2"],
+    [{ revealSec: 1 }, "Settings: reveal time must be at least 2 seconds"],
+    [{ timeLimitOverrideSec: 4 }, "Settings: time limit must be at least 5 seconds"],
+    [{ autoplay: "yes" }, "Settings: autoplay should be true or false, not text"],
+    [{ teams: { scoring: "median" } }, 'Settings: team scoring must be one of "average", "sum"'],
+  ])("explains %j plainly", (settings, expected) => {
+    expect(problemsFor(withSettings(settings))).toContain(expected);
   });
 
   it("refuses a default time limit or points level outside the allowed ones", () => {
@@ -252,6 +299,46 @@ describe("settings and defaults at their limits", () => {
 
   it("refuses schemaVersion written as text", () => {
     expect(problemsFor({ ...(quizOf(trueFalse()) as object), schemaVersion: "1" })).toContain('Quiz: "schemaVersion" must be 1');
+  });
+});
+
+describe("plain-language length messages", () => {
+  it("says which text is too long and what the limit is", () => {
+    expect(problemsFor(quizOf(trueFalse({ prompt: "x".repeat(LIMITS.promptMaxChars + 1) })))).toContain(
+      `Question 1: prompt is too long (max ${LIMITS.promptMaxChars} characters)`,
+    );
+    expect(problemsFor(quizOf(single([{ text: "x".repeat(LIMITS.answerMaxChars + 1), correct: true }, { text: "b" }])))).toContain(
+      `Question 1, answer 1: answer text is too long (max ${LIMITS.answerMaxChars} characters)`,
+    );
+    expect(problemsFor({ schemaVersion: 1, title: "x".repeat(LIMITS.titleMaxChars + 1), questions: [trueFalse()] })).toContain(
+      `Quiz: "title" is too long (max ${LIMITS.titleMaxChars} characters)`,
+    );
+  });
+});
+
+describe("reporting every problem in one pass", () => {
+  it("a question with a missing or unknown type still has its prompt, answers and time limit checked", () => {
+    for (const type of [undefined, "essay"]) {
+      const problems = problemsFor({
+        title: "t",
+        questions: [{ type, prompt: "  ", timeLimitSec: 2, answers: [{ text: "", correct: true }, { text: "b" }] }],
+      });
+      expect(problems).toEqual(
+        expect.arrayContaining([
+          'Quiz: "schemaVersion" must be 1',
+          'Question 1: type must be one of "single", "multi" or "true_false"',
+          "Question 1: the question prompt is required",
+          "Question 1: time limit must be at least 5 seconds",
+          "Question 1, answer 1: answer text is required",
+        ]),
+      );
+    }
+  });
+
+  it("a question with an unknown type and nothing else wrong reports only the type", () => {
+    expect(problemsFor(quizOf({ type: "essay", prompt: "p", answers: [{ text: "a", correct: true }, { text: "b" }] }))).toEqual([
+      'Question 1: type must be one of "single", "multi" or "true_false"',
+    ]);
   });
 });
 
@@ -279,7 +366,7 @@ describe("malformed files", () => {
   // "timeLimitSec": 7.5 is told "time limit is missing" (and loses the schema's own message
   // "time limit must be a whole number of seconds"); "correct": "true" on a single-choice
   // answer is reported as a true/false problem; a file holding just null says "value is missing".
-  it.skip("describes a wrong-typed value as wrong, never as missing", () => {
+  it("describes a wrong-typed value as wrong, never as missing", () => {
     const cases: Array<[unknown, string]> = [
       [quizOf(trueFalse({ timeLimitSec: 7.5 })), "Question 1: time limit must be a whole number of seconds"],
       [quizOf(trueFalse({ prompt: 42 })), "Question 1: prompt should be text, not a number"],
@@ -304,9 +391,24 @@ describe("malformed files", () => {
   // treats every discriminated-union failure as a question-type failure. The plan lists audio
   // and video as coming later, so an LLM-written quiz may well contain one, and the teacher is
   // then pointed at the wrong field.
-  it.skip("names the media type, not the question type, when the media type is unsupported", () => {
+  it("names the media type, not the question type, when the media type is unsupported", () => {
     const problems = problemsFor(quizOf(trueFalse({ media: { type: "video", src: "https://example.com/a.mp4" } })));
     expect(problems.join("\n")).not.toContain('type must be one of "single", "multi" or "true_false"');
+    expect(problems).toContain('Question 1: media type must be one of "image" or "code"');
+  });
+
+  it("describes a file holding just null, or a list, as the wrong thing rather than as missing", () => {
+    expect(problemsFor(null)).toEqual(["Quiz: the file should hold a quiz (a JSON object), not null"]);
+    expect(problemsFor([])).toEqual(["Quiz: the file should hold a quiz (a JSON object), not a list"]);
+  });
+
+  it("describes wrong types in plain language", () => {
+    expect(problemsFor(quizOf(trueFalse({ timeLimitSec: "20" })))).toContain("Question 1: time limit should be a number, not text");
+    expect(problemsFor(quizOf(single("abc" as never)))).toContain("Question 1: answers should be a list, not text");
+    expect(problemsFor(quizOf(single([{ text: "a", correct: "true" }, { text: "b" }])))).toContain(
+      'Question 1, answer 1: "correct" should be true or false, not text',
+    );
+    expect(problemsFor({ schemaVersion: 1, title: "t", questions: {} })).toContain('Quiz: "questions" should be a list, not an object');
   });
 
   it("never throws and always says where and what, whatever is wrong with the quiz", () => {
