@@ -107,6 +107,27 @@ describe("answering a single-choice question", () => {
     expect(screen.queryByRole("group", { name: "Answers" })).not.toBeInTheDocument();
   });
 
+  it("shows the student which answer was sent, by shape and text", async () => {
+    joinGame();
+    server.view(anOpenQuestion({ index: 2, answers: [{ text: "90°" }, { text: "180°" }, { text: "270°" }, { text: "360°" }] }));
+    await userEvent.click(screen.getByRole("button", { name: /^Answer 2,/ }));
+
+    expect(screen.getByText("Answer sent ✓")).toBeInTheDocument();
+    const sent = within(screen.getByRole("list", { name: "Your answer" })).getAllByRole("listitem");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.querySelector('svg[data-shape="diamond"]')).not.toBeNull();
+    expect(sent[0]).toHaveTextContent("180°");
+    expect(sent[0]).toHaveTextContent("Answer 2, coral diamond");
+  });
+
+  it("shows every pick of a multi-select answer after a reconnect", () => {
+    joinGame();
+    server.view(anOpenQuestion({ type: "multi", answers: [{ text: "2" }, { text: "8" }, { text: "3" }, { text: "7" }] }, { answer: [0, 1] }));
+    const sent = within(screen.getByRole("list", { name: "Your answer" })).getAllByRole("listitem");
+    expect(sent.map((li) => li.querySelector("svg[data-shape]")?.getAttribute("data-shape"))).toEqual(["triangle", "diamond"]);
+    expect(sent[1]).toHaveTextContent("8");
+  });
+
   it("stays locked after a reconnect when the server says the answer was already received", () => {
     joinGame();
     server.view(anOpenQuestion({}, { answer: [3] }));
@@ -152,6 +173,27 @@ describe("answer layouts", () => {
     expect(answers()[5]).toHaveAccessibleName("Answer 6, pink hexagon: 6");
   });
 
+  it("puts short answers in a 2×2 grid on a 320 px phone and caps the image, so all four tiles fit under it", () => {
+    setViewport(320, 568);
+    joinGame();
+    server.view(
+      anOpenQuestion({
+        prompt: "The circle shown has centre $(1, 2)$ and passes through $(4, 6)$. What is its radius?",
+        media: { type: "image", src: "circle.svg", alt: "A circle on axes" },
+        answers: [{ text: "$5$" }, { text: "$25$" }, { text: "$7$" }, { text: "$\\sqrt{7}$" }],
+      }),
+    );
+    expect(screen.getByRole("group", { name: "Answers" })).toHaveClass("grid-cols-2");
+    expect(screen.getByRole("img", { name: "A circle on axes" }).parentElement).toHaveClass("bb-media-phone");
+  });
+
+  it("keeps long answers in one column on a small phone", () => {
+    setViewport(320, 568);
+    joinGame();
+    server.view(anOpenQuestion({ answers: [{ text: "centre $(3, -2)$, radius $5$" }, { text: "centre $(-3, 2)$, radius $5$" }, { text: "a" }, { text: "b" }] }));
+    expect(screen.getByRole("group", { name: "Answers" })).not.toHaveClass("grid-cols-2");
+  });
+
   it("offers True and False for a true/false question", () => {
     joinGame();
     server.view(anOpenQuestion({ type: "true_false", answers: [{ text: "True" }, { text: "False" }] }));
@@ -164,7 +206,7 @@ describe("answer layouts", () => {
     server.view(anOpenQuestion({ prompt: "Hidden prompt", answers: [{ text: null }, { text: null }, { text: null }, { text: null }] }, { showAnswersOnDevice: false }));
 
     expect(screen.queryByText("Hidden prompt")).not.toBeInTheDocument();
-    expect(answers()[2]).toHaveAccessibleName("Answer 3, teal circle");
+    expect(answers()[2]).toHaveAccessibleName("Answer 3, green circle");
   });
 
   it("reads a long answer in full", () => {

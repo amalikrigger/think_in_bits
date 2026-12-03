@@ -5,7 +5,8 @@ import { teamColor, TILES } from "./tiles";
 
 describe("teamColor", () => {
   it("gives each team its own colour, whatever its rank", () => {
-    expect(teamColor("Teal")).toBe(TILES[2]!.color);
+    expect(teamColor("Teal")).toBe("var(--tib-accent-website)");
+    expect(teamColor("Cyan")).toBe(TILES[0]!.color);
     expect(teamColor("Coral")).toBe(TILES[1]!.color);
   });
 

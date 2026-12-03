@@ -55,6 +55,19 @@ describe("code screen", () => {
     expect(screen.getByRole("button", { name: "Enter" })).toBeEnabled();
   });
 
+  it("doesn't offer one-time-code autofill for the game code", () => {
+    stubFetch(() => json(joinable));
+    render(<PlayerApp />);
+    expect(screen.getByLabelText("Game code")).toHaveAttribute("autocomplete", "off");
+  });
+
+  it("opens the game from a ?code= link just as from ?c=", async () => {
+    gameLookup(joinable);
+    window.history.replaceState(null, "", `/play/?code=${CODE}`);
+    render(<PlayerApp />);
+    expect(await screen.findByLabelText("Nickname")).toBeInTheDocument();
+  });
+
   it("tells the student the code is wrong, spaced as the projector shows it, and links the message to the field", async () => {
     gameLookup(404);
     render(<PlayerApp />);
@@ -156,15 +169,18 @@ describe("nickname screen", () => {
     expect(server.sent()).toContainEqual({ type: "join", nickname: "🦊 Fox 🔥" });
   });
 
-  // BUG: the server (engine checkNickname, schema Nickname) counts the 20-character limit in
-  // code points, "so a name of 20 emoji is allowed", but the field's maxLength={20} counts
-  // UTF-16 units, as browsers do. Expected: 12 emoji fit. Actual: the field stops at 10
-  // (and at fewer when mixed with flags or skin tones). Low impact: a student just picks a
-  // shorter name, but the phone and the server disagree on what "20 characters" means.
-  it.skip("lets a student type as many emoji as the server accepts", async () => {
+  it("lets a student type as many emoji as the server accepts, counting characters as the server does", async () => {
     const user = await reachNickname();
     await user.type(screen.getByLabelText("Nickname"), "🦊".repeat(12));
     expect(screen.getByLabelText("Nickname")).toHaveValue("🦊".repeat(12));
+    expect(screen.getByText("12/20")).toBeInTheDocument();
+  });
+
+  it("stops at 20 characters and shows the count, so a long name isn't cut silently", async () => {
+    const user = await reachNickname();
+    await user.type(screen.getByLabelText("Nickname"), "abcdefghijklmnopqrstuvwxyz");
+    expect(screen.getByLabelText("Nickname")).toHaveValue("abcdefghijklmnopqrst");
+    expect(screen.getByText("20/20")).toBeInTheDocument();
   });
 
   it("offers last time's nickname", async () => {

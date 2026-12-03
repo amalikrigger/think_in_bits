@@ -89,7 +89,7 @@ describe("player list", () => {
   it("shows that the room is locked", () => {
     openLobby({ players: somePlayers(2), settings: { ...aHostView().settings, locked: true } });
     expect(screen.getByRole("heading", { name: /2 players/ })).toHaveTextContent("Room locked");
-    expect(screen.getByRole("button", { name: "🔒 Locked" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("button", { name: "Unlock room" })).toBeInTheDocument();
   });
 
   it("starts the game from a presentation clicker once someone has joined", async () => {

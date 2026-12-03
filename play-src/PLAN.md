@@ -27,7 +27,7 @@ The goal tonight is a **working prototype, built overnight and reviewed in the m
 
 Tokens from `think_in_bits`: background `#0a0a0a` → `#1a1a2e` gradient, surface `#1a1a1a`, primary cyan `#00e5ff` (dark `#0099cc`), accents coral `#ff6b6b`, teal `#4ecdc4`, violet `#a78bfa`, text `#ffffff`, muted `#666666`.
 
-- The four answer tiles use cyan, coral, teal and violet, each with a distinct shape (▲ ◆ ● ■), so color is never the only cue.
+- The four answer tiles use cyan, coral, green (`#7bd88f`, changed from teal on 3 Dec 2026 because teal read as cyan on projectors) and violet, each with a distinct SVG shape (▲ ◆ ● ■), so color is never the only cue.
 - Dark first, with large type, glow on the active element, and spring animations. The timer is a ring. The leaderboard reorders with animation. The podium builds 3rd → 2nd → 1st with confetti.
 - Phone screens are one-thumb, with big tap targets. The projector view reads from the back of the room.
 - Accessibility: contrast checked, `prefers-reduced-motion` respected, screen-reader labels on tiles, no flashing.

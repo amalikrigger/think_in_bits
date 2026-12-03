@@ -1,9 +1,9 @@
 // @vitest-environment jsdom
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { hostSession } from "../lib/storage";
-import { installFakeServer, json, offline, skipAnimations, stubFetch } from "../test/fake-server";
+import { hostSession, lastHostGame } from "../lib/storage";
+import { installFakeServer, json, offline, skipAnimations, stubFetch, type FakeServer } from "../test/fake-server";
 import { CODE } from "../test/views";
 import { HostApp } from "./HostApp";
 
@@ -12,13 +12,16 @@ import { HostApp } from "./HostApp";
 
 vi.mock("canvas-confetti", () => ({ default: vi.fn() }));
 
+let server: FakeServer;
+
 beforeEach(() => {
   skipAnimations();
-  installFakeServer();
+  server = installFakeServer();
 });
 
 afterEach(() => {
   window.sessionStorage.clear();
+  window.localStorage.clear();
   vi.unstubAllGlobals();
 });
 
@@ -54,6 +57,13 @@ describe("login", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("That passphrase isn't right.");
     expect(screen.getByLabelText("Passphrase")).toHaveAccessibleDescription("That passphrase isn't right.");
     expect(screen.getByRole("button", { name: "Log in" })).toBeEnabled();
+  });
+
+  it("starts the server's message with a capital letter", async () => {
+    stubFetch(() => json({ error: "that passphrase isn't right" }, 401));
+    render(<HostApp />);
+    await logIn("wrong");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^That passphrase isn't right$/);
   });
 
   it("tells the teacher how long to wait after too many tries", async () => {
@@ -100,5 +110,63 @@ describe("refreshing the projector tab", () => {
     hostSession.setGame({ code: CODE, hostKey: "host-key" });
     render(<HostApp />);
     expect(screen.getByText("Connecting to game 482 913…")).toBeInTheDocument();
+  });
+});
+
+describe("closing the projector tab mid-game", () => {
+  const saved = { code: CODE, hostKey: "host-key", title: "1.3 Circles: warm-up", savedAt: Date.now() };
+  const loggedIn = () => hostSession.setToken({ token: "host-token", expiresAt: Date.now() + 3_600_000 });
+  const gameInfo = (info: unknown) =>
+    stubFetch((url) =>
+      url.endsWith(`/api/games/${CODE}`) ? (info === 404 ? new Response(null, { status: 404 }) : json(info)) : json({}, 500),
+    );
+  const live = { exists: true, title: "1.3 Circles: warm-up", phase: "reveal", joinable: true, locked: false, generatedNicknames: false };
+
+  it("offers to resume the game the teacher was running, and reconnects as host with the saved key", async () => {
+    lastHostGame.set(saved);
+    loggedIn();
+    gameInfo(live);
+    render(<HostApp />);
+
+    const resume = await screen.findByRole("button", { name: "Resume game 482 913 (1.3 Circles: warm-up)" });
+    await userEvent.click(resume);
+    expect(screen.getByText("Connecting to game 482 913…")).toBeInTheDocument();
+    server.accept();
+    expect(server.sent()).toContainEqual({ type: "host_auth", key: "host-key" });
+  });
+
+  it("forgets the saved game when asked", async () => {
+    lastHostGame.set(saved);
+    loggedIn();
+    gameInfo(live);
+    render(<HostApp />);
+
+    await userEvent.click(await screen.findByRole("button", { name: "Forget it" }));
+    expect(screen.queryByRole("button", { name: /Resume game/ })).not.toBeInTheDocument();
+    expect(lastHostGame.get()).toBeNull();
+  });
+
+  it("offers nothing, and forgets the game, when the server no longer has it", async () => {
+    lastHostGame.set(saved);
+    loggedIn();
+    gameInfo(404);
+    render(<HostApp />);
+
+    expect(await screen.findByRole("heading", { name: "Upload a quiz" })).toBeInTheDocument();
+    await waitFor(() => expect(lastHostGame.get()).toBeNull());
+    expect(screen.queryByRole("button", { name: /Resume game/ })).not.toBeInTheDocument();
+  });
+
+  it("remembers a new game beyond the tab, and forgets it when the teacher leaves it", async () => {
+    loggedIn();
+    stubFetch((url) => (url.endsWith("/api/games") ? json({ code: CODE, hostKey: "new-key" }, 201) : json({}, 404)));
+    render(<HostApp />);
+    await userEvent.click(screen.getByRole("button", { name: "smoke-test" }));
+    await userEvent.click(await screen.findByRole("button", { name: "Create game" }));
+
+    await screen.findByText("Connecting to game 482 913…");
+    expect(lastHostGame.get()).toMatchObject({ code: CODE, hostKey: "new-key", title: "Smoke test" });
+    await userEvent.click(screen.getByRole("button", { name: "Back to upload" }));
+    expect(lastHostGame.get()).toBeNull();
   });
 });

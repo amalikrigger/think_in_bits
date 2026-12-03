@@ -3,11 +3,22 @@
 // code screen after a refresh. So the code stays in the URL while a game is open, and is
 // removed when the student leaves a game, so a refresh then doesn't reopen the old one.
 
+/** The game code in a join link: ?c= (the QR's short form) or ?code=. */
+export function codeFromSearch(search: string): string | null {
+  const params = new URLSearchParams(search);
+  return params.get("c") ?? params.get("code");
+}
+
 /** The address to show for this step, or null when it is already right. */
 export function addressForStep(href: string, code: string | null, leftGame: boolean): string | null {
   const url = new URL(href);
-  if (code) url.searchParams.set("c", code);
-  else if (leftGame) url.searchParams.delete("c");
+  if (code) {
+    url.searchParams.delete("code");
+    url.searchParams.set("c", code);
+  } else if (leftGame) {
+    url.searchParams.delete("c");
+    url.searchParams.delete("code");
+  }
   return url.href === href ? null : url.href;
 }
 

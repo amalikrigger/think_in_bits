@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { answerColumns, boardSignature, hiddenPlayerCount, leaderboardRows, lobbyPillSize, promptScale } from "./stage";
+import { answerColumns, boardSignature, isShortAnswer, hiddenPlayerCount, leaderboardRows, lobbyPillSize, promptScale } from "./stage";
 
 describe("promptScale", () => {
   it("steps type down as prompts get longer, up to the 500-character limit", () => {
@@ -27,6 +27,29 @@ describe("answerColumns", () => {
     expect(answerColumns(6, 430, false)).toBe(2);
     expect(answerColumns(4, 820, false)).toBe(2);
     expect(answerColumns(4, 320, true)).toBe(2);
+  });
+
+  it("pairs up short answers even on the smallest phones, so four or six tiles stay above the fold", () => {
+    expect(answerColumns(4, 320, false, true)).toBe(2);
+    expect(answerColumns(6, 320, false, true)).toBe(2);
+    expect(answerColumns(2, 320, false, true)).toBe(1);
+    expect(answerColumns(4, 320, false, false)).toBe(1);
+  });
+});
+
+describe("isShortAnswer", () => {
+  it("counts what the student sees, so short maths counts as short", () => {
+    expect(isShortAnswer("4")).toBe(true);
+    expect(isShortAnswer("$(2, -3)$")).toBe(true);
+    expect(isShortAnswer("$\\sqrt{7}$")).toBe(true);
+    expect(isShortAnswer("$90^\\circ$")).toBe(true);
+    expect(isShortAnswer(null)).toBe(true);
+  });
+
+  it("treats sentences and long equations as long", () => {
+    expect(isShortAnswer("centre $(3, -2)$, radius $5$")).toBe(false);
+    expect(isShortAnswer("$(x+3)^2+(y-1)^2=16$")).toBe(false);
+    expect(isShortAnswer("Thirteen chars")).toBe(false);
   });
 });
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressForStep, joinAddress } from "./code-in-url";
+import { addressForStep, codeFromSearch, joinAddress } from "./code-in-url";
 
 const BASE = "http://192.168.1.20:5173/play/";
 
@@ -37,5 +37,19 @@ describe("joinAddress", () => {
 
   it("keeps the port on a classroom laptop address", () => {
     expect(joinAddress("http://192.168.1.20:5173", "/play/")).toBe("192.168.1.20:5173/play");
+  });
+});
+
+describe("codeFromSearch", () => {
+  it("reads the game code from ?c= or ?code=", () => {
+    expect(codeFromSearch("?c=123456")).toBe("123456");
+    expect(codeFromSearch("?code=123456")).toBe("123456");
+    expect(codeFromSearch("?x=1")).toBeNull();
+  });
+});
+
+describe("addressForStep with a ?code= link", () => {
+  it("rewrites ?code= to the short ?c= form", () => {
+    expect(addressForStep(`${BASE}?code=123456`, "123456", false)).toBe(`${BASE}?c=123456`);
   });
 });

@@ -72,7 +72,7 @@ describe("a bad quiz file", () => {
     await userEvent.click(screen.getByLabelText("Quiz JSON"));
     await userEvent.paste('{"schemaVersion": 2}');
     await userEvent.click(screen.getByRole("button", { name: "Check it" }));
-    expect(await screen.findByRole("alert")).toHaveTextContent(/pasted quiz: \d+ problems? to fix/);
+    expect(await screen.findByRole("alert")).toHaveTextContent(/^Pasted quiz: \d+ problems? to fix/);
   });
 });
 
@@ -90,13 +90,22 @@ describe("a valid quiz", () => {
     expect(preview.getAllByText("✓ correct")).toHaveLength(4);
   });
 
+  it("labels a no-points question as No points", async () => {
+    renderUpload();
+    const practice = { ...validQuiz, questions: [{ ...validQuiz.questions[1], points: "none" }] };
+    await chooseFile("practice.json", JSON.stringify(practice));
+    const preview = within(await screen.findByRole("list", { name: "Preview (only you see the answers)" }));
+    expect(preview.getByText("No points")).toBeInTheDocument();
+    expect(preview.queryByText("none points")).not.toBeInTheDocument();
+  });
+
   it("creates the game and hands over its code and host key", async () => {
     const fetch = stubFetch((url) => (url.endsWith("/api/games") ? json({ code: "482913", hostKey: "k" }, 201) : json({}, 404)));
     const { onCreated } = renderUpload();
     await chooseFile("quadratics.json", JSON.stringify(validQuiz));
     await userEvent.click(await screen.findByRole("button", { name: "Create game" }));
 
-    expect(onCreated).toHaveBeenCalledWith({ code: "482913", hostKey: "k" });
+    expect(onCreated).toHaveBeenCalledWith({ code: "482913", hostKey: "k", title: "Quadratics practice" });
     const [, init] = fetch.mock.calls[0]!;
     expect(init?.headers).toMatchObject({ Authorization: "Bearer host-token" });
   });
@@ -119,6 +128,18 @@ describe("a valid quiz", () => {
     await chooseFile("quadratics.json", JSON.stringify(validQuiz));
     await userEvent.click(await screen.findByRole("button", { name: "Create game" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Can't reach the game server. Is it running?");
+  });
+
+  it("attaches a practice sample's own images and uploads them with the game", async () => {
+    const fetch = stubFetch((url) => (url.endsWith("/api/games") ? json({ code: "482913", hostKey: "k" }, 201) : new Response(null, { status: 200 })));
+    const { onCreated } = renderUpload();
+    await userEvent.click(screen.getByRole("button", { name: "circles-warm-up" }));
+
+    expect(await screen.findByText("✓ circle.svg")).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Create game" }));
+    await vi.waitFor(() => expect(onCreated).toHaveBeenCalled());
+    const upload = fetch.mock.calls.find(([url]) => String(url).endsWith("/api/games/482913/media/circle.svg"));
+    expect(upload?.[1]).toMatchObject({ method: "PUT", headers: { "X-Host-Key": "k", "Content-Type": "image/svg+xml" } });
   });
 
   it("loads a practice sample with one click", async () => {
@@ -154,6 +175,6 @@ describe("quiz images", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent("The game was created, but this image failed to upload: circle.png.");
     expect(onCreated).not.toHaveBeenCalled();
     await userEvent.click(screen.getByRole("button", { name: "Open the game anyway" }));
-    expect(onCreated).toHaveBeenCalledWith({ code: "482913", hostKey: "k" });
+    expect(onCreated).toHaveBeenCalledWith({ code: "482913", hostKey: "k", title: "Quadratics practice" });
   });
 });

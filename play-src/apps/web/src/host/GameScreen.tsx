@@ -94,6 +94,9 @@ export function GameScreen({ game, onLeave }: { game: HostGame; onLeave: () => v
           right={
             <>
               <ConnectionBadge status={status} />
+              {view.settings.locked && view.phase !== "lobby" && view.phase !== "ended" && (
+                <span className="rounded-full bg-coral/20 px-3 py-1 text-sm font-bold text-coral">🔒 Room locked</span>
+              )}
               {view.phase !== "lobby" && (
                 <span className="hidden rounded-full bg-white/10 px-3 py-1 font-mono text-sm font-bold sm:inline">
                   <span className="sr-only">Game code </span>
@@ -104,7 +107,7 @@ export function GameScreen({ game, onLeave }: { game: HostGame; onLeave: () => v
           }
         />
       }
-      footer={<ControlBar view={view} command={command} onLeave={onLeave} />}
+      footer={<ControlBar view={view} command={command} onLeave={onLeave} onNotice={setNotice} />}
       mainClassName="px-4 sm:px-6"
     >
       <AnimatePresence mode="wait">
@@ -147,8 +150,18 @@ export function GameScreen({ game, onLeave }: { game: HostGame; onLeave: () => v
   );
 }
 
-function ControlBar({ view, command, onLeave }: { view: HostView; command: (c: HostCommand) => void; onLeave: () => void }) {
-  const [confirm, setConfirm] = useState<"end" | "cancel" | null>(null);
+function ControlBar({
+  view,
+  command,
+  onLeave,
+  onNotice,
+}: {
+  view: HostView;
+  command: (c: HostCommand) => void;
+  onLeave: () => void;
+  onNotice: (text: string) => void;
+}) {
+  const [confirm, setConfirm] = useState<"end" | "cancel" | "skip" | null>(null);
   const [more, setMore] = useState(false);
   const [rosterOpen, setRosterOpen] = useState(false);
   const { phase, paused, settings } = view;
@@ -177,7 +190,7 @@ function ControlBar({ view, command, onLeave }: { view: HostView; command: (c: H
   );
 
   // A confirmation that outlives the phase it was asked in would end the wrong thing.
-  useEffect(() => setConfirm(null), [phase]);
+  useEffect(() => setConfirm(null), [phase, view.questionIndex]);
   // The Players panel belongs to a running game; it closes once the game reaches the podium.
   useEffect(() => {
     if (!running) setRosterOpen(false);
@@ -219,19 +232,40 @@ function ControlBar({ view, command, onLeave }: { view: HostView; command: (c: H
               {paused ? "▶ Resume" : "❚❚ Pause"}
             </button>
           )}
-          {(phase === "countdown" || phase === "question") && (
-            <button type="button" className={secondary} onClick={() => command({ kind: "skip", seen })}>
-              Skip
-            </button>
-          )}
+          {(phase === "countdown" || phase === "question") &&
+            (confirm === "skip" ? (
+              <>
+                <span className="text-sm text-muted">Skip this question?</span>
+                <button type="button" className="bb-btn bb-btn-sm bb-btn-quiet" onClick={() => setConfirm(null)}>
+                  Keep
+                </button>
+                <button
+                  type="button"
+                  className="bb-btn bb-btn-sm bb-btn-danger"
+                  onClick={() => {
+                    setConfirm(null);
+                    // Notice first, so a "not connected" message from command() replaces it.
+                    onNotice(`Question ${view.questionIndex + 1} skipped`);
+                    command({ kind: "skip", seen });
+                  }}
+                >
+                  Skip
+                </button>
+              </>
+            ) : (
+              <button type="button" className={secondary} onClick={() => setConfirm("skip")}>
+                Skip
+              </button>
+            ))}
           {running && (
             <button type="button" className={secondary} aria-haspopup="dialog" onClick={() => setRosterOpen(true)}>
               Players
             </button>
           )}
           {phase !== "ended" && (
-            <button type="button" className={secondary} aria-pressed={settings.locked} onClick={() => command({ kind: "lock", locked: !settings.locked })}>
-              {settings.locked ? "🔒 Locked" : "🔓 Open"}
+            // Labelled with what a press does; the "Room locked" chip (header, or the lobby heading) shows the state.
+            <button type="button" className={secondary} onClick={() => command({ kind: "lock", locked: !settings.locked })}>
+              {settings.locked ? "Unlock room" : "Lock room"}
             </button>
           )}
           {running && (

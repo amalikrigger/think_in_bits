@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { countOf, formatPoints, ordinal, spacedCode } from "./format";
+import { charCount, clampChars, countOf, formatPoints, ordinal, spacedCode } from "./format";
 import { hasMath, splitMath } from "./math";
 import { TILES, tile } from "./tiles";
 
@@ -67,5 +67,17 @@ describe("tiles", () => {
     expect(new Set(TILES.map((t) => t.shape)).size).toBe(6);
     expect(new Set(TILES.map((t) => t.color)).size).toBe(6);
     expect(tile(0).shapeName).toBe("triangle");
+  });
+});
+
+describe("charCount and clampChars (nickname limit, counted as the server does)", () => {
+  it("counts an emoji as one character", () => {
+    expect(charCount("🦊🦊")).toBe(2);
+    expect("🦊🦊".length).toBe(4);
+  });
+
+  it("cuts by characters, never splitting an emoji in half", () => {
+    expect(clampChars("🦊".repeat(25), 20)).toBe("🦊".repeat(20));
+    expect(clampChars("abc", 20)).toBe("abc");
   });
 });

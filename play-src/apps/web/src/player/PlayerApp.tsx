@@ -3,8 +3,8 @@ import { useEffect, useRef, useState, type FormEvent } from "react";
 import { BrandBar } from "../components/BrandBar";
 import { CenteredCard, Screen } from "../components/Screen";
 import { fetchGameInfo, type GameInfo } from "../lib/api";
-import { addressForStep } from "../lib/code-in-url";
-import { spacedCode } from "../lib/format";
+import { addressForStep, codeFromSearch } from "../lib/code-in-url";
+import { charCount, clampChars, spacedCode } from "../lib/format";
 import { lastNickname, playerSeat } from "../lib/storage";
 import { PlayerGame } from "./PlayerGame";
 
@@ -19,7 +19,7 @@ type Step =
 const OFFLINE_TEXT = "Can't reach the game. Check your Wi-Fi and try again.";
 
 function initialStep(): Step {
-  const code = new URLSearchParams(window.location.search).get("c");
+  const code = codeFromSearch(window.location.search);
   if (code && /^\d{6}$/.test(code)) {
     const seat = playerSeat.get(code);
     if (seat) return { kind: "playing", code, nickname: seat.nickname };
@@ -29,7 +29,7 @@ function initialStep(): Step {
 
 export function PlayerApp() {
   const [step, setStep] = useState<Step>(initialStep);
-  const [urlCode] = useState(() => new URLSearchParams(window.location.search).get("c"));
+  const [urlCode] = useState(() => codeFromSearch(window.location.search));
   const previousKind = useRef(step.kind);
 
   // Keep the open game's code in the address bar so a refresh resumes the seat.
@@ -61,7 +61,7 @@ export function PlayerApp() {
     setStep({ kind: "nickname", code, info });
   }
 
-  // A QR or link with ?c= skips typing the code.
+  // A QR or link with ?c= (or ?code=) skips typing the code.
   useEffect(() => {
     if (step.kind === "code" && !step.error && urlCode && /^\d{6}$/.test(urlCode)) void openGame(urlCode);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -134,7 +134,7 @@ function CodeForm({ error, initial, onSubmit }: { error?: string; initial: strin
         className="bb-input mb-4 text-center font-mono text-4xl tracking-[0.3em]"
         inputMode="numeric"
         enterKeyHint="go"
-        autoComplete="one-time-code"
+        autoComplete="off"
         pattern="\d{6}"
         maxLength={6}
         placeholder="000000"
@@ -190,19 +190,22 @@ function NicknameForm({
             Nickname
           </label>
           <p className="mb-3 text-left text-sm text-muted">Not your real name. Keep it friendly.</p>
+          {/* No maxLength: browsers count UTF-16 units there, the server counts characters. */}
           <input
             id="nickname"
-            className="bb-input mb-4"
-            maxLength={NICKNAME_MAX_CHARS}
+            className="bb-input"
             autoComplete="off"
             autoCapitalize="words"
             enterKeyHint="go"
             value={nickname}
-            onChange={(e) => setNickname(e.target.value)}
+            onChange={(e) => setNickname(clampChars(e.target.value, NICKNAME_MAX_CHARS))}
             autoFocus
             aria-describedby={error ? "nickname-error" : undefined}
             aria-invalid={error ? true : undefined}
           />
+          <p className="mb-4 mt-1 text-right text-sm text-muted" aria-hidden="true">
+            {charCount(nickname)}/{NICKNAME_MAX_CHARS}
+          </p>
         </>
       )}
       {error && (

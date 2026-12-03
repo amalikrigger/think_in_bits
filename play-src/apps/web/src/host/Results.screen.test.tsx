@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MotionGlobalConfig } from "motion/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { stubFetch, skipAnimations } from "../test/fake-server";
 import { aHostView, anEntry, CODE } from "../test/views";
@@ -46,17 +47,38 @@ describe("podium", () => {
   });
 });
 
-describe("answer review", () => {
-  it("is hidden on the podium and shown once the game has ended", async () => {
+describe("teacher buttons under the podium", () => {
+  it("wait for the podium to finish building, so the rising 1st place never covers them", async () => {
+    MotionGlobalConfig.skipAnimations = false;
     render(<Results view={aHostView({ phase: "podium", podium: top.slice(0, 3), leaderboard: top, review })} game={game} />);
+    expect(screen.queryByRole("button", { name: "Answer review" })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Download results (CSV)" })).not.toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Answer review" }, { timeout: 6000 })).toBeInTheDocument();
+  }, 8000);
+
+  it("show at once on Final results, in a layer above the podium", () => {
+    MotionGlobalConfig.skipAnimations = false;
+    render(<Results view={aHostView({ phase: "ended", podium: top.slice(0, 3), leaderboard: top, review })} game={game} />);
+    const actions = screen.getByRole("button", { name: "Answer review" }).parentElement!;
+    expect(actions).toHaveClass("relative", "z-10");
+  });
+});
+
+describe("answer review", () => {
+  it("is collapsed on the podium and on Final results until the teacher opens it", async () => {
+    const { rerender } = render(<Results view={aHostView({ phase: "podium", podium: top.slice(0, 3), leaderboard: top, review })} game={game} />);
     expect(screen.queryByRole("region", { name: "Answer review, most missed first" })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole("button", { name: "Answer review" }));
+    rerender(<Results view={aHostView({ phase: "ended", podium: top.slice(0, 3), leaderboard: top, review })} game={game} />);
+    expect(screen.queryByRole("region", { name: "Answer review, most missed first" })).not.toBeInTheDocument();
+    await userEvent.click(await screen.findByRole("button", { name: "Answer review" }));
     expect(screen.getByRole("button", { name: "Hide answer review" })).toHaveAttribute("aria-expanded", "true");
+    expect(screen.getByRole("region", { name: "Answer review, most missed first" })).toBeInTheDocument();
   });
 
-  it("lists played questions most missed first, leaving out skipped ones, beside the full standings", () => {
+  it("lists played questions most missed first, leaving out skipped ones, beside the full standings", async () => {
     render(<Results view={aHostView({ phase: "ended", podium: top.slice(0, 3), leaderboard: top, review })} game={game} />);
     expect(screen.getByRole("heading", { name: "Final results" })).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("button", { name: "Answer review" }));
 
     const missed = within(screen.getByRole("region", { name: "Answer review, most missed first" })).getAllByRole("listitem");
     expect(missed.map((li) => li.textContent)).toEqual([

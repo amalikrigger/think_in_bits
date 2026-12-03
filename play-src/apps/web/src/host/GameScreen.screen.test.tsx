@@ -113,10 +113,18 @@ describe("open question", () => {
     expect(tiles[5]).toHaveTextContent(/^Answer 6, pink hexagon: \S+f$/);
   });
 
-  it("skips the question, naming the screen it was pressed on", async () => {
+  it("skips the question only after confirming, naming the screen it was pressed on", async () => {
     startGame(openQuestion());
     await userEvent.click(controls().getByRole("button", { name: "Skip" }));
+    expect(controls().getByText("Skip this question?")).toBeInTheDocument();
+    expect(server.commands()).toEqual([]);
+    await userEvent.click(controls().getByRole("button", { name: "Keep" }));
+    expect(server.commands()).toEqual([]);
+
+    await userEvent.click(controls().getByRole("button", { name: "Skip" }));
+    await userEvent.click(controls().getByRole("button", { name: "Skip" }));
     expect(server.commands()).toEqual([{ kind: "skip", seen: { phase: "question", questionIndex: 2 } }]);
+    expect(screen.getByRole("status")).toHaveTextContent("Question 3 skipped");
   });
 
   it("reveals early from the button or a presentation clicker", async () => {
@@ -243,17 +251,33 @@ describe("players panel", () => {
     expect(within(screen.getByRole("dialog")).getByText("Nobody is in the game.")).toBeInTheDocument();
   });
 
-  // BUG: the panel is an aria-modal dialog, but opening it leaves focus on the Players button
-  // behind the backdrop, and closing it doesn't hand focus back. Expected: focus moves into the
-  // dialog on open (WAI-ARIA modal dialog pattern) and returns to Players on close.
-  // Actual: focus stays on the now-covered Players button (and is lost to <body> after a
-  // backdrop click). A keyboard-only or screen-reader teacher can't reach the list without
-  // tabbing through the hidden page.
-  it.skip("moves focus into the dialog when it opens and back to Players when it closes", async () => {
+  it("moves focus into the dialog when it opens and back to Players when it closes", async () => {
     const dialog = await openPanel();
     expect(dialog).toContainElement(document.activeElement as HTMLElement);
     await userEvent.keyboard("{Escape}");
     expect(controls().getByRole("button", { name: "Players" })).toHaveFocus();
+  });
+
+  it("renames with a 20-character limit counted the way the server counts (emoji are one each)", async () => {
+    const dialog = await openPanel();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Zed. Manage player" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Rename" }));
+    const field = within(dialog).getByLabelText("New nickname for Zed");
+    await userEvent.clear(field);
+    await userEvent.type(field, "🦊".repeat(15));
+    expect(field).toHaveValue("🦊".repeat(15));
+    await userEvent.type(field, "abcdefgh");
+    expect(field).toHaveValue("🦊".repeat(15) + "abcde");
+  });
+
+  it("cancels a rename on Escape without closing the panel", async () => {
+    const dialog = await openPanel();
+    await userEvent.click(within(dialog).getByRole("button", { name: "Zed. Manage player" }));
+    await userEvent.click(within(dialog).getByRole("button", { name: "Rename" }));
+    await userEvent.keyboard("{Escape}");
+    expect(screen.getByRole("dialog")).toBeInTheDocument();
+    expect(within(dialog).queryByLabelText("New nickname for Zed")).not.toBeInTheDocument();
+    expect(server.commands()).toEqual([]);
   });
 
   it("closes by itself when the game reaches the podium", async () => {
@@ -266,7 +290,7 @@ describe("players panel", () => {
 describe("control bar toggles", () => {
   it("locks the room and switches sound and autoplay, showing each state", async () => {
     startGame(openQuestion());
-    await userEvent.click(controls().getByRole("button", { name: "🔓 Open" }));
+    await userEvent.click(controls().getByRole("button", { name: "Lock room" }));
     await userEvent.click(controls().getByRole("button", { name: "Sound on" }));
     await userEvent.click(controls().getByRole("button", { name: "Autoplay off" }));
     expect(server.commands()).toEqual([
@@ -275,6 +299,12 @@ describe("control bar toggles", () => {
       { kind: "update_settings", patch: { autoplay: true } },
     ]);
     expect(controls().getByRole("button", { name: "Sound on" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("names the lock button by what it does, and shows a Room locked chip while locked", () => {
+    startGame(openQuestion({ settings: { ...openQuestion().settings, locked: true } }));
+    expect(controls().getByRole("button", { name: "Unlock room" })).toBeInTheDocument();
+    expect(screen.getByRole("banner")).toHaveTextContent("Room locked");
   });
 
   it("tells the keyboard user which keys drive the game", () => {
