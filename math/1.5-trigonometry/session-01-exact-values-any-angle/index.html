@@ -20,6 +20,16 @@
     .lab.unit .verdict { font-size: clamp(12px, 1.25vw, 14.5px); }
     .lab.unit .picks button { font-size: clamp(11px, 1.15vw, 14px); }
     @media (max-width: 800px) { .lab.unit .fig { width: 100%; } }
+    .lab.wheel { flex-direction: column; align-items: stretch; gap: 0.6vh; }
+    .lab.stick { flex-wrap: nowrap; align-items: center; gap: 1vw; }
+    .lab.stick .panel { flex: 1 1 auto; }
+    .lab.wheel .fig { width: 100%; max-width: 420px; background: #0f0f0f; border-radius: 12px; margin: 0 auto; }
+    .lab.stick .fig { width: min(170px, 13vw); background: #0f0f0f; border-radius: 12px; margin: 0 auto; }
+    .lab.wheel .panel { min-width: 0; flex: 0 0 auto; gap: 0.5vh; }
+    .lab.stick .panel { min-width: 0; gap: 0.5vh; }
+    .lab.wheel .read, .lab.stick .read { font-size: clamp(11px, 1.15vw, 14px); line-height: 1.5; }
+    .lab.stick .picks button { font-size: clamp(11px, 1.1vw, 13px); }
+    @media (max-width: 800px) { .lab.stick { flex-wrap: wrap; } .lab.stick .fig { width: 70%; } }
     table.ev { border-collapse: collapse; width: 100%; font-size: clamp(12px, 1.35vw, 16px); }
     table.ev th, table.ev td { border: 1px solid rgba(255,255,255,0.12); padding: 0.55vh 0.6vw; text-align: center; }
     table.ev th { color: var(--text-2, #b0b0b0); font-weight: 500; }
@@ -96,9 +106,9 @@
     </div></div>
     <div><div class="card">
       <p class="eyebrow">Where you will see it</p>
-      <p class="small"><b>A Ferris wheel seat</b> or <b>a wind turbine blade</b> turns through 90°, 180°, 270° and on. Its height is a sine of the angle, so we need sin for any angle, not just inside a triangle.</p>
-      <p class="small"><b>The tide at Christiansted harbor</b> rises and falls in a repeating wave. That wave is the sine graph we draw on Friday.</p>
-      <p class="small">Today builds the values. Friday turns them into graphs.</p>
+      <p class="small"><b>A Ferris wheel seat</b> goes up, over the top, down below the center, and back. Turn the wheel: the seat's height above the center is <b>sin θ</b>, and it traces a wave.</p>
+      <div class="lab wheel"></div>
+      <p class="small">The tide at Christiansted harbor makes the same wave. Today builds the values; Friday draws the graph.</p>
     </div></div>
   </div>
 </section>
@@ -158,12 +168,12 @@
         <p class="small">\(\tfrac{1}{\sqrt{2}} = \tfrac{\sqrt{2}}{2}\), either form.</p></div></div>
     </div></div>
     <div><div class="card">
-      <p class="small"><b>0° and 90°.</b> Squash a triangle with hypotenuse 1 until the angle at the bottom is 0°: the opposite side shrinks to 0 and the adjacent side becomes 1. Stand it up until the angle is 90°: now the opposite side is 1 and the adjacent side is 0.</p>
-      <div class="check" tabindex="0"><div class="math small">So the values are… Tap.</div><div class="ans">
-        <div class="math small">\(\sin 0^\circ = 0,\ \cos 0^\circ = 1,\ \tan 0^\circ = 0\)</div>
-        <div class="math small">\(\sin 90^\circ = 1,\ \cos 90^\circ = 0\)</div>
+      <p class="small"><b>What about 0° and 90°?</b> They will not fit in a normal triangle, so picture a <b>stick of length 1</b> (the hypotenuse). When the hypotenuse is 1, <b>sin is the height</b> and <b>cos is the width</b>.</p>
+      <div class="lab stick" data-deg="45"></div>
+      <div class="check" tabindex="0"><div class="math small">Lay it flat, then stand it up. Tap.</div><div class="ans">
+        <div class="math small">Flat, \(0^\circ\): no height, full width. \(\sin 0^\circ = 0,\ \cos 0^\circ = 1,\ \tan 0^\circ = 0\)</div>
+        <div class="math small">Upright, \(90^\circ\): full height, no width. \(\sin 90^\circ = 1,\ \cos 90^\circ = 0\)</div>
         <div class="math small result">\(\tan 90^\circ = \tfrac{1}{0}\) is <b>undefined</b>: you cannot divide by 0</div></div></div>
-      <p class="small">The unit circle later today shows the same thing with no squashing.</p>
     </div></div>
   </div>
 </section>

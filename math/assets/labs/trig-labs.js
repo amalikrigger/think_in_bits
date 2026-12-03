@@ -3,6 +3,7 @@
    Drag θ (degrees, −360 to 720) or tap a preset; shows P(cos θ, sin θ), the x leg (cos, gold),
    the y leg (sin, cyan), the reference angle (green), the quadrant and its CAST letter,
    and sin, cos, tan with exact values whenever the reference angle is 0°, 30°, 45°, 60° or 90°.
+   Also: Ferris Wheel Lab (.lab.wheel) and Stick Lab (.lab.stick), below.
    Toggle "radians" to label θ as a multiple of π. Every displayed minus sign is U+2212. */
 window.TrigKit = (function () {
   'use strict';
@@ -95,7 +96,84 @@ window.TrigKit = (function () {
     tog.addEventListener('click', function () { rad = !rad; tog.setAttribute('aria-pressed', rad ? 'true' : 'false'); draw(); });
     draw();
   }
-  function init() { [].slice.call(document.querySelectorAll('.lab.unit')).forEach(unitLab); }
+
+  /* Ferris Wheel Lab: <div class="lab wheel"></div>
+     A seat on a wheel of radius 1 turns through θ (0° to 360°). Its height above the center (cyan) is sin θ;
+     the right-hand graph traces height against θ, building one wave of the sine graph. */
+  function wheelLab(box) {
+    box.innerHTML = '<svg class="fig" viewBox="0 0 440 210" role="img" aria-label="A Ferris wheel seat turning through theta, with its height above the center traced as a sine wave"></svg>' +
+      '<div class="panel"><label>turn the wheel: θ = <span class="cval" data-v></span></label>' +
+      '<input type="range" min="0" max="360" step="1" value="0" aria-label="Angle turned in degrees">' +
+      '<div class="read" data-r></div></div>';
+    var svg = box.querySelector('svg'), rng = box.querySelector('input'), tv = box.querySelector('[data-v]'), rd = box.querySelector('[data-r]');
+    function draw() {
+      var deg = Math.round(+rng.value), a = deg * Math.PI / 180, R = 80, cx = 95, cy = 105, P = at(cx, cy, R, a), s = '';
+      s += line([8, cy], [182, cy], '#4a4a4a', 1, '4 4');
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="none" stroke="' + GR + '" stroke-width="1.4"/>';
+      for (var k = 0; k < 8; k++) s += line([cx, cy], at(cx, cy, R, k * Math.PI / 4), '#333', 1);
+      s += line([cx, cy], P, W, 2) + line([P[0], cy], P, CY, 4);
+      s += '<circle cx="' + P[0].toFixed(1) + '" cy="' + P[1].toFixed(1) + '" r="8" fill="' + GO + '"/>';
+      /* graph: x 210..420 for 0..360°, y = cy - R sin */
+      var gx = function (d) { return 210 + d * 210 / 360; };
+      s += line([205, cy], [428, cy], GR, 1) + line([210, 18], [210, 192], GR, 1);
+      s += txt(214, 16, 'height', GR, 11, 'start');
+      [90, 180, 270, 360].forEach(function (d) { s += line([gx(d), cy - 3], [gx(d), cy + 3], GR, 1) + txt(gx(d), cy + 16, d + '°', GR, 10); });
+      s += txt(204, cy - R + 4, '1', GR, 10, 'end') + txt(204, cy + R + 4, M + '1', GR, 10, 'end');
+      var pts = [];
+      for (var d = 0; d <= deg; d += 2) pts.push(gx(d).toFixed(1) + ',' + (cy - R * Math.sin(d * Math.PI / 180)).toFixed(1));
+      pts.push(gx(deg).toFixed(1) + ',' + P[1].toFixed(1));
+      s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + CY + '" stroke-width="2.4"/>';
+      s += line([P[0], P[1]], [gx(deg), P[1]], '#4a4a4a', 1, '3 3');
+      s += '<circle cx="' + gx(deg).toFixed(1) + '" cy="' + P[1].toFixed(1) + '" r="4" fill="' + CY + '"/>';
+      svg.innerHTML = s;
+      tv.textContent = deg + '°';
+      var y = Math.sin(a), ex = { 0: '0', 90: '1', 180: '0', 270: M + '1', 360: '0' }[deg];
+      rd.innerHTML = '<span class="lw">height of seat = sin θ =</span> <b>' + (ex != null ? ex : f(y, 2)) + '</b><br><span class="lw">' +
+        (y > 1e-9 ? 'above the center' : y < -1e-9 ? 'below the center: sin is negative' : 'level with the center') + '</span>';
+    }
+    rng.addEventListener('input', draw); draw();
+  }
+
+  /* Stick Lab: <div class="lab stick" data-deg="45"></div>
+     A stick of length 1 (the hypotenuse) leans at θ from 0° to 90°. Height (cyan) = sin θ, width (gold) = cos θ,
+     tan θ = height ÷ width. Presets 0°, 30°, 45°, 60°, 90° show exact values. */
+  function stickLab(box) {
+    var start = +box.getAttribute('data-deg'); if (isNaN(start)) start = 45;
+    box.innerHTML = '<svg class="fig" viewBox="0 0 240 150" role="img" aria-label="A stick of length 1 leaning at angle theta; its height is sin theta and its width is cos theta"></svg>' +
+      '<div class="panel"><div class="picks" role="group" aria-label="Preset angles">' +
+      [0, 30, 45, 60, 90].map(function (d) { return '<button type="button" data-d="' + d + '" aria-pressed="false">' + d + '°</button>'; }).join('') +
+      '</div><input type="range" min="0" max="90" step="1" value="' + start + '" aria-label="Angle of the stick in degrees">' +
+      '<div class="read" data-r></div></div>';
+    var svg = box.querySelector('svg'), rng = box.querySelector('input'), rd = box.querySelector('[data-r]'),
+        btns = [].slice.call(box.querySelectorAll('.picks button'));
+    function draw() {
+      var deg = Math.round(+rng.value), a = deg * Math.PI / 180, R = 120, O = [30, 128], P = at(O[0], O[1], R, a), F = [P[0], O[1]], s = '';
+      s += line([14, O[1]], [226, O[1]], GR, 1);
+      if (deg > 0 && deg < 90) s += '<polygon points="' + O.join(',') + ' ' + F.join(',') + ' ' + P.join(',') + '" fill="rgba(255,196,107,0.10)"/>';
+      s += line(O, F, GO, 5) + line(F, P, CY, 5) + line(O, P, W, 2.4);
+      s += '<circle cx="' + O[0] + '" cy="' + O[1] + '" r="3.5" fill="' + W + '"/>';
+      var mid = at(O[0], O[1], R / 2, a);
+      s += txt(mid[0] - 8 * Math.sin(a), mid[1] - 8 * Math.cos(a) - 2, '1', W, 13);
+      if (deg > 0) {
+        var rp = []; for (var j = 0; j <= 12; j++) rp.push(at(O[0], O[1], 24, a * j / 12));
+        s += '<polyline points="' + rp.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ') + '" fill="none" stroke="' + GR + '" stroke-width="1.4"/>';
+      }
+      s += txt(O[0] + 30, O[1] - 6, deg + '°', GR, 11, 'start');
+      svg.innerHTML = s;
+      var e = EX.sin[deg] != null, sn = Math.sin(a), cs = Math.cos(a);
+      rd.innerHTML = '<span class="lw">height = sin ' + deg + '° =</span> <b>' + (e ? EX.sin[deg] : f(sn, 2)) + '</b><br>' +
+        '<span class="lw">width&nbsp; = cos ' + deg + '° =</span> <b style="color:' + GO + '">' + (e ? EX.cos[deg] : f(cs, 2)) + '</b><br>' +
+        '<span class="lw">tan ' + deg + '° = height ÷ width =</span> <b>' + (deg === 90 ? 'undefined' : e ? EX.tan[deg] : f(sn / cs, 2)) + '</b>';
+    }
+    btns.forEach(function (b) { b.addEventListener('click', function () { btns.forEach(function (x) { x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); }); rng.value = b.getAttribute('data-d'); draw(); }); });
+    rng.addEventListener('input', function () { btns.forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); draw(); });
+    draw();
+  }
+  function init() {
+    [].slice.call(document.querySelectorAll('.lab.unit')).forEach(unitLab);
+    [].slice.call(document.querySelectorAll('.lab.wheel')).forEach(wheelLab);
+    [].slice.call(document.querySelectorAll('.lab.stick')).forEach(stickLab);
+  }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   return { piStr: piStr, EX: EX, at: at, txt: txt, line: line, f: f, CY: CY, W: W, GR: GR, GO: GO, GN: GN };
 })();
