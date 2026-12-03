@@ -166,8 +166,9 @@ export const QuizSettings = z.strictObject({
   lateJoin: z.boolean().default(true),
   streaks: z.boolean().default(true),
   fastestFinger: z.boolean().default(true),
-  // Off by default (Amali's choice): wrong multi-select picks cost nothing.
-  multiPenalty: z.boolean().default(false),
+  // On by default (Amali's choice, 3 Dec 2026): each wrong multi-select pick cancels a right one,
+  // never below 0, so ticking every box no longer scores full marks.
+  multiPenalty: z.boolean().default(true),
   teams: z
     .strictObject({
       enabled: z.boolean().default(false),

@@ -11,8 +11,9 @@ Full report: `DEMO-READINESS.md`. Plan: `TEST-PLAN.md`.
 | Mock classes | 62 local games, 4,130 bot players, 0 drops, 0 score mismatches, p95 at most 192 ms |
 | Reviews | GPT (3 passes) and 2 fresh Claude reviewers; all High and Medium findings fixed with tests or decided (see report) |
 | Local rehearsal | Published build against the local server: **no browser errors and no CSP violations** |
-| Server deployed | Version `c02ee8e0-3436-413d-aa6c-b7c5b247fa7f` (Amali's yes). `/api/health` → `{"ok":true,"version":"5b998f4"}`. The old screens still work with it (login's new `device` field is ignored). Rollback: `rollback:production` to `88cf4a97` (`d47feca`) |
-| Screens | PR to `main` open, not merged: needs Amali's yes |
+| Multi-select penalty | On by default from `144260d` (Amali's yes, 3 Dec): each wrong pick cancels a right one, floor 0. CI green: [run](https://github.com/amalikrigger/think_in_bits/actions/runs/47165292919) |
+| Server deployed | Version `ce05e7f9-1545-4ff3-b66e-d745987470f9` (Amali's yes). `/api/health` → `{"ok":true,"version":"144260d"}`. Earlier today: `c02ee8e0` (`5b998f4`). The old screens still work with it (login's new `device` field is ignored). Rollback: `rollback:production` to `88cf4a97` (`d47feca`) |
+| Screens | [PR #2](https://github.com/amalikrigger/think_in_bits/pull/2) to `main`, built from `144260d`: open, not merged, needs Amali's yes |
 | Next | Merge the screens PR; then 5 live mock classes and the live rehearsal; then a school Wi-Fi try |
 
 

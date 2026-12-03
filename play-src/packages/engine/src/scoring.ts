@@ -60,8 +60,8 @@ export function judge(args: {
 
   if (args.type !== "multi") return { fraction: exact ? 1 : 0, exact };
 
-  // Kahoot-style partial credit. Without the penalty, ticking every box earns full
-  // marks; the streak rule (exact only) is the mitigation Amali chose.
+  // Partial credit. With the penalty (on by default) each wrong pick cancels a right one, floor 0.
+  // With it off, ticking every box earns full marks; streaks still need the exact selection.
   const earned = args.multiPenalty ? rightPicks - wrongPicks : rightPicks;
   return { fraction: Math.max(0, earned) / correct.size, exact };
 }
