@@ -225,7 +225,7 @@ function ControlBar({
       {rosterOpen &&
         createPortal(<PlayersPanel players={view.players} command={command} onClose={() => setRosterOpen(false)} />, document.body)}
       <p className="sr-only">Keyboard: right arrow or Page Down advances, Space pauses and resumes.</p>
-      <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-2 px-3 pt-2 sm:px-4">
+      <div className="flex w-full flex-wrap items-center gap-2 px-3 pt-2 sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
           {running && (
             <button type="button" className="bb-btn bb-btn-sm bb-btn-quiet" onClick={() => command({ kind: paused ? "resume" : "pause" })}>

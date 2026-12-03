@@ -30,7 +30,7 @@ export function Stage({ view, code, answered }: { view: HostView; code: string; 
 
   return (
     <section className="flex min-h-0 flex-1 flex-col gap-3 pt-2 lg:gap-4">
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-base font-semibold text-muted lg:text-lg">
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-4 gap-y-1 text-lg font-semibold text-white/75 lg:text-xl">
         <span className="flex flex-wrap items-center gap-2">
           Question {question.index + 1} of {question.total}
           {question.points === "double" && <span className="rounded-full bg-violet/20 px-3 py-0.5 text-violet">Double points</span>}
@@ -79,7 +79,7 @@ export function Stage({ view, code, answered }: { view: HostView; code: string; 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           transition={{ delay: 0.2, duration: 0.3 }}
-          className="bb-card shrink-0 border-primary/30 px-3 py-2.5 text-base [overflow-wrap:anywhere] xl:text-lg 2xl:p-4 2xl:text-2xl"
+          className="bb-card bb-explanation shrink-0 border-primary/30 px-3 py-2.5 [overflow-wrap:anywhere] 2xl:p-4"
         >
           <span className="mr-2 font-bold text-primary">Why:</span>
           <MathText text={reveal.explanation} />

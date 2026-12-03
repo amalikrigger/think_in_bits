@@ -200,7 +200,10 @@ describe("the shared budget for over-limit login checks", () => {
     for (let i = 0; i < 5; i++) expect((await asDevice(`wrong ${i}`)).status).toBe(401);
     expect((await asDevice(TEST_PASSPHRASE)).status).toBe(429);
     // A tampered token is just ignored: the request falls back to the IP's own limit.
-    const forged = device.replace(/.$/, (c) => (c === "A" ? "B" : "A"));
+    // Change a character in the middle of the signature: the last base64url character can
+    // carry only padding bits, so changing it may decode to the same signature.
+    const at = device.lastIndexOf(".") + 10;
+    const forged = device.slice(0, at) + (device[at] === "A" ? "B" : "A") + device.slice(at + 1);
     expect((await school.client.login(TEST_PASSPHRASE, { "CF-Connecting-IP": "203.0.113.78", "X-Host-Device": forged })).status).toBe(200);
   }, 60_000);
 });

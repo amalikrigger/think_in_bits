@@ -542,7 +542,9 @@ class Step {
     const index = this.state.questionIndex;
     if (index + 1 >= this.state.plan.length) return this.enterPodium();
     const every = this.state.settings.leaderboardEvery;
-    if ((index + 1) % every === 0) {
+    // A board where everyone has 0 (after a no-points warm-up) ranks by join order: skip it.
+    const anyScore = this.activePlayers().some((p) => p.score > 0);
+    if ((index + 1) % every === 0 && anyScore) {
       this.state.phase = "leaderboard";
       this.state.paused = null;
       this.state.timer = null;

@@ -277,6 +277,23 @@ describe("the answer window is fixed when the question opens (fairness)", () => 
   });
 });
 
+describe("leaderboard after a question", () => {
+  it("is skipped while everyone still has 0 points (a no-points warm-up), and shown once someone scores", () => {
+    const quiz = sampleQuiz({ questions: [{ ...sampleQuiz().questions[0]!, points: "none" }, ...sampleQuiz().questions.slice(1)] });
+    const game = new Harness(quiz);
+    const ada = game.join("Ada");
+    game.startAndOpenFirstQuestion();
+    game.answer(ada, [0]);
+    expect(game.state.phase).toBe("reveal");
+    game.press("next");
+    expect(game.state.phase).toBe("countdown"); // no board of zeros in join order
+    game.advance(COUNTDOWN_MS);
+    game.answer(ada, [0]); // Q2, true/false, scored
+    game.press("next");
+    expect(game.state.phase).toBe("leaderboard");
+  });
+});
+
 describe("leaderboard order (rule 9)", () => {
   it("breaks a score tie by lower total response time, then by earlier join", () => {
     // Question 1 is 20 s and question 2 is 10 s. Ada and Bo each get one instant correct answer
