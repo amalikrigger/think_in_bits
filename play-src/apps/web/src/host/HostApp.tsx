@@ -15,7 +15,14 @@ export function HostApp() {
     const saved = hostSession.token();
     return saved && saved.expiresAt > Date.now() ? saved.token : null;
   });
-  const [game, setGame] = useState<HostGame | null>(() => hostSession.game());
+  const [game, setGame] = useState<HostGame | null>(() => {
+    const restored = hostSession.game();
+    // A game restored from this tab is kept beyond it too, in case the tab is closed later.
+    if (restored && lastHostGame.get()?.code !== restored.code) {
+      lastHostGame.set({ code: restored.code, hostKey: restored.hostKey, title: restored.title ?? "", savedAt: Date.now() });
+    }
+    return restored;
+  });
   const [loginMessage, setLoginMessage] = useState<string | null>(() => {
     const saved = hostSession.token();
     return saved && saved.expiresAt <= Date.now() ? "Your login has expired. Please log in again." : null;

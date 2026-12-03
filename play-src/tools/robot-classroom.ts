@@ -505,23 +505,21 @@ async function projectorTabClosed(s: Scenario, browser: Browser) {
 
   const reopened = s.track("projector-reopened", await context.newPage());
   await reopened.goto(HOST);
-  await sleep(2500);
-  const text = await bodyText(reopened);
-  const resumed = await reopened.getByRole("button", { name: /Reveal now|Next|Podium/ }).first().isVisible().catch(() => false);
-  if (resumed) {
-    s.check("reopening /play/#host in a new tab resumes the game", true);
-  } else {
-    s.note(`reopening /play/#host in a new tab shows: "${text.slice(0, 100)}"`);
-    s.question("Teacher closes the projector tab mid-game and reopens /play/#host: the game is NOT resumed. The host key lives only in sessionStorage (tab-scoped by design, HostApp.tsx), so a new tab shows the login screen and, after login, only 'Upload a quiz': there is no way back into the running game. Expected (task brief): game resumes. Spec is silent. Note Chrome's own 'Reopen closed tab' (Cmd+Shift+T) restores sessionStorage and is not covered here.");
-    s.check("reopened tab shows the teacher a way in (login screen), not a blank or broken page", /Host a game|Upload a quiz/.test(text), text.slice(0, 100));
-  }
+  // A new tab has no session: the teacher logs in again, then gets an offer to resume the running game.
+  await reopened.locator("#passphrase").fill(DEV_PASSPHRASE);
+  await reopened.getByRole("button", { name: "Log in" }).click();
+  const offer = reopened.getByRole("button", { name: new RegExp(`^Resume game ${code.slice(0, 3)} ${code.slice(3)}`) });
+  s.check("after logging in again, the new tab offers to resume the running game", await appears(offer, 10_000), (await bodyText(reopened)).slice(0, 160));
+  await offer.click().catch(() => undefined);
+  const resumed = await appears(reopened.getByRole("button", { name: /Reveal now|Next|Podium/ }).first(), 10_000);
+  s.check("resuming puts the teacher back in control of the same game", resumed, (await bodyText(reopened)).slice(0, 160));
   // Without a projector the clock still closes the question for the class.
   await observer.waitForPhase("reveal", 25_000).catch(() => null);
   s.check("with no projector, the question still closes on time and phones see their result", await appears(page.getByRole("heading", { name: "Correct!" }), 20_000), (await bodyText(page)).slice(0, 100));
-  if (!resumed) {
-    await sleep(3000);
-    s.check("(as expected without autoplay) the class then waits on the reveal: nobody can press Next", playerView(observer).phase === "reveal", playerView(observer).phase);
-  }
+  // The resumed projector can move the class on.
+  await reopened.getByRole("button", { name: /^Next/ }).first().click({ timeout: 10_000 }).catch(() => undefined);
+  await observer.waitForPhase("leaderboard", 10_000).catch(() => null);
+  s.check("the resumed projector moves the class on with Next", playerView(observer).phase !== "reveal", playerView(observer).phase);
 }
 
 // ---------------------------------------------------------------- 9. mistyped code, late join

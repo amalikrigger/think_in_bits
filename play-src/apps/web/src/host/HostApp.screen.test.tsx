@@ -157,6 +157,12 @@ describe("closing the projector tab mid-game", () => {
     expect(screen.queryByRole("button", { name: /Resume game/ })).not.toBeInTheDocument();
   });
 
+  it("keeps a game restored from the tab (a refresh) beyond the tab as well", () => {
+    hostSession.setGame({ code: CODE, hostKey: "host-key" });
+    render(<HostApp />);
+    expect(lastHostGame.get()).toMatchObject({ code: CODE, hostKey: "host-key" });
+  });
+
   it("remembers a new game beyond the tab, and forgets it when the teacher leaves it", async () => {
     loggedIn();
     stubFetch((url) => (url.endsWith("/api/games") ? json({ code: CODE, hostKey: "new-key" }, 201) : json({}, 404)));
