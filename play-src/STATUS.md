@@ -1,6 +1,6 @@
 # BitBlitz: ship status
 
-## Go-live (2 Dec 2026): server deployed, screens waiting on the PR merge
+## Live (3 Dec 2026): server deployed, screens published, live check passed
 
 Approved by Amali in this session.
 
@@ -9,11 +9,15 @@ Approved by Amali in this session.
 | Fixes committed | `d47feca` on `feat/bitblitz`, CI green: [run](https://github.com/amalikrigger/think_in_bits/actions/runs/46950588391) |
 | Server deployed | Version `88cf4a97-cffb-4f55-ad53-1b860bbf0824`. The CI gate passed. `/api/health` → `{"ok":true,"version":"d47feca"}` |
 | Live checks | `http://` → 308 to `https://`. A wrong host login → 401 |
-| Screens | Built from `70511bc` (main + `feat/bitblitz`) with `VITE_API_BASE=https://bitblitz.gcoat.workers.dev`. Committed on `bitblitz-publish`: [PR #1](https://github.com/amalikrigger/think_in_bits/pull/1) into `main`. **Not merged**: merging puts `/play/` live |
+| Screens | Built from `70511bc` (main + `feat/bitblitz`) with `VITE_API_BASE=https://bitblitz.gcoat.workers.dev`. [PR #1](https://github.com/amalikrigger/think_in_bits/pull/1) merged into `main` 3 Dec (merge `e7a94cc`, Amali's yes). `https://www.thinkinbits.site/play/` serves build `70511bc` |
+| Live check | `rehearse` against the live page, Amali typing the passphrase: game created, QR shown, phone joined and answered, formulas and font loaded, **no browser errors and no CSP violations** |
+| Live page security look | CSP and `no-referrer` meta present; `connect-src` limited to the game server; no source maps served; no secrets in the bundle; server CORS refuses other origins (403) and allows the site (204). **Finding:** GitHub Pages has "Enforce HTTPS" off, so `http://www.thinkinbits.site/play/` loads without redirecting (the certificate is approved). Fix: tick Enforce HTTPS in the repo's Pages settings (Amali's call: it changes the whole site) |
+| Uptime monitors | UptimeRobot (GCOAT LLC account): "BitBlitz server" (keyword `"ok":true` on `/api/health`) and "BitBlitz screens" (`/play/`), every 5 min, email to the account address. Both Up. Alert not yet proven |
+| Screens rollback | Revert PR #1 on GitHub, or `git revert --no-edit -m 1 e7a94cc && git push origin main` |
 | Server rollback target | `bf9db4f3-…` (`52067d5`), via `rollback:production` |
 
-Still open: merge the PR (Amali), the live check (`GO-LIVE.md` 3.5, Amali types the
-passphrase), the OWASP check on the live `/play` page, UptimeRobot (Amali signs up), and the Wi-Fi test.
+Still open: Enforce HTTPS on GitHub Pages (Amali's yes), prove an UptimeRobot alert
+arrives (Test Notification), and the school Wi-Fi test (`GO-LIVE.md` section 2).
 
 ## Security pass and go-live prep (2 Dec 2026)
 
@@ -137,8 +141,8 @@ their real names as nicknames. That is personal data about minors, so the higher
 |---|---|
 | ~~A · deploy is one reproducible command, proven~~ | **Cleared 30 Nov 2026**: deployed `52067d5`, `/api/health` showed it (see top) |
 | ~~A · rollback written **and executed once**~~ | **Cleared 30 Nov 2026**: deployed twice, rolled back to `bf9db4f3`, health check answered (see top) |
-| B · OWASP Top 10 pass against the **running** system (S2) | Two adversarial reviews covered the local stack (29 Oct, 5 Nov). **Server: done 2 Dec 2026** (findings and fixes in `GO-LIVE.md`; fixes go live with the next deploy). Still to do: the live `/play` page once published (`GO-LIVE.md` step 3.5) |
-| E · uptime check | A free monitor (for example UptimeRobot) on `/api/health` and `https://www.thinkinbits.site/play/`, pointed once at a bad URL to prove the alert arrives |
+| B · OWASP Top 10 pass against the **running** system (S2) | Two adversarial reviews covered the local stack (29 Oct, 5 Nov). **Server: done 2 Dec 2026** (findings and fixes in `GO-LIVE.md`; fixes go live with the next deploy). **Live `/play` page: done 3 Dec 2026** (see top). One finding left: Enforce HTTPS on Pages |
+| E · uptime check | **Monitors set up 3 Dec 2026** on `/api/health` and `/play/`. Still to do: prove one alert arrives |
 | PLAN.md · school Wi-Fi test | A Chromebook and a phone on school Wi-Fi play a game against the deployed server. This decides whether the long-polling fallback is needed |
 
 ## The call: don't ship yet
