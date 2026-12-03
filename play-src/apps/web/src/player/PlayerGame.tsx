@@ -7,11 +7,13 @@ import { BrandBar, ConnectionBadge } from "../components/BrandBar";
 import { MathText, preloadMath } from "../components/MathText";
 import { QuestionMedia } from "../components/QuestionMedia";
 import { Screen } from "../components/Screen";
+import { TileShape } from "../components/TileShape";
 import { TimerRing } from "../components/TimerRing";
 import { countOf, formatPoints, ordinal } from "../lib/format";
 import { liveText } from "../lib/live-text";
-import { answerColumns, PODIUM_BUILD_MS } from "../lib/stage";
+import { answerColumns, isShortAnswer, PODIUM_BUILD_MS } from "../lib/stage";
 import { playerSeat } from "../lib/storage";
+import { tile } from "../lib/tiles";
 import { useGameSocket } from "../lib/useGameSocket";
 import { useViewport } from "../lib/useViewport";
 
@@ -261,21 +263,43 @@ function AnswerScreen({ view, code, locked, choice, sent, onPick }: PhaseProps) 
     const answer = view.answer ?? sent ?? [];
     return (
       <Message title="Locked in!" detail="Waiting for everyone else…">
-        <div className="flex justify-center gap-2" role="group" aria-label="Your answer">
-          {answer.map((i) => (
-            <span key={i} className="h-4 w-16 rounded-full" style={{ background: `var(--bb-tile-${(i % 6) + 1})` }} />
-          ))}
-        </div>
+        <p className="font-bold text-good">Answer sent ✓</p>
+        <ul className="flex w-full flex-col items-center gap-2" aria-label="Your answer">
+          {answer.map((i) => {
+            const style = tile(i);
+            const text = question.answers[i]?.text ?? null;
+            return (
+              <li
+                key={i}
+                className="flex max-w-full items-center gap-3 rounded-2xl px-4 py-2 text-lg font-bold text-[#0a0a0a]"
+                style={{ background: style.color }}
+              >
+                <span className="sr-only">
+                  Answer {i + 1}, {style.colorName} {style.shapeName}
+                  {text === null ? "" : ": "}
+                </span>
+                <TileShape tile={style} className="shrink-0 text-2xl" />
+                {text !== null && (
+                  <span className="min-w-0 [overflow-wrap:anywhere]">
+                    <MathText text={text} />
+                  </span>
+                )}
+              </li>
+            );
+          })}
+        </ul>
       </Message>
     );
   }
 
   const multi = question.type === "multi";
   const shapesOnly = !view.showAnswersOnDevice;
-  const columns = answerColumns(question.answers.length, width, shapesOnly);
-  const dense = question.answers.length >= 5 && columns === 1;
+  const allShort = question.answers.every((a) => isShortAnswer(a.text));
+  const columns = answerColumns(question.answers.length, width, shapesOnly, allShort);
+  // Five or six stacked tiles, or a grid on a narrow phone, use the compact tile.
+  const dense = (question.answers.length >= 5 && columns === 1) || (columns === 2 && width < 640 && !shapesOnly);
   return (
-    <section className="flex flex-1 flex-col gap-3 pt-2">
+    <section className="bb-answer-screen flex flex-1 flex-col gap-3 pt-2">
       <div className="flex items-center justify-between gap-3">
         <span className="font-semibold text-muted">
           {question.index + 1} / {question.total}
@@ -290,7 +314,7 @@ function AnswerScreen({ view, code, locked, choice, sent, onPick }: PhaseProps) 
         </h1>
       )}
       {!shapesOnly && question.media && <QuestionMedia media={question.media} code={code} />}
-      <div className={`mt-auto grid gap-3 ${columns === 2 ? "grid-cols-2" : ""}`} role="group" aria-label="Answers">
+      <div className={`bb-answer-grid mt-auto grid gap-3 ${columns === 2 ? "grid-cols-2" : ""}`} role="group" aria-label="Answers">
         {question.answers.map((answer, i) => (
           <AnswerTile
             key={i}

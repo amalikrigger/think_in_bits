@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlan } from "./engine";
+import { buildPlan, DROP_GRACE_MS } from "./engine";
 import { resultsCsv } from "./export";
 import { checkNickname, isInappropriate } from "./nicknames";
 import { COUNTDOWN_MS } from "./state";
@@ -91,6 +91,19 @@ describe("game flow", () => {
 });
 
 describe("answers", () => {
+  it("by default, ticking every box on a multi-select scores nothing: each wrong pick cancels a right one", () => {
+    const multiOnly = sampleQuiz({ questions: [sampleQuiz().questions[2]!] as never });
+    const game = new Harness(multiOnly);
+    const all = game.join("Ada");
+    const exact = game.join("Bo");
+    game.startAndOpenFirstQuestion();
+    game.answer(all, [0, 1, 2, 3]);
+    game.answer(exact, [0, 1]);
+
+    expect(game.playerView(all).result).toMatchObject({ outcome: "wrong", points: { total: 0 } });
+    expect(game.playerView(exact).result).toMatchObject({ outcome: "correct" });
+  });
+
   it("scores a correct answer with speed, fastest-finger and the breakdown the student sees", () => {
     const game = new Harness();
     const ada = game.join("Ada");
@@ -209,7 +222,88 @@ describe("answers", () => {
     game.startAndOpenFirstQuestion();
     game.answer(ada, [0]);
     game.send({ type: "disconnect", playerId: bo });
+    // Bo gets a short grace to reconnect first (a Wi-Fi blip, a server restart).
+    expect(game.state.phase).toBe("question");
+    game.advance(DROP_GRACE_MS);
     expect(game.state.phase).toBe("reveal");
+  });
+
+  it("keeps the question open for a player who drops and reconnects within the grace, and their answer counts", () => {
+    const game = new Harness(sampleQuiz({ settings: { fastestFinger: false } }));
+    const ada = game.join("Ada");
+    const bo = game.join("Bo");
+    game.startAndOpenFirstQuestion();
+    game.answer(ada, [0]);
+    game.send({ type: "disconnect", playerId: bo });
+    game.advance(DROP_GRACE_MS - 1000);
+    game.send({ type: "resume", connectionId: "c-bo-again", token: "token-Bo" });
+    game.advance(2000); // past the old grace: Bo is back, so the question stays open
+    expect(game.state.phase).toBe("question");
+    expect(game.answer(bo, [0])).toMatchObject({ type: "answer_ack", accepted: true });
+    expect(game.state.phase).toBe("reveal");
+    expect(game.state.records[0]!.results[bo]).toMatchObject({ outcome: "correct" });
+  });
+
+  it("does not end the question when the whole class drops at once (server restart), only after the grace", () => {
+    const game = new Harness();
+    const ada = game.join("Ada");
+    const bo = game.join("Bo");
+    const cy = game.join("Cy");
+    game.startAndOpenFirstQuestion();
+    game.answer(ada, [0]);
+    for (const id of [ada, bo, cy]) game.send({ type: "disconnect", playerId: id });
+    expect(game.state.phase).toBe("question");
+    game.send({ type: "resume", connectionId: "c-cy-again", token: "token-Cy" });
+    game.advance(DROP_GRACE_MS);
+    // Bo never came back; Cy did and still has to answer, so the clock decides.
+    expect(game.state.phase).toBe("question");
+    expect(game.hostView()).toMatchObject({ phase: "question" });
+    game.answer(cy, [1]);
+    expect(game.state.phase).toBe("reveal");
+  });
+});
+
+describe("the answer window is fixed when the question opens (fairness)", () => {
+  it("a pong held back until mid-question does not buy extra time", () => {
+    const game = new Harness(sampleQuiz({ settings: { fastestFinger: false } }));
+    const ada = game.join("Ada");
+    const bo = game.join("Bo");
+    game.startAndOpenFirstQuestion();
+    const closesAt = game.state.timer!.at;
+    // Bo reports a 2 s round trip only now, after the question opened.
+    game.send({ type: "latency", playerId: bo, rttMs: 2000 });
+    game.now = closesAt + 1; // the close alarm is overdue but not yet handled
+    expect(game.answer(bo, [0])).toMatchObject({ type: "answer_ack", accepted: false, reason: "too_late" });
+    expect(game.answer(ada, [0])).toMatchObject({ type: "answer_ack", accepted: false, reason: "too_late" });
+  });
+
+  it("uses the latency allowance from when the question opened for scoring", () => {
+    const game = new Harness(sampleQuiz({ settings: { fastestFinger: false } }));
+    const ada = game.join("Ada");
+    game.join("Bo"); // keeps the question open after Ada answers
+    game.startAndOpenFirstQuestion();
+    const openedAt = game.state.open!.openedAt;
+    game.send({ type: "latency", playerId: ada, rttMs: 1600 }); // would knock 800 ms off if it counted
+    game.now = openedAt + 1000;
+    game.answer(ada, [0]);
+    expect(game.state.open!.answers[ada]!.responseMs).toBe(1000);
+  });
+});
+
+describe("leaderboard after a question", () => {
+  it("is skipped while everyone still has 0 points (a no-points warm-up), and shown once someone scores", () => {
+    const quiz = sampleQuiz({ questions: [{ ...sampleQuiz().questions[0]!, points: "none" }, ...sampleQuiz().questions.slice(1)] });
+    const game = new Harness(quiz);
+    const ada = game.join("Ada");
+    game.startAndOpenFirstQuestion();
+    game.answer(ada, [0]);
+    expect(game.state.phase).toBe("reveal");
+    game.press("next");
+    expect(game.state.phase).toBe("countdown"); // no board of zeros in join order
+    game.advance(COUNTDOWN_MS);
+    game.answer(ada, [0]); // Q2, true/false, scored
+    game.press("next");
+    expect(game.state.phase).toBe("leaderboard");
   });
 });
 
@@ -826,6 +920,7 @@ describe("a teacher's pause holds until they resume", () => {
     game.answer(ada, [0]);
     game.host({ kind: "pause" });
     game.send({ type: "disconnect", playerId: bo });
+    game.advance(DROP_GRACE_MS); // the pause outlasts Bo's grace to reconnect
 
     game.host({ kind: "resume" });
 

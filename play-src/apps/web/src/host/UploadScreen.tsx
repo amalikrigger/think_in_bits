@@ -1,8 +1,9 @@
 import { formatProblems, validateQuizText, type Quiz, type QuizProblem } from "@bitblitz/schema";
-import { useMemo, useState, type DragEvent } from "react";
+import { useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { BrandBar } from "../components/BrandBar";
 import { MathText } from "../components/MathText";
 import { Screen } from "../components/Screen";
+import { TileShape } from "../components/TileShape";
 import { createGame, uploadMedia } from "../lib/api";
 import type { HostGame } from "../lib/storage";
 import { tile } from "../lib/tiles";
@@ -11,6 +12,19 @@ import { tile } from "../lib/tiles";
 // sees plain-language problems or a full preview, attaches any images, and creates the game.
 
 const samples = import.meta.glob<string>("../../../../samples/*.json", { eager: true, query: "?raw", import: "default" });
+// The samples' images (SVG, so they load as text) are attached like files the teacher chose.
+const sampleMedia = import.meta.glob<string>("../../../../samples/media/*.svg", { eager: true, query: "?raw", import: "default" });
+
+/** The sample images a quiz needs, as files ready to upload with the game. */
+function sampleImages(text: string): File[] {
+  const result = validateQuizText(text);
+  if (!result.ok) return [];
+  const needed = new Set(localImages(result.quiz));
+  return Object.entries(sampleMedia).flatMap(([path, svg]) => {
+    const name = path.split("/").pop()!;
+    return needed.has(name) ? [new File([svg], name, { type: "image/svg+xml" })] : [];
+  });
+}
 
 type Loaded = { name: string; text: string } | null;
 
@@ -18,10 +32,13 @@ export function UploadScreen({
   token,
   onCreated,
   onLoggedOut,
+  resume,
 }: {
   token: string;
   onCreated: (game: HostGame) => void;
   onLoggedOut: () => void;
+  /** A way back into a game this browser was running (shown above the upload box). */
+  resume?: ReactNode;
 }) {
   const [loaded, setLoaded] = useState<Loaded>(null);
   const [pasting, setPasting] = useState(false);
@@ -65,7 +82,7 @@ export function UploadScreen({
       if (result.loggedOut) return onLoggedOut();
       return setServerError({ message: result.message, problems: result.problems });
     }
-    const game = { code: result.code, hostKey: result.hostKey };
+    const game = { code: result.code, hostKey: result.hostKey, title: quiz.title };
     const uploads = await Promise.all(images.map(async (file) => ({ name: file.name, ok: await uploadMedia(game.code, game.hostKey, file) })));
     setBusy(false);
     const failed = uploads.filter((u) => !u.ok).map((u) => u.name);
@@ -79,6 +96,8 @@ export function UploadScreen({
       <p className="mb-6 text-muted">
         A BitBlitz quiz is a JSON file. Ask Claude to make one from a lesson with the <code>bitblitz-quiz</code> skill.
       </p>
+
+      {resume}
 
       <div
         onDragOver={(e) => {
@@ -116,6 +135,8 @@ export function UploadScreen({
                     setServerError(null);
                     setCreated(null);
                     setLoaded({ name, text });
+                    const pictures = sampleImages(text);
+                    if (pictures.length) setImages((current) => mergeFiles(current, pictures));
                   }}
                 >
                   {name.replace(/\.json$/, "")}
@@ -138,7 +159,7 @@ export function UploadScreen({
             onClick={() => {
               setServerError(null);
               setCreated(null);
-              setLoaded({ name: "pasted quiz", text: pasted });
+              setLoaded({ name: "Pasted quiz", text: pasted });
             }}
             disabled={!pasted.trim()}
           >
@@ -232,7 +253,9 @@ export function UploadScreen({
                   <span className="rounded-full bg-white/10 px-2 py-0.5">{TYPE_LABEL[question.type]}</span>
                   <span>{question.timeLimitSec ?? quiz.defaults.timeLimitSec}s</span>
                   {(question.points ?? quiz.defaults.points) !== "standard" && (
-                    <span className="rounded-full bg-violet/20 px-2 py-0.5 text-violet">{question.points ?? quiz.defaults.points} points</span>
+                    <span className="rounded-full bg-violet/20 px-2 py-0.5 text-violet">
+                      {(question.points ?? quiz.defaults.points) === "none" ? "No points" : `${question.points ?? quiz.defaults.points} points`}
+                    </span>
                   )}
                   {question.media && <span>· {question.media.type}</span>}
                 </div>
@@ -248,8 +271,8 @@ export function UploadScreen({
                     : question.answers
                   ).map((answer, j) => (
                     <li key={j} className={`flex items-center gap-2 rounded-xl px-3 py-2 ${answer.correct ? "bg-teal/15 font-bold" : "bg-white/5"}`}>
-                      <span aria-hidden="true" style={{ color: tile(j).color }}>
-                        {tile(j).shape}
+                      <span aria-hidden="true" className="flex shrink-0" style={{ color: tile(j).color }}>
+                        <TileShape tile={tile(j)} />
                       </span>
                       <span className="min-w-0 [overflow-wrap:anywhere]">
                         <MathText text={answer.text} />

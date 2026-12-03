@@ -319,11 +319,16 @@ async function runGame(browser: Browser, scheme: "dark" | "light", quiz: Quiz, p
       break;
     }
     await host.getByRole("button", { name: "Next →" }).click();
-    await host.getByRole("heading", { name: "Leaderboard" }).waitFor();
-    if (question === 0) await host.waitForTimeout(900);
-    if (question <= 1) await hostSizes(host, scheme, s(`leaderboard-${question + 1}`));
-    await host.getByRole("button", { name: "Next question →" }).click();
-    await host.getByText(new RegExp(`Question ${question + 2} of`)).waitFor();
+    // No leaderboard while every score is still 0 (after a no-points warm-up): straight on.
+    const board = host.getByRole("heading", { name: "Leaderboard" });
+    const nextQuestion = host.getByText(new RegExp(`Question ${question + 2} of`));
+    await board.or(nextQuestion).first().waitFor();
+    if (await board.isVisible()) {
+      if (question === 0) await host.waitForTimeout(900);
+      if (question <= 1) await hostSizes(host, scheme, s(`leaderboard-${question + 1}`));
+      await host.getByRole("button", { name: "Next question →" }).click();
+      await nextQuestion.waitFor();
+    }
     question++;
   }
 

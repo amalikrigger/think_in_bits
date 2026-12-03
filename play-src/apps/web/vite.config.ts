@@ -1,3 +1,4 @@
+/// <reference types="vitest/config" />
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import type { ClientRequest, IncomingMessage } from "node:http";
@@ -99,6 +100,8 @@ export default defineConfig({
   base: "/play/",
   plugins: [react(), tailwindcss(), keepBuildOutOfGit, publishedPage, serveSiteImages],
   build: { outDir, emptyOutDir: true },
+  // Screen tests (*.screen.test.tsx) pick jsdom per file; this setup adds the DOM matchers.
+  test: { setupFiles: ["./src/test/setup.ts"] },
   server: {
     port: 5173,
     // Students' phones load from this server over the classroom Wi-Fi, so it serves only what

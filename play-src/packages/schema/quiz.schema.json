@@ -87,7 +87,7 @@
           "type": "boolean"
         },
         "multiPenalty": {
-          "default": false,
+          "default": true,
           "type": "boolean"
         },
         "teams": {

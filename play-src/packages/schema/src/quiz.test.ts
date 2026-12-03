@@ -36,6 +36,13 @@ describe("validateQuiz: accepts", () => {
     expect(result.quiz.settings.teams).toEqual({ enabled: false, size: 4, scoring: "average" });
   });
 
+  it("the multi-select penalty on by default, and off only when the quiz says so (Amali, 3 Dec 2026)", () => {
+    const plain = validateQuiz(validQuiz());
+    expect(plain.ok && plain.quiz.settings.multiPenalty).toBe(true);
+    const off = validateQuiz({ ...validQuiz(), settings: { multiPenalty: false } });
+    expect(off.ok && off.quiz.settings.multiPenalty).toBe(false);
+  });
+
   it("partial settings, keeping the given values and defaulting the rest", () => {
     const result = validateQuiz({ ...validQuiz(), settings: { autoplay: true, revealSec: 4, teams: { enabled: true } } });
     expect(result.ok && result.quiz.settings).toMatchObject({

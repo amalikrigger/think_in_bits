@@ -42,10 +42,30 @@ export const lastNickname = {
 };
 
 /** The host's login and current game live only as long as the tab. */
-export type HostGame = { code: string; hostKey: string };
+export type HostGame = { code: string; hostKey: string; title?: string };
 export const hostSession = {
   token: () => read<{ token: string; expiresAt: number }>(session, "bitblitz:host-token"),
   setToken: (value: { token: string; expiresAt: number } | null) => write(session, "bitblitz:host-token", value),
   game: () => read<HostGame>(session, "bitblitz:host-game"),
   setGame: (value: HostGame | null) => write(session, "bitblitz:host-game", value),
+};
+
+/**
+ * The game this browser is running, kept beyond the tab: if the teacher closes the projector
+ * tab mid-game, the upload screen offers to resume it with the same host key.
+ */
+export type SavedHostGame = { code: string; hostKey: string; title: string; savedAt: number };
+export const lastHostGame = {
+  get: () => read<SavedHostGame>(local, "bitblitz:host-last-game"),
+  set: (value: SavedHostGame | null) => write(local, "bitblitz:host-last-game", value),
+};
+
+/**
+ * The trusted-device token the server returns on a good login. Sent with later logins, it
+ * gives the teacher's laptop its own attempt limit, so wrong guesses from the classroom's
+ * shared IP can't lock the teacher out. Kept beyond the tab, never in sessionStorage.
+ */
+export const hostDevice = {
+  get: () => read<string>(local, "bitblitz:host-device"),
+  set: (value: string | null) => write(local, "bitblitz:host-device", value),
 };

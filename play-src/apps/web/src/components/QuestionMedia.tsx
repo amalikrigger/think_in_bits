@@ -4,7 +4,8 @@ import { mediaUrl } from "../lib/api";
 
 // Images and code blocks in a question. On the projector (`large`) the image flexes to
 // whatever height is left between the prompt and the tiles (see .bb-media-stage); on a
-// phone it has a fixed cap and the page scrolls. A missing upload shows its alt text
+// phone it is capped at about a fifth of the screen (.bb-media-phone), so four answer tiles
+// still fit under it on a 360×640 phone. A missing upload shows its alt text
 // instead of the browser's broken-image icon.
 
 export function QuestionMedia({ media, code, large = false }: { media: Media; code: string; large?: boolean }) {
@@ -19,7 +20,7 @@ export function QuestionMedia({ media, code, large = false }: { media: Media; co
       );
     }
     return (
-      <div className={`mx-auto flex min-h-0 justify-center ${large ? "bb-media-stage" : "max-h-44"}`}>
+      <div className={`mx-auto flex min-h-0 shrink-0 justify-center ${large ? "bb-media-stage" : "bb-media-phone"}`}>
         <img
           src={mediaUrl(code, media.src)}
           alt={media.alt}

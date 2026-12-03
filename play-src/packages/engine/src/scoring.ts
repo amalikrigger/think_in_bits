@@ -20,7 +20,8 @@ export function basePoints(level: PointsLevel, multiplier: number): number {
 
 /** 1 for an instant answer, 0.5 at the last moment. */
 export function speedFactor(responseMs: number, timeLimitMs: number): number {
-  const t = Math.min(Math.max(responseMs, 0), timeLimitMs);
+  // A time that isn't a number counts as the slowest, never as NaN points.
+  const t = Number.isNaN(responseMs) ? timeLimitMs : Math.min(Math.max(responseMs, 0), timeLimitMs);
   return 1 - t / timeLimitMs / 2;
 }
 
@@ -59,8 +60,8 @@ export function judge(args: {
 
   if (args.type !== "multi") return { fraction: exact ? 1 : 0, exact };
 
-  // Kahoot-style partial credit. Without the penalty, ticking every box earns full
-  // marks; the streak rule (exact only) is the mitigation Amali chose.
+  // Partial credit. With the penalty (on by default) each wrong pick cancels a right one, floor 0.
+  // With it off, ticking every box earns full marks; streaks still need the exact selection.
   const earned = args.multiPenalty ? rightPicks - wrongPicks : rightPicks;
   return { fraction: Math.max(0, earned) / correct.size, exact };
 }

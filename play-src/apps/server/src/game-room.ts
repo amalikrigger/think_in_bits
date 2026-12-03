@@ -3,6 +3,7 @@ import { createGame, nextDeadline, resultsCsv, step, type EngineEvent, type Game
 import { ClientMessage, type Quiz, type ServerMessage } from "@bitblitz/schema";
 import { constantTimeEqualText, randomToken, sha256 } from "./auth";
 import type { Env } from "./env";
+import { needsSave } from "./persistence";
 import { spendMessage, type MessageBudget } from "./rate-limit";
 
 // The shell around the pure engine, one instance per game. It owns everything the engine
@@ -15,6 +16,10 @@ const MEDIA_MAX_FILES = 40;
 const MEDIA_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"]);
 /** The largest legitimate client message (a settings patch) is a few hundred bytes. */
 const MESSAGE_MAX_BYTES = 8 * 1024;
+/** Sockets allowed above the lobby capacity (hosts, spare tabs, reconnects in flight). */
+const SOCKET_HEADROOM = 50;
+/** A socket that has not joined after this long may be closed to make room when the game is full. */
+const PENDING_IDLE_MS = 30_000;
 
 /** WebSocket close codes. The web app treats 4000–4003 as final and does not reconnect after them. */
 const CLOSE = { expired: 4000, authFailed: 4001, kicked: 4003, flooding: 4008, tooBig: 1009 } as const;
@@ -23,7 +28,7 @@ const CLOSE = { expired: 4000, authFailed: 4001, kicked: 4003, flooding: 4008, t
 const ACTIVITY_EVENTS = new Set<EngineEvent["type"]>(["join", "resume", "answer", "latency", "host_connected", "host_command"]);
 
 type Attachment =
-  | { role: "pending"; connectionId: string }
+  | { role: "pending"; connectionId: string; since?: number }
   | { role: "host"; connectionId: string }
   | { role: "player"; connectionId: string; playerId: string };
 
@@ -42,6 +47,11 @@ export class GameRoom extends DurableObject<Env> {
   private pingSeq = crypto.getRandomValues(new Uint32Array(1))[0]! % 1_000_000_000;
   /** Per-connection message budget. In memory only: waking from hibernation simply refills it. */
   private budgets = new Map<string, MessageBudget>();
+  /**
+   * What storage holds, so a message that changes nothing costs no write. In memory only:
+   * after waking it is unknown, and the first change writes again.
+   */
+  private saved: { json: string; expiresAt: number; alarm: number | null } | null = null;
 
   constructor(ctx: DurableObjectState, env: Env) {
     super(ctx, env);
@@ -66,6 +76,7 @@ export class GameRoom extends DurableObject<Env> {
     this.budgets.clear();
     this.stored = { state: createGame(quiz, { code, seed }), hostKeyHash, expiresAt: now + IDLE_EXPIRY_MS };
     await this.ctx.storage.deleteAll();
+    this.saved = null;
     await this.persist();
     return { ok: true, hostKey };
   }
@@ -114,11 +125,19 @@ export class GameRoom extends DurableObject<Env> {
 
   override async fetch(request: Request): Promise<Response> {
     if (request.headers.get("Upgrade") !== "websocket") return new Response("expected a WebSocket", { status: 426 });
-    if (!this.live()) return new Response("game not found", { status: 404 });
+    const game = this.live();
+    if (!game) return new Response("game not found", { status: 404 });
+    // Each socket can cost the room work and storage: a script must not open thousands. When the
+    // game is full, sockets that connected but never joined make way first.
+    const limit = game.state.settings.lobbyCapacity + SOCKET_HEADROOM;
+    let open = this.ctx.getWebSockets().length;
+    // Sockets being closed may stay listed until their close completes: count them as gone.
+    if (open >= limit) open -= this.closeIdlePending(Date.now());
+    if (open >= limit) return new Response("this game is full", { status: 503 });
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     this.ctx.acceptWebSocket(server);
-    server.serializeAttachment({ role: "pending", connectionId: randomToken(12) } satisfies Attachment);
+    server.serializeAttachment({ role: "pending", connectionId: randomToken(12), since: Date.now() } satisfies Attachment);
     return new Response(null, { status: 101, webSocket: client });
   }
 
@@ -199,12 +218,15 @@ export class GameRoom extends DurableObject<Env> {
     if (Date.now() >= game.expiresAt) {
       for (const ws of this.ctx.getWebSockets()) ws.close(CLOSE.expired, "game expired");
       this.stored = null;
+      this.saved = null;
       this.pings.clear();
       this.budgets.clear();
       await this.ctx.storage.deleteAll();
       await this.ctx.storage.deleteAlarm();
       return;
     }
+    // This alarm is used up: whatever the tick does, the next one must be set again.
+    if (this.saved) this.saved.alarm = null;
     await this.apply({ type: "tick" });
   }
 
@@ -309,11 +331,38 @@ export class GameRoom extends DurableObject<Env> {
     return this.stored && this.stored.expiresAt > Date.now() ? this.stored : null;
   }
 
+  /**
+   * Saves the game and its next alarm, skipping writes that would change nothing: rejected
+   * answers, refused joins and duplicate commands must not each cost a storage write, or one
+   * student could spend the free plan's daily writes and freeze every game until midnight UTC.
+   */
   private async persist(): Promise<void> {
     if (!this.stored) return;
-    await this.ctx.storage.put("game", this.stored);
+    const json = JSON.stringify(this.stored.state);
+    let saved = this.saved;
+    if (!saved || needsSave(saved, json, this.stored.expiresAt, Date.now())) {
+      await this.ctx.storage.put("game", this.stored);
+      saved = this.saved = { json, expiresAt: this.stored.expiresAt, alarm: saved?.alarm ?? null };
+    }
     const deadline = nextDeadline(this.stored.state);
-    await this.ctx.storage.setAlarm(Math.min(deadline ?? Number.POSITIVE_INFINITY, this.stored.expiresAt));
+    const alarm = Math.min(deadline ?? Number.POSITIVE_INFINITY, saved.expiresAt);
+    if (alarm !== saved.alarm) {
+      await this.ctx.storage.setAlarm(alarm);
+      saved.alarm = alarm;
+    }
+  }
+
+  /** Closes sockets that connected but never joined or authenticated within PENDING_IDLE_MS. */
+  private closeIdlePending(now: number): number {
+    let closed = 0;
+    for (const ws of this.ctx.getWebSockets()) {
+      const a = ws.deserializeAttachment() as Attachment | null;
+      if (a?.role === "pending" && now - (a.since ?? 0) >= PENDING_IDLE_MS) {
+        ws.close(CLOSE.expired, "joined too slowly");
+        closed++;
+      }
+    }
+    return closed;
   }
 }
 

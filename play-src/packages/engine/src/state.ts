@@ -31,6 +31,12 @@ export type PlayerState = {
   totalResponseMs: number;
   correctCount: number;
   rttSamplesMs: number[];
+  /**
+   * When this player's socket last dropped, while they stay offline. For a short grace after a
+   * drop they still hold the question open, so a class-wide Wi-Fi blip or a server restart does
+   * not end the question for everyone still thinking. Absent in games saved before it existed.
+   */
+  droppedAt?: number | null;
   team: string | null;
   rank: number | null;
   previousRank: number | null;
@@ -60,6 +66,11 @@ export type OpenQuestion = {
   /** Shifted forward by any pause, so response times exclude paused time. */
   openedAt: number;
   answers: Record<string, SubmittedAnswer>;
+  /**
+   * Each player's one-way latency allowance, fixed when the question opened. A pong held back
+   * until mid-question must not buy extra time. Absent in games saved before it existed.
+   */
+  latencyMs?: Record<string, number>;
 };
 
 export type QuestionRecord = {
