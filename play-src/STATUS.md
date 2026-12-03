@@ -1,5 +1,18 @@
 # BitBlitz: ship status
 
+## Classroom test pass (3 Dec 2026): code ready, not yet deployed
+
+Full report: `DEMO-READINESS.md`. Plan: `TEST-PLAN.md`.
+
+| What | Result |
+|---|---|
+| Final commit | `ad96649` on `feat/bitblitz` (local only: not pushed, not deployed) |
+| Tests | 917 pass, 0 skipped; mutation check 29/29; robots pass; 387 screens with 0 layout and 0 accessibility findings |
+| Mock classes | 62 local games, 4,130 bot players, 0 drops, 0 score mismatches, p95 at most 192 ms |
+| Reviews | GPT (3 passes) and 2 fresh Claude reviewers; all High and Medium findings fixed with tests or decided (see report) |
+| Next | Amali's yes to push, deploy the server and publish the screens; then 5 live mock classes and the live rehearsal; then a school Wi-Fi try |
+
+
 ## Live (3 Dec 2026): server deployed, screens published, live check passed
 
 Approved by Amali in this session.
@@ -16,8 +29,8 @@ Approved by Amali in this session.
 | Screens rollback | Revert PR #1 on GitHub, or `git revert --no-edit -m 1 e7a94cc && git push origin main` |
 | Server rollback target | `bf9db4f3-…` (`52067d5`), via `rollback:production` |
 
-Still open: Enforce HTTPS on GitHub Pages (Amali's yes), prove an UptimeRobot alert
-arrives (Test Notification), and the school Wi-Fi test (`GO-LIVE.md` section 2).
+Still open: prove an UptimeRobot alert arrives (Test Notification), and the school Wi-Fi
+test (`GO-LIVE.md` section 2). Enforce HTTPS on GitHub Pages: done 3 Dec (http now 301s to https).
 
 ## Security pass and go-live prep (2 Dec 2026)
 
