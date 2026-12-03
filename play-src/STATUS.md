@@ -1,16 +1,19 @@
 # BitBlitz: ship status
 
-## Classroom test pass (3 Dec 2026): code ready, not yet deployed
+## Classroom test pass (3 Dec 2026): server deployed, screens PR open
 
 Full report: `DEMO-READINESS.md`. Plan: `TEST-PLAN.md`.
 
 | What | Result |
 |---|---|
-| Final commit | `ad96649` on `feat/bitblitz` (local only: not pushed, not deployed) |
+| Final commit | `5b998f4` on `feat/bitblitz` (`ad96649` plus the report and longer CI time limits for two generated-case tests). Pushed; CI green: [run](https://github.com/amalikrigger/think_in_bits/actions/runs/47160499553) |
 | Tests | 917 pass, 0 skipped; mutation check 29/29; robots pass; 387 screens with 0 layout and 0 accessibility findings |
 | Mock classes | 62 local games, 4,130 bot players, 0 drops, 0 score mismatches, p95 at most 192 ms |
 | Reviews | GPT (3 passes) and 2 fresh Claude reviewers; all High and Medium findings fixed with tests or decided (see report) |
-| Next | Amali's yes to push, deploy the server and publish the screens; then 5 live mock classes and the live rehearsal; then a school Wi-Fi try |
+| Local rehearsal | Published build against the local server: **no browser errors and no CSP violations** |
+| Server deployed | Version `c02ee8e0-3436-413d-aa6c-b7c5b247fa7f` (Amali's yes). `/api/health` → `{"ok":true,"version":"5b998f4"}`. The old screens still work with it (login's new `device` field is ignored). Rollback: `rollback:production` to `88cf4a97` (`d47feca`) |
+| Screens | PR to `main` open, not merged: needs Amali's yes |
+| Next | Merge the screens PR; then 5 live mock classes and the live rehearsal; then a school Wi-Fi try |
 
 
 ## Live (3 Dec 2026): server deployed, screens published, live check passed
