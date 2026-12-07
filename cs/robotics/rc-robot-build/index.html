@@ -37,6 +37,8 @@ a.btnlink { display: inline-block; font-weight: 600; color: var(--ground); backg
 body.present .build p { display: none; }
 body.present .build .pic { max-height: 26vh; }
 body.present .cover { width: 22vw; }
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
 </style>
 </head>
 <body>
@@ -56,17 +58,18 @@ body.present .cover { width: 22vw; }
 
   <!-- ============ START ============ -->
   <header class="lesson-head">
-    <p class="eyebrow">Robotics &middot; Middle School</p>
+    <p class="eyebrow">Robotics &middot; Middle and High School</p>
     <h1>RC Robot Build</h1>
     <p class="promise">Build a tracked robot from a kit with your crew, make it drive, and drive it yourself</p>
     <ul class="meta">
-      <li><b>Grades</b> 7 to 8</li>
+      <li><b>Grades</b> 7 to 12</li>
       <li><b>Time</b> About 6 class periods</li>
       <li><b>Crews</b> 2 or 3 students</li>
       <li><b>Points</b> 25</li>
     </ul>
     <p class="lede">Your crew has one <b>RC Series FC9016</b> kit: 560 pieces, a drive box with motors and a battery, a remote, and a book of numbered steps. The same pieces can become three different machines. Your crew picked one. Follow the steps one at a time and you end up with a machine that drives where you tell it. Real engineers build this way: follow the plan, test, fix, test again.</p>
-    <div class="callout check"><b>Due: end of class on Friday, December 11.</b> Mr. Krigger checks your robot in class. There is nothing to upload.</div>
+    <div class="callout check"><b>Due: end of class on Friday, December 11.</b> Mr. Krigger checks your robot in class. There is nothing to upload. See the <a href="#t-turn-in">Turn in</a> tab.</div>
+    <div class="callout note"><b>Your choice:</b> this is one of two kits for the Robot Build assignment. The other is the <a href="../whalesbot-build/">WhalesBot</a>. Your crew does one.</div>
   </header>
 
   <section class="slide">
@@ -189,6 +192,18 @@ body.present .cover { width: 22vw; }
       </tbody>
     </table></div>
     <a class="btnlink" href="checklist.html">Open the printable crew checklist</a>
+  </section>
+
+  <section class="slide">
+    <h2>Already built? Check it and fix it</h2>
+    <p>Some robots in the lab were built by earlier classes. If your crew gets one of those, your job is to make sure it was built right and works.</p>
+    <ol>
+      <li>Open the book to your letter and start at <b>step 1</b>.</li>
+      <li>For each step, find that part on the robot and check it matches: right pieces, right holes, pins all the way in.</li>
+      <li>Fix anything that does not match. Write what you fixed on the checklist.</li>
+      <li>Check every wire is plugged in and tucked away.</li>
+      <li>Your progress is the last step you have <b>checked and fixed</b>.</li>
+    </ol>
   </section>
 
   <section class="slide">
@@ -335,6 +350,33 @@ body.present .cover { width: 22vw; }
     <div class="callout warn"><b>Get checked first.</b> Your first machine has to be checked by Mr. Krigger before you take it apart.</div>
   </section>
 
+  <!-- ============ TURN IN ============ -->
+  <section class="slide" data-tab="Turn in">
+    <p class="daymark">Turn in</p>
+    <h2>What you turn in</h2>
+    <p class="bigsay">Nothing to upload. You turn this in by showing Mr. Krigger.</p>
+    <p>Have all of these ready by the end of class on <b>Friday, December 11</b>. Tick them off as you go.</p>
+    <ul class="turnin">
+      <li><b>1. Your machine</b>, built (or checked and fixed) to your last step. <a class="tilink" href="#t-build">How to build &rarr;</a></li>
+      <li><b>2. The driving test</b>: forward, backward, turn left, turn right. <a class="tilink" href="#t-test-drive">Driving test &rarr;</a></li>
+      <li><b>3. Your crew checklist</b>, filled in and kept in the box. <a class="tilink" href="checklist.html">Print it &rarr;</a></li>
+      <li><b>4. A packed kit and clean station</b> at the end of every class. <a class="tilink" href="#t-build">Every class &rarr;</a></li>
+      <li><b>5. One answer</b>: anyone in your crew may be asked one question about how it works. <a class="tilink" href="#t-how-it-works">Practice questions &rarr;</a></li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <h2>How the check works</h2>
+    <ol>
+      <li>Raise your hand when your crew is ready. It takes about 3 minutes.</li>
+      <li>Show Mr. Krigger your checklist and the step you reached.</li>
+      <li>Do the driving test while he watches.</li>
+      <li>Answer one question. Anyone in the crew may be asked.</li>
+      <li>He writes your score on his sheet. You will see it in your grades after class.</li>
+    </ol>
+    <div class="callout note"><b>Not finished by Friday?</b> Get checked anyway. You earn points for every step you reached, and a machine that drives still earns its "it works" points.</div>
+  </section>
+
   <!-- ============ GRADING ============ -->
   <section class="slide" data-tab="Grading">
     <p class="daymark">Grading</p>
@@ -374,7 +416,7 @@ body.present .cover { width: 22vw; }
       <li>It drives forward, backward, and turns while Mr. Krigger watches</li>
       <li>Every class ended with the power off, pieces in the box, and a clean station</li>
     </ul>
-    <div class="callout check"><b>How you turn it in:</b> nothing to upload. Raise your hand, show Mr. Krigger your machine, your checklist, and the driving test. He records your score. Do this by the end of class on <b>Friday, December 11</b>.</div>
+    <div class="callout check"><b>How you turn it in:</b> nothing to upload. See the <a href="#t-turn-in">Turn in</a> tab.</div>
   </section>
 
   <!-- ============ HELP ============ -->
@@ -450,6 +492,19 @@ body.present .cover { width: 22vw; }
   }
   b.addEventListener('change', upd); s.addEventListener('input', upd); upd();
 })();
+</script>
+<script>
+/* In-page links like href="#t-build" switch to that tab. */
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href^="#t-"]');
+  if (!a) return;
+  var want = a.getAttribute('href').slice(3);
+  var slug = function (t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+  var btns = document.querySelectorAll('.tabbar button');
+  for (var i = 0; i < btns.length; i++) {
+    if (slug(btns[i].textContent) === want) { e.preventDefault(); btns[i].click(); return; }
+  }
+});
 </script>
 </body>
 </html>

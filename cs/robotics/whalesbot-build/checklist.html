@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>WhalesBot Build: Crew Checklist - Think In Bits</title>
+<meta name="description" content="Printable one-page crew checklist for the WhalesBot E7 Pro robot build.">
+<link rel="icon" type="image/png" href="../../../images/favicon.png">
+<style>
+  :root { --ink: #1d2b4f; --line: #8a94a8; --soft: #eef2f7; }
+  * { box-sizing: border-box; }
+  body { font-family: "Poppins", Arial, sans-serif; color: var(--ink); background: #e9edf2; margin: 0; padding: 20px; }
+  .sheet { background: #fff; max-width: 8.5in; margin: 0 auto; padding: 0.45in 0.5in; box-shadow: 0 2px 12px rgba(0,0,0,.12); }
+  .bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; max-width: 8.5in; margin: 0 auto 12px; }
+  .bar a, .bar button { font: 600 14px Arial, sans-serif; color: #fff; background: #0b7285; border: 0; border-radius: 99px; padding: 8px 16px; text-decoration: none; cursor: pointer; }
+  h1 { font-size: 20px; margin: 0 0 2px; }
+  .sub { font-size: 12px; margin: 0 0 10px; color: #4a5568; }
+  h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .05em; margin: 9px 0 4px; }
+  table { width: 100%; border-collapse: collapse; font-size: 12px; }
+  th, td { border: 1px solid var(--line); padding: 4px 6px; text-align: left; vertical-align: top; }
+  th { background: var(--soft); }
+  td.blank { height: 20px; }
+  .row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .box { display: inline-block; width: 13px; height: 13px; border: 1.5px solid var(--ink); vertical-align: -2px; margin-right: 5px; border-radius: 2px; }
+  .line { display: inline-block; border-bottom: 1px solid var(--ink); min-width: 150px; height: 16px; }
+  .small { font-size: 11px; color: #4a5568; }
+  ul { margin: 4px 0; padding-left: 18px; font-size: 12px; }
+  @media (max-width: 640px) { .row { grid-template-columns: 1fr; } .sheet { padding: 18px; } }
+  @media print {
+    body { background: #fff; padding: 0; }
+    .bar { display: none; }
+    .sheet { box-shadow: none; max-width: none; padding: 0; }
+    @page { size: letter; margin: 0.45in; }
+  }
+</style>
+</head>
+<body>
+<div class="bar">
+  <a href="./">&larr; Back to the lesson</a>
+  <button type="button" onclick="window.print()">Print this page</button>
+</div>
+<main class="sheet">
+  <h1>WhalesBot Build: Crew Checklist</h1>
+  <p class="sub">WhalesBot E7 Pro &middot; Keep this sheet in your case &middot; Due: end of class Friday, December 11</p>
+
+  <div class="row">
+    <div>
+      <h2>Our crew</h2>
+      <table>
+        <tr><th style="width:55%">Name</th><th>First job</th></tr>
+        <tr><td class="blank"></td><td>Builder</td></tr>
+        <tr><td class="blank"></td><td>Guide (holds the iPad)</td></tr>
+        <tr><td class="blank"></td><td>Parts Finder and Checker</td></tr>
+      </table>
+      <p class="small">Switch jobs every 10 steps. Crew of 2: the Guide is also Parts Finder and Checker.</p>
+    </div>
+    <div>
+      <h2>Our robot</h2>
+      <p style="font-size:12.5px;margin:4px 0;line-height:2.1">
+        Robot name: <span class="line"></span><br>
+        Total steps in the guide: <span class="line" style="min-width:60px"></span><br>
+        Controller number (whalesbot ___): <span class="line" style="min-width:60px"></span><br>
+        <span class="box"></span>We built it new &nbsp; <span class="box"></span>We checked and fixed one already built
+      </p>
+    </div>
+  </div>
+
+  <h2>Class log</h2>
+  <table>
+    <tr><th style="width:14%">Date</th><th style="width:14%">Started at step</th><th style="width:14%">Ended at step</th><th>What we did or fixed</th><th style="width:12%">Clean-up done</th><th style="width:11%">Checker</th></tr>
+    <tr><td class="blank"></td><td></td><td></td><td></td><td><span class="box"></span></td><td></td></tr>
+    <tr><td class="blank"></td><td></td><td></td><td></td><td><span class="box"></span></td><td></td></tr>
+    <tr><td class="blank"></td><td></td><td></td><td></td><td><span class="box"></span></td><td></td></tr>
+    <tr><td class="blank"></td><td></td><td></td><td></td><td><span class="box"></span></td><td></td></tr>
+    <tr><td class="blank"></td><td></td><td></td><td></td><td><span class="box"></span></td><td></td></tr>
+  </table>
+  <p class="small">Clean-up = controller off, every piece in its tray, this sheet inside, case closed, iPad returned and charging, station clean.</p>
+
+  <div class="row">
+    <div>
+      <h2>Ports: what is plugged in where</h2>
+      <table>
+        <tr><th style="width:9%">Port</th><th>Part</th><th style="width:9%">Port</th><th>Part</th></tr>
+        <tr><td>A</td><td></td><td>1</td><td></td></tr>
+        <tr><td>B</td><td></td><td>2</td><td></td></tr>
+        <tr><td>C</td><td></td><td>3</td><td></td></tr>
+        <tr><td>D</td><td></td><td>4</td><td></td></tr>
+        <tr><td></td><td></td><td>5</td><td></td></tr>
+      </table>
+      <p class="small">Parts: motor, servo, touch, infrared, grayscale (port 5 only), screen.</p>
+    </div>
+    <div>
+      <h2>Milestones</h2>
+      <table>
+        <tr><th>Reached</th><th>Step</th><th>Date</th></tr>
+        <tr><td><span class="box"></span>One quarter</td><td></td><td></td></tr>
+        <tr><td><span class="box"></span>Halfway</td><td></td><td></td></tr>
+        <tr><td><span class="box"></span>Three quarters</td><td></td><td></td></tr>
+        <tr><td><span class="box"></span>All steps</td><td></td><td></td></tr>
+      </table>
+      
+      <h2>The check (Mr. Krigger)</h2>
+      <table>
+        <tr><td><span class="box"></span>Forward</td><td><span class="box"></span>Backward</td></tr>
+        <tr><td><span class="box"></span>Turn left</td><td><span class="box"></span>Turn right</td></tr>
+        <tr><td colspan="2"><span class="box"></span>First program runs</td></tr>
+        <tr><td colspan="2">Bonus challenge: <span class="line" style="min-width:90px"></span></td></tr>
+        <tr><td colspan="2">Checked by Mr. Krigger: <span class="line" style="min-width:100px"></span></td></tr>
+      </table>
+    </div>
+  </div>
+
+  <h2>Safety, every class</h2>
+  <ul>
+    <li>Controller off before hands go in. Never open the controller, motors or sensors. Drive on the floor.</li>
+    <li>Only the lab iPad, signed in by Mr. Krigger. Never make your own account.</li>
+    <li>Keep it dry. Cracked cable or plug, or red flashing light? Tell Mr. Krigger.</li>
+  </ul>
+</main>
+</body>
+</html>

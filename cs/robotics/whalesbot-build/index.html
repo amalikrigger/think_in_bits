@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WhalesBot Build - Think In Bits</title>
+  <meta name="description" content="Build a WhalesBot E7 Pro robot as a crew: follow the 3D guide in the app, learn how the controller, motors and sensors work, drive it, and write a first program. CS lesson for grades 7 to 12.">
+  <link rel="icon" type="image/png" href="../../../images/favicon.png">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="../../assets/lesson.css?v=20261110">
+<style>
+.cover { float: right; width: min(42%, 300px); margin: 0 0 12px 18px; border-radius: 10px; border: 1px solid var(--hairline); }
+.calc { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px 18px; margin: 6px 0 16px; }
+.calc label { display: inline-flex; align-items: center; gap: 8px; margin: 0 14px 10px 0; font-weight: 600; }
+.calc input { font: inherit; width: 5em; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--ground); color: var(--text); }
+.calc .out { font-size: 1.15em; margin: 6px 0 0; } .calc .out b { color: var(--accent); }
+.bar { height: 14px; border-radius: 99px; background: var(--hairline); overflow: hidden; margin: 8px 0 4px; }
+.bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width 0.3s; }
+.roles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin: 6px 0 14px; }
+.role { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 12px 14px; }
+.role b { display: block; font-size: 16px; margin-bottom: 4px; } .role span { font-size: 14px; color: var(--text-2); }
+.diagram { background: #ffffff; border-radius: 12px; padding: 10px; margin: 6px 0 14px; }
+.diagram svg { width: 100%; height: auto; display: block; }
+a.btnlink { display: inline-block; font-weight: 600; color: var(--ground); background: var(--accent); border-radius: 99px; padding: 8px 16px; text-decoration: none; margin: 0 0 12px; }
+.dot { display: inline-block; width: 12px; height: 12px; border-radius: 50%; vertical-align: -1px; margin-right: 6px; border: 1px solid #888; }
+@media (max-width: 560px) { .cover { float: none; width: 100%; margin: 0 0 12px; } }
+body.present .cover { width: 22vw; }
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
+</style>
+</head>
+<body>
+
+<a class="tib-back" href="../../../cs.html">&larr; Computer Science</a>
+
+<div class="modebar" role="group" aria-label="View mode">
+  <button id="readBtn" type="button" aria-pressed="true">Read</button>
+  <button id="presentBtn" type="button" aria-pressed="false">Present</button>
+</div>
+
+<div class="progress" id="progress"></div>
+<div class="hud" id="hud">1 / 1</div>
+<div class="keyhint"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> move &nbsp;<kbd>F</kbd> fullscreen &nbsp;<kbd>Esc</kbd> read</div>
+
+<main class="deck" id="deck">
+
+  <!-- ============ START ============ -->
+  <header class="lesson-head">
+    <p class="eyebrow">Robotics &middot; Middle and High School</p>
+    <h1>WhalesBot Build</h1>
+    <p class="promise">Build a robot with a real controller, motors and sensors, drive it, and write your first program for it</p>
+    <ul class="meta">
+      <li><b>Grades</b> 7 to 12</li>
+      <li><b>Time</b> About 6 class periods</li>
+      <li><b>Crews</b> 2 or 3 students</li>
+      <li><b>Points</b> 25</li>
+    </ul>
+    <p class="lede">The <b>WhalesBot E7 Pro</b> is a 12-in-1 kit. Unlike a remote control car, it has a programmable <b>controller</b>: a small computer that reads <b>sensors</b> and runs <b>motors</b>. You build one of its robots with your crew by following the 3D guide in the WhalesBot app, then drive it and program it.</p>
+    <div class="callout check"><b>Due: end of class on Friday, December 11.</b> Mr. Krigger checks your robot in class. There is nothing to upload. See the <a href="#t-turn-in">Turn in</a> tab.</div>
+    <div class="callout note"><b>Your choice:</b> this is one of two kits for the Robot Build assignment. The other is the <a href="../rc-robot-build/">RC Series robot</a>. Your crew does one.</div>
+  </header>
+
+  <section class="slide">
+    <h2>What's in the kit</h2>
+    <img class="cover" src="images/manual-cover.jpg" alt="Cover of the WhalesBot E7 Pro user manual showing a tracked robot with a claw" loading="lazy">
+    <div class="twrap"><table>
+      <thead><tr><th>Part</th><th>What it does</th></tr></thead>
+      <tbody>
+        <tr><td><b>Controller</b></td><td>The robot's brain. Runs programs, talks to the iPad by Bluetooth. Takes 6 AA batteries.</td></tr>
+        <tr><td><b>Motors</b></td><td>Make wheels, tracks and arms move. They plug into ports <b>A to D</b>.</td></tr>
+        <tr><td><b>Servo</b></td><td>A motor that turns to an exact angle, good for arms and heads.</td></tr>
+        <tr><td><b>Touch sensor</b></td><td>A button the robot can feel being pressed.</td></tr>
+        <tr><td><b>Infrared sensor</b></td><td>Sees things in front of it by bouncing invisible light off them.</td></tr>
+        <tr><td><b>Grayscale sensor</b></td><td>Sees light and dark on the floor. Good for following a line.</td></tr>
+        <tr><td><b>Expression screen</b></td><td>A small face that can show emotions.</td></tr>
+        <tr><td><b>Beams, pins, gears, tracks</b></td><td>The body. About 640 pieces.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="slide">
+    <h2>What you'll learn</h2>
+    <ul>
+      <li>How to follow a <strong>3D building guide</strong> step by step</li>
+      <li>How a <strong>controller</strong>, <strong>sensors</strong> and <strong>motors</strong> work together: input, processing, output</li>
+      <li>How to plug each part into the <strong>right port</strong> and why it matters</li>
+      <li>How to <strong>drive</strong> the robot and write a short <strong>block program</strong></li>
+      <li>How to <strong>work as a crew</strong> so everyone builds</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <h2>What you need</h2>
+    <ul>
+      <li>Your crew's WhalesBot E7 Pro case, with every tray of parts inside</li>
+      <li>A lab iPad with the <b>WhalesBot</b> app, already signed in by Mr. Krigger</li>
+      <li>6 fresh <b>AA</b> batteries in the controller (Mr. Krigger hands these out)</li>
+      <li>A parts tray or the case lid, so small pieces do not roll away</li>
+      <li>Your crew's <a href="checklist.html">printed checklist</a>, kept in the case</li>
+    </ul>
+    <div class="callout warn"><b>Never make your own account in the app.</b> Use only the lab iPads Mr. Krigger has signed in. If the app asks you to sign up or log in, call him over.</div>
+  </section>
+
+  <section class="slide">
+    <h2>Safety rules</h2>
+    <ul>
+      <li><b>Controller off before your hands go in.</b> Press and hold the confirm key to turn it off before touching motors, gears or wires.</li>
+      <li><b>Batteries:</b> AA alkaline only, all 6 new at the same time, matching the + and &minus; marks. Mr. Krigger changes them.</li>
+      <li><b>Never open the controller, motors or sensors.</b> They are sealed for a reason.</li>
+      <li><b>Keep it dry and cool.</b> No drinks at your station. No water, no heat.</li>
+      <li><b>Drive on the floor.</b> Never on a table.</li>
+      <li><b>Small parts stay in the tray or the case.</b> Never in your mouth.</li>
+      <li><b>A cracked wire or plug?</b> Stop and tell Mr. Krigger.</li>
+    </ul>
+  </section>
+
+  <!-- ============ CREW ============ -->
+  <section class="slide" data-tab="Crew">
+    <p class="daymark">Crew</p>
+    <h2>Everyone builds: crew jobs</h2>
+    <p class="goal"><strong>Goal:</strong> nobody watches. Everyone has a job every minute.</p>
+    <div class="roles">
+      <div class="role"><b>Builder</b><span>Snaps the pieces together for this step. Only the Builder touches the robot.</span></div>
+      <div class="role"><b>Guide</b><span>Holds the iPad, turns the 3D model to show the Builder the angle, and moves to the next step only when the Checker says "match."</span></div>
+      <div class="role"><b>Parts Finder and Checker</b><span>Finds and counts the pieces for each step, then compares the robot with the guide.</span></div>
+    </div>
+    <div class="callout note"><b>Switch jobs every 10 steps.</b> Crew of 2? The Guide is also the Parts Finder and Checker.</div>
+  </section>
+
+  <section class="slide">
+    <h2>Crew rules</h2>
+    <ul>
+      <li><b>One iPad, one step, one Builder.</b></li>
+      <li><b>The iPad stays on the build page.</b> No other apps, no games, no camera unless Mr. Krigger asks for a photo.</li>
+      <li><b>Ask your crew first, then another crew, then Mr. Krigger.</b></li>
+      <li><b>Everyone can explain the robot.</b> Mr. Krigger may ask anyone in your crew how it works.</li>
+    </ul>
+  </section>
+
+  <!-- ============ BUILD ============ -->
+  <section class="slide" data-tab="Build">
+    <p class="daymark">Build</p>
+    <h2>Pick and open your robot</h2>
+    <ol>
+      <li>Agree on one robot with your crew. Tell Mr. Krigger which one before you start.</li>
+      <li>On the lab iPad, open the <b>WhalesBot</b> app and find the <b>E7 Pro</b>.</li>
+      <li>Pick your robot and open its <b>building guide</b>.</li>
+      <li>Write the robot's name and its <b>total number of steps</b> on your checklist.</li>
+    </ol>
+    <div class="callout note"><b>Not sure which robot?</b> The one on the front of the manual, a tracked robot with a claw, is a great first build.</div>
+  </section>
+
+  <section class="slide">
+    <h2>Building from a 3D guide</h2>
+    <ul>
+      <li><b>Spin the model.</b> Drag on the iPad to turn the 3D picture. Look from the side and from underneath before you snap anything.</li>
+      <li><b>Zoom in</b> on small pins. They look alike, so match the color and length.</li>
+      <li><b>Count holes</b> on beams. Do not guess.</li>
+      <li><b>Pins push all the way in.</b> A pin sticking out makes gears skip later.</li>
+      <li><b>Cables go into the port the guide shows.</b> A motor in the wrong port drives backwards or not at all. Write each port on your checklist.</li>
+      <li><b>Tuck the cables</b> so nothing gets caught in a track or gear.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <h2>Every class</h2>
+    <div class="twrap"><table>
+      <thead><tr><th>When</th><th>What your crew does</th></tr></thead>
+      <tbody>
+        <tr><td><b>Start of class</b></td><td>Get your case and iPad. Open the guide to your step. Write the step on the checklist. Say your jobs out loud.</td></tr>
+        <tr><td><b>During class</b></td><td>Build, one step at a time. Switch jobs every 10 steps.</td></tr>
+        <tr><td><b>Last 5 minutes</b></td><td>Controller off. Write the step you reached. Loose pieces back in their trays. Checklist inside, case closed, iPad returned and charging. Station clean.</td></tr>
+      </tbody>
+    </table></div>
+    <a class="btnlink" href="checklist.html">Open the printable crew checklist</a>
+  </section>
+
+  <section class="slide">
+    <h2>Already built? Check it and fix it</h2>
+    <p>Some robots in the lab were built by earlier classes. If your crew gets one of those, your job is to make sure it was built right and works.</p>
+    <ol>
+      <li>Open its building guide and start at <b>step 1</b>.</li>
+      <li>For each step, find that part on the robot and check it matches: right pieces, right holes, pins all the way in.</li>
+      <li>Fix anything that does not match. Write what you fixed on the checklist.</li>
+      <li>Check every cable is in the port the guide shows.</li>
+      <li>Your progress is the last step you have <b>checked and fixed</b>.</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <h2>Track your progress</h2>
+    <p>Type the total steps in your robot's guide and the last step you finished (or checked).</p>
+    <div class="calc">
+      <label>Total steps <input id="cTotal" type="number" min="1" inputmode="numeric" value="60"></label>
+      <label>Last step done <input id="cStep" type="number" min="0" inputmode="numeric" value="0"></label>
+      <div class="bar"><i id="cBar"></i></div>
+      <p class="out" id="cOut">Build progress: <b>0 of 15</b> points</p>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS ============ -->
+  <section class="slide" data-tab="How it works">
+    <p class="daymark">How it works</p>
+    <h2>Input, processing, output</h2>
+    <p>Every robot does three things over and over: it <b>senses</b> the world, <b>decides</b> what to do, and <b>acts</b>.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 660 190" role="img" aria-label="Diagram: sensors (input) send signals to the controller (processing), which runs the motors and screen (output).">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#1d2b4f"/></marker></defs>
+        <g font-family="Poppins, sans-serif" text-anchor="middle" fill="#1d2b4f">
+          <rect x="10" y="40" width="170" height="110" rx="14" fill="#e7f1fb" stroke="#4a90d9"/>
+          <text x="95" y="72" font-size="17" font-weight="700">INPUT</text><text x="95" y="98" font-size="14">Sensors</text><text x="95" y="120" font-size="13">touch, infrared,</text><text x="95" y="138" font-size="13">grayscale</text>
+          <rect x="245" y="40" width="170" height="110" rx="14" fill="#fff4e6" stroke="#e8590c"/>
+          <text x="330" y="72" font-size="17" font-weight="700">PROCESSING</text><text x="330" y="98" font-size="14">Controller</text><text x="330" y="120" font-size="13">runs your program</text><text x="330" y="138" font-size="13">and decides</text>
+          <rect x="480" y="40" width="170" height="110" rx="14" fill="#ebfbee" stroke="#2f9e44"/>
+          <text x="565" y="72" font-size="17" font-weight="700">OUTPUT</text><text x="565" y="98" font-size="14">Motors, servo,</text><text x="565" y="120" font-size="13">expression screen,</text><text x="565" y="138" font-size="13">sounds</text>
+          <line x1="182" y1="95" x2="240" y2="95" stroke="#1d2b4f" stroke-width="3" marker-end="url(#ah)"/>
+          <line x1="417" y1="95" x2="475" y2="95" stroke="#1d2b4f" stroke-width="3" marker-end="url(#ah)"/>
+          <text x="330" y="180" font-size="13">Example: touch sensor pressed &rarr; controller runs "go forward 2 seconds" &rarr; motors turn</text>
+        </g>
+      </svg>
+    </div>
+  </section>
+
+  <section class="slide">
+    <h2>The ports: where things plug in</h2>
+    <div class="twrap"><table>
+      <thead><tr><th>Ports</th><th>What goes there</th><th>Input or output?</th></tr></thead>
+      <tbody>
+        <tr><td><b>1 to 5</b> (numbers)</td><td>Sensors: touch and infrared go in any of 1 to 5. The expression screen goes in 1 to 4.</td><td>Mostly input</td></tr>
+        <tr><td><b>Port 5 only</b></td><td>The grayscale sensor</td><td>Input</td></tr>
+        <tr><td><b>A to D</b> (letters)</td><td>Motors</td><td>Output</td></tr>
+        <tr><td><b>Servo ports</b></td><td>Servo motors</td><td>Output</td></tr>
+      </tbody>
+    </table></div>
+    <p>Your program talks to parts by port. If the program says "motor A forward" and the motor is in port B, nothing happens. That is the most common bug.</p>
+  </section>
+
+  <section class="slide">
+    <h2>What the light on the controller means</h2>
+    <div class="twrap"><table>
+      <thead><tr><th>Light</th><th>Meaning</th></tr></thead>
+      <tbody>
+        <tr><td><span class="dot" style="background:#222"></span>Off</td><td>Power off</td></tr>
+        <tr><td><span class="dot" style="background:#fff"></span>White</td><td>On and ready</td></tr>
+        <tr><td><span class="dot" style="background:#fff"></span>White, flashing</td><td>Running a program</td></tr>
+        <tr><td><span class="dot" style="background:#f2c200"></span>Yellow, flashing</td><td>Downloading a program or updating</td></tr>
+        <tr><td><span class="dot" style="background:#e03131"></span>Red, flashing</td><td>Batteries low. Tell Mr. Krigger.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="slide">
+    <h2>How the sensors see</h2>
+    <div class="twrap"><table>
+      <thead><tr><th>Sensor</th><th>How it works</th><th>Like your</th></tr></thead>
+      <tbody>
+        <tr><td><b>Touch</b></td><td>A switch inside closes when pressed. The controller reads "pressed" or "not pressed."</td><td>Finger</td></tr>
+        <tr><td><b>Infrared</b></td><td>Sends out invisible light and measures how much bounces back. More light back means something is close.</td><td>Eyes in the dark, like a bat's echo</td></tr>
+        <tr><td><b>Grayscale</b></td><td>Measures how bright the surface under it is. Black tape reflects less than a white floor.</td><td>Eyes looking at the floor</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="slide">
+    <h2>Check your understanding</h2>
+    <p>Mr. Krigger may ask anyone in your crew one of these during the check.</p>
+    <ol>
+      <li>Which part of the robot is the "brain," and what does it do?</li>
+      <li>Name one input and one output on your robot.</li>
+      <li>Which ports are for motors, and which are for sensors?</li>
+      <li>What does a red flashing light mean?</li>
+      <li>How would the robot know it is about to hit a wall?</li>
+    </ol>
+  </section>
+
+  <!-- ============ DRIVE AND CODE ============ -->
+  <section class="slide" data-tab="Drive and code">
+    <p class="daymark">Drive and code</p>
+    <h2>Connect and drive</h2>
+    <ol>
+      <li>Turn the controller on (confirm key). The light turns white.</li>
+      <li>In the app, open your robot and go to <b>remote control</b>.</li>
+      <li>Tap the <b>Bluetooth</b> icon and pick your robot from the list. It shows as <b>whalesbot</b> plus a number. Match it to the number on your controller.</li>
+      <li>Drive it on the floor: forward, backward, turn left, turn right.</li>
+    </ol>
+    <div class="callout warn"><b>Connect only to your own robot.</b> Check the number before you tap it, or you will drive another crew's robot.</div>
+  </section>
+
+  <section class="slide">
+    <h2>Your first program</h2>
+    <p>In the app, open <b>programming</b> for your robot. Drag blocks together to make this:</p>
+    <ol>
+      <li><b>When the program starts</b></li>
+      <li><b>Wait until</b> the touch sensor is pressed</li>
+      <li><b>Motors forward</b> for 2 seconds</li>
+      <li><b>Stop</b></li>
+    </ol>
+    <p>Run it. Press the touch sensor. Does the robot drive forward and stop? If it goes backwards, which ports are your motors in?</p>
+    <div class="callout check"><b>Make it yours:</b> add a face on the expression screen, a sound, or make it back up and turn after it stops.</div>
+  </section>
+
+  <section class="slide">
+    <h2>The driving and program check</h2>
+    <p class="goal"><strong>Goal:</strong> show Mr. Krigger your robot works.</p>
+    <ol>
+      <li><b>Drive:</b> forward, backward, turn left, turn right.</li>
+      <li><b>Program:</b> your first program runs when you press the touch sensor. (If your robot has no touch sensor, show any program that moves it.)</li>
+    </ol>
+  </section>
+
+  <section class="slide">
+    <h2>If it does not work</h2>
+    <ol>
+      <li><b>Light off?</b> Turn the controller on. Still off? Ask Mr. Krigger to check the batteries.</li>
+      <li><b>Red flashing?</b> Batteries are low.</li>
+      <li><b>Will not connect?</b> Turn Bluetooth on in the iPad, close and reopen the app, turn the controller off and on.</li>
+      <li><b>Connected but nothing moves?</b> Check every cable is pushed in, in the port the guide shows.</li>
+      <li><b>Goes backwards or turns the wrong way?</b> Two motor cables are probably swapped.</li>
+      <li><b>One side does not move?</b> Check that motor's cable and its gears.</li>
+    </ol>
+  </section>
+
+  <!-- ============ CHALLENGES ============ -->
+  <section class="slide" data-tab="Challenges">
+    <p class="daymark">Challenges</p>
+    <h2>Challenges</h2>
+    <p>Passed the check? Try these. They are for practice and bragging rights, not points. Everyone drives and everyone codes.</p>
+    <div class="twrap"><table>
+      <thead><tr><th>Challenge</th><th>What to do</th><th>Level</th></tr></thead>
+      <tbody>
+        <tr><td><b>Stop on the line</b></td><td>Drive to the tape line and stop touching it, not past it.</td><td>Easy</td></tr>
+        <tr><td><b>Slalom</b></td><td>Drive around 3 cups without knocking one over.</td><td>Medium</td></tr>
+        <tr><td><b>Bump and back</b></td><td>Program: drive until the touch sensor hits the wall, then back up and turn.</td><td>Medium</td></tr>
+        <tr><td><b>Don't crash</b></td><td>Program: use the infrared sensor to stop before the wall without touching it.</td><td>Hard</td></tr>
+        <tr><td><b>Line follower</b></td><td>Program: use the grayscale sensor to follow a black tape line.</td><td>Hard</td></tr>
+        <tr><td><b>Show off</b></td><td>Program a 20-second routine with moves, faces and sounds for the showcase.</td><td>Any</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <!-- ============ TURN IN ============ -->
+  <section class="slide" data-tab="Turn in">
+    <p class="daymark">Turn in</p>
+    <h2>What you turn in</h2>
+    <p class="bigsay">Nothing to upload. You turn this in by showing Mr. Krigger.</p>
+    <p>Have all of these ready by the end of class on <b>Friday, December 11</b>. Tick them off as you go.</p>
+    <ul class="turnin">
+      <li><b>1. Your robot</b>, built (or checked and fixed) to your last step, cables in the right ports. <a class="tilink" href="#t-build">How to build &rarr;</a></li>
+      <li><b>2. The drive</b>: forward, backward, turn left, turn right. <a class="tilink" href="#t-drive-and-code">Connect and drive &rarr;</a></li>
+      <li><b>3. Your first program</b> running: press the touch sensor, the robot moves. <a class="tilink" href="#t-drive-and-code">First program &rarr;</a></li>
+      <li><b>4. Your crew checklist</b>, filled in and kept in the case. <a class="tilink" href="checklist.html">Print it &rarr;</a></li>
+      <li><b>5. A packed kit, iPad returned, clean station</b> at the end of every class. <a class="tilink" href="#t-build">Every class &rarr;</a></li>
+      <li><b>6. One answer</b>: anyone in your crew may be asked one question about how it works. <a class="tilink" href="#t-how-it-works">Practice questions &rarr;</a></li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <h2>How the check works</h2>
+    <ol>
+      <li>Raise your hand when your crew is ready. It takes about 3 minutes.</li>
+      <li>Show Mr. Krigger your checklist and the step you reached.</li>
+      <li>Drive it, then run your first program while he watches.</li>
+      <li>Answer one question. Anyone in the crew may be asked.</li>
+      <li>He writes your score on his sheet. You will see it in your grades after class.</li>
+    </ol>
+    <div class="callout note"><b>Not finished by Friday?</b> Get checked anyway. You earn points for every step you reached, and a robot that drives still earns its "it works" points.</div>
+  </section>
+
+  <!-- ============ GRADING ============ -->
+  <section class="slide" data-tab="Grading">
+    <p class="daymark">Grading</p>
+    <h2>How it is graded: 25 points</h2>
+    <div class="twrap"><table>
+      <thead><tr><th>Part</th><th>Points</th><th>What Mr. Krigger checks</th></tr></thead>
+      <tbody>
+        <tr><td><b>Build progress</b></td><td>15</td><td>How far your crew got in the guide (built, or checked and fixed). All steps = 15. Part way = your share of 15.</td></tr>
+        <tr><td><b>It works</b></td><td>5</td><td>Drives forward, backward and turns, and the first program runs = 5. Does some of it = 3. Does not move = 0.</td></tr>
+        <tr><td><b>Kit and station</b></td><td>5</td><td>Every piece back in its tray, checklist inside, iPad returned, station clean at the end of each class.</td></tr>
+        <tr><td><b>Bonus</b></td><td>+3</td><td>One of the program challenges, shown to Mr. Krigger.</td></tr>
+      </tbody>
+    </table></div>
+    <div class="callout note"><b>Crews:</b> everyone in the crew gets the crew's build progress and "it works" score. Kit and station is scored for each person.</div>
+  </section>
+
+  <section class="slide">
+    <h2>What a full score looks like</h2>
+    <ul>
+      <li>Every step in your robot's guide is done or checked, cables in the right ports</li>
+      <li>It drives and runs your first program while Mr. Krigger watches</li>
+      <li>Every class ended with the controller off, parts in the trays, iPad returned, and a clean station</li>
+    </ul>
+    <div class="callout check"><b>How you turn it in:</b> nothing to upload. See the <a href="#t-turn-in">Turn in</a> tab.</div>
+  </section>
+
+  <!-- ============ HELP ============ -->
+  <section class="slide" data-tab="Help">
+    <h2>Vocabulary</h2>
+    <div class="twrap"><table>
+      <thead><tr><th>Word</th><th>What it means</th></tr></thead>
+      <tbody>
+        <tr><td><b>Controller</b></td><td>The robot's small computer. It reads sensors and runs motors.</td></tr>
+        <tr><td><b>Sensor</b></td><td>A part that measures something about the world. An input.</td></tr>
+        <tr><td><b>Actuator</b></td><td>A part that makes something happen, like a motor or a screen. An output.</td></tr>
+        <tr><td><b>Port</b></td><td>A numbered or lettered socket where a cable plugs in.</td></tr>
+        <tr><td><b>Servo</b></td><td>A motor that turns to an exact angle and holds it.</td></tr>
+        <tr><td><b>Bluetooth</b></td><td>A short-range radio link between the iPad and the robot.</td></tr>
+        <tr><td><b>Block program</b></td><td>Instructions made by snapping blocks together instead of typing code.</td></tr>
+        <tr><td><b>Bug</b></td><td>A mistake that makes a robot or program do the wrong thing.</td></tr>
+      </tbody>
+    </table></div>
+  </section>
+
+  <section class="slide">
+    <h2>Taking care of the kit</h2>
+    <ul>
+      <li>Turn the controller off before you clean or put it away.</li>
+      <li>Wipe parts with a dry cloth only.</li>
+      <li>Keep the case dry and out of the sun.</li>
+      <li>Mr. Krigger takes the batteries out if the kit is put away for a long time.</li>
+      <li>Check cables and plugs for damage before every class.</li>
+    </ul>
+    <div class="callout note"><b>Going further:</b> the E7 Pro can also be programmed from a computer with WhalesBot Block Studio, and older students can try Python. Ask Mr. Krigger if you want to try it for a capstone.</div>
+  </section>
+
+</main>
+
+<footer class="lesson-foot">
+  <p>Computer Science elective &middot; Good Hope Country Day School &middot; Mr. Krigger</p>
+  <p><a href="../../../cs.html">All Computer Science lessons</a></p>
+</footer>
+
+<script src="../../assets/lesson.js?v=20261110"></script>
+<script src="../../assets/lesson-widgets.js?v=20261110"></script>
+<script>
+(function () {
+  var t = document.getElementById('cTotal'), s = document.getElementById('cStep');
+  var out = document.getElementById('cOut'), bar = document.getElementById('cBar');
+  if (!t || !s) return;
+  function upd() {
+    var tot = Math.max(1, parseFloat(t.value) || 1), step = Math.max(0, parseFloat(s.value) || 0);
+    if (step > tot) step = tot;
+    var pts = Math.round(step / tot * 15 * 10) / 10;
+    bar.style.width = (step / tot * 100) + '%';
+    out.innerHTML = 'Build progress: <b>' + pts + ' of 15</b> points' + (step === tot ? ' &middot; every step done!' : '');
+  }
+  t.addEventListener('input', upd); s.addEventListener('input', upd); upd();
+})();
+</script>
+<script>
+/* In-page links like href="#t-build" switch to that tab. */
+document.addEventListener('click', function (e) {
+  var a = e.target.closest && e.target.closest('a[href^="#t-"]');
+  if (!a) return;
+  var want = a.getAttribute('href').slice(3);
+  var slug = function (t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
+  var btns = document.querySelectorAll('.tabbar button');
+  for (var i = 0; i < btns.length; i++) {
+    if (slug(btns[i].textContent) === want) { e.preventDefault(); btns[i].click(); return; }
+  }
+});
+</script>
+</body>
+</html>
