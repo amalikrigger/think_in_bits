@@ -3,7 +3,7 @@
    Drag θ (degrees, −360 to 720) or tap a preset; shows P(cos θ, sin θ), the x leg (cos, gold),
    the y leg (sin, cyan), the reference angle (green), the quadrant and its CAST letter,
    and sin, cos, tan with exact values whenever the reference angle is 0°, 30°, 45°, 60° or 90°.
-   Also: Ferris Wheel Lab (.lab.wheel) and Stick Lab (.lab.stick), below.
+   Also: Ferris Wheel Lab (.lab.wheel), Stick Lab (.lab.stick) and Trig Graph Lab (.lab.graph), below.
    Toggle "radians" to label θ as a multiple of π. Every displayed minus sign is U+2212. */
 window.TrigKit = (function () {
   'use strict';
@@ -169,10 +169,97 @@ window.TrigKit = (function () {
     rng.addEventListener('input', function () { btns.forEach(function (x) { x.setAttribute('aria-pressed', 'false'); }); draw(); });
     draw();
   }
+
+  /* Trig Graph Lab: <div class="lab graph" data-fn="sin"></div>
+     y = a·f(bx + c) + d for f = sin, cos or tan, with x in degrees (c in degrees). The original y = f(x) is dashed gray,
+     the new curve solid cyan. Readouts: amplitude, period, greatest and least values (sin and cos), midline, and each
+     transformation in words. Presets cover the Session 2 examples. Toggle "radians" relabels the x-axis in π. */
+  function fmtNum(v) { var r = Math.round(v * 100) / 100; return (r < 0 ? M : '') + String(Math.abs(r)); }
+  function graphLab(box) {
+    var fn = box.getAttribute('data-fn') || 'sin';
+    var presets = [['3 sin x', 'sin', 3, 1, 0, 0], ['cos 2x', 'cos', 1, 2, 0, 0], ['1 ' + M + ' cos 2x', 'cos', -1, 2, 0, 1],
+      ['2 + 3 sin ½x', 'sin', 3, 0.5, 0, 2], ['tan(x + 45°)', 'tan', 1, 1, 45, 0], ['reset', fn, 1, 1, 0, 0]];
+    box.innerHTML = '<svg class="fig" viewBox="0 0 480 270" role="img" aria-label="Graph of the original trig function dashed and the transformed function solid"></svg>' +
+      '<div class="panel"><div class="picks" role="group" aria-label="Function">' +
+      ['sin', 'cos', 'tan'].map(function (k) { return '<button type="button" data-f="' + k + '" aria-pressed="false">' + k + '</button>'; }).join('') + '</div>' +
+      '<div class="eq" data-e></div>' +
+      '<label>a (stretch up and down) = <span class="cval" data-va></span></label><input type="range" data-p="a" min="-4" max="4" step="0.5" value="1" aria-label="a">' +
+      '<label>b (squash or stretch sideways) = <span class="cval" data-vb></span></label><input type="range" data-p="b" min="0.5" max="4" step="0.5" value="1" aria-label="b">' +
+      '<label>c (slide sideways, degrees) = <span class="cval" data-vc></span></label><input type="range" data-p="c" min="-180" max="180" step="15" value="0" aria-label="c">' +
+      '<label>d (slide up and down) = <span class="cval" data-vd></span></label><input type="range" data-p="d" min="-3" max="3" step="0.5" value="0" aria-label="d">' +
+      '<div class="picks pre" role="group" aria-label="Examples">' + presets.map(function (p, i) { return '<button type="button" data-i="' + i + '">' + p[0] + '</button>'; }).join('') + '</div>' +
+      '<button type="button" class="toggle" aria-pressed="false">x-axis in radians</button>' +
+      '<div class="read" data-r></div></div>';
+    var svg = box.querySelector('svg'), rd = box.querySelector('[data-r]'), eq = box.querySelector('[data-e]'), tog = box.querySelector('.toggle'), rad = false;
+    var R = {}; [].slice.call(box.querySelectorAll('input[data-p]')).forEach(function (r) { R[r.getAttribute('data-p')] = r; });
+    var fb = [].slice.call(box.querySelectorAll('.picks button[data-f]'));
+    function F(k, xd) { var t = xd * Math.PI / 180; return k === 'sin' ? Math.sin(t) : k === 'cos' ? Math.cos(t) : Math.tan(t); }
+    function draw() {
+      var a = +R.a.value, b = +R.b.value, c = +R.c.value, d = +R.d.value, s = '';
+      fb.forEach(function (x) { x.setAttribute('aria-pressed', x.getAttribute('data-f') === fn ? 'true' : 'false'); });
+      var X1 = b < 1 ? 720 : 360, L = 42, Rr = 466, Y0 = 135, S = 22, YM = 5;
+      var px = function (x) { return L + (x / X1) * (Rr - L); }, py = function (y) { return Y0 - y * S; };
+      /* grid and axes */
+      for (var g = -YM; g <= YM; g++) if (g) s += line([L, py(g)], [Rr, py(g)], '#1f1f1f', 1);
+      var stepX = X1 === 720 ? 180 : 90;
+      for (var xg = stepX; xg <= X1; xg += stepX) { s += line([px(xg), py(YM)], [px(xg), py(-YM)], '#1f1f1f', 1); s += txt(px(xg), Y0 + 15, rad ? piStr(xg) : xg + '°', GR, 10.5); }
+      s += line([L, Y0], [Rr, Y0], GR, 1.2) + line([L, py(YM)], [L, py(-YM)], GR, 1.2);
+      [-4, -2, 2, 4].forEach(function (g) { s += txt(L - 6, py(g) + 4, String(g).replace('-', M), GR, 10.5, 'end'); });
+      s += txt(L - 6, Y0 + 4, '0', GR, 10.5, 'end') + txt(Rr - 2, Y0 - 6, 'x', GR, 11, 'end') + txt(L + 6, py(YM) + 4, 'y', GR, 11, 'start');
+      /* curves: split where tan jumps or leaves the window */
+      function curve(fx, col, w, dash) {
+        var out = '', seg = [], N = 720, prev = null;
+        function flush() { if (seg.length > 1) out += '<polyline points="' + seg.join(' ') + '" fill="none" stroke="' + col + '" stroke-width="' + w + '"' + (dash ? ' stroke-dasharray="' + dash + '"' : '') + '/>'; seg = []; }
+        for (var i = 0; i <= N; i++) {
+          var x = X1 * i / N, y = fx(x);
+          if (!isFinite(y) || Math.abs(y) > YM + 0.4) { flush(); prev = null; continue; }
+          if (prev !== null && Math.abs(y - prev) > 3) flush();
+          seg.push(px(x).toFixed(1) + ',' + py(y).toFixed(1)); prev = y;
+        }
+        flush();
+        return out;
+      }
+      s += curve(function (x) { return F(fn, x); }, '#7a7a7a', 1.6, '5 4');
+      if (fn !== 'tan') { s += line([L, py(d)], [Rr, py(d)], GO, 1.2, '3 4'); }
+      s += curve(function (x) { return a * F(fn, b * x + c) + d; }, CY, 2.6);
+      svg.innerHTML = s;
+      /* equation */
+      var sa = a === 1 ? '' : a === -1 ? M : fmtNum(a) + ' ';
+      var sb = b === 1 ? 'x' : b === 0.5 ? '½x' : fmtNum(b) + 'x';
+      var arg = c === 0 ? sb : (b === 1 ? '(x ' : '(' + sb + ' ') + (c > 0 ? '+ ' : M + ' ') + Math.abs(c) + '°)';
+      var body = fn + (c === 0 ? ' ' + arg : arg);
+      eq.innerHTML = 'y = ' + sa + body + (d === 0 ? '' : (d > 0 ? ' + ' : ' ' + M + ' ') + fmtNum(Math.abs(d)));
+      R.a.parentNode.querySelector('[data-va]').textContent = fmtNum(a); R.b.parentNode.querySelector('[data-vb]').textContent = fmtNum(b);
+      R.c.parentNode.querySelector('[data-vc]').textContent = fmtNum(c) + '°'; R.d.parentNode.querySelector('[data-vd]').textContent = fmtNum(d);
+      var per = (fn === 'tan' ? 180 : 360) / b, words = [];
+      if (a < 0) words.push('flipped upside down (reflected in the x-axis)');
+      if (Math.abs(a) !== 1) words.push('stretched up and down by ' + fmtNum(Math.abs(a)));
+      if (b !== 1) words.push((b > 1 ? 'squashed' : 'stretched') + ' sideways: period ' + (fn === 'tan' ? 180 : 360) + '° ÷ ' + (b === 0.5 ? '½' : fmtNum(b)) + ' = ' + fmtNum(per) + '°');
+      if (c !== 0) words.push('slid ' + fmtNum(Math.abs(c / b)) + '° to the ' + (c > 0 ? 'left' : 'right'));
+      if (d !== 0) words.push('slid ' + (d > 0 ? 'up ' : 'down ') + fmtNum(Math.abs(d)));
+      var lines = [];
+      if (fn !== 'tan') {
+        lines.push('<span class="lw">amplitude</span> <b>' + fmtNum(Math.abs(a)) + '</b>  <span class="lw">period</span> <b>' + fmtNum(per) + '°' + (rad ? ' = ' + piStr(per) : '') + '</b>');
+        lines.push('<span class="lw">greatest</span> <b>' + fmtNum(d + Math.abs(a)) + '</b>  <span class="lw">least</span> <b>' + fmtNum(d - Math.abs(a)) + '</b>  <span class="lw">midline</span> <b>y = ' + fmtNum(d) + '</b>');
+      } else {
+        lines.push('<span class="lw">period</span> <b>' + fmtNum(per) + '°' + (rad ? ' = ' + piStr(per) : '') + '</b>  <span class="lw">no greatest or least value</span>');
+      }
+      lines.push('<span class="lw">' + (words.length ? 'Compared with y = ' + fn + ' x: ' + words.join('; ') + '.' : 'This is y = ' + fn + ' x itself.') + '</span>');
+      rd.innerHTML = lines.join('<br>');
+    }
+    [].slice.call(box.querySelectorAll('input[data-p]')).forEach(function (r) { r.addEventListener('input', draw); });
+    fb.forEach(function (x) { x.addEventListener('click', function () { fn = x.getAttribute('data-f'); draw(); }); });
+    [].slice.call(box.querySelectorAll('.pre button')).forEach(function (x) {
+      x.addEventListener('click', function () { var p = presets[+x.getAttribute('data-i')]; fn = p[1]; R.a.value = p[2]; R.b.value = p[3]; R.c.value = p[4]; R.d.value = p[5]; draw(); });
+    });
+    tog.addEventListener('click', function () { rad = !rad; tog.setAttribute('aria-pressed', rad ? 'true' : 'false'); draw(); });
+    draw();
+  }
   function init() {
     [].slice.call(document.querySelectorAll('.lab.unit')).forEach(unitLab);
     [].slice.call(document.querySelectorAll('.lab.wheel')).forEach(wheelLab);
     [].slice.call(document.querySelectorAll('.lab.stick')).forEach(stickLab);
+    [].slice.call(document.querySelectorAll('.lab.graph')).forEach(graphLab);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   return { piStr: piStr, EX: EX, at: at, txt: txt, line: line, f: f, CY: CY, W: W, GR: GR, GO: GO, GN: GN };
