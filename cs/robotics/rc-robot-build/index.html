@@ -4,21 +4,39 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>RC Robot Build - Think In Bits</title>
-  <meta name="description" content="Build an RC Series robot kit step by step, test drive it, and see exactly how it is graded. Middle school CS lesson.">
+  <meta name="description" content="Build the RC Series FC9016 3-in-1 robot kit as a crew: pick a build, follow the numbered steps, learn how tracks and gears work, pass the driving test, and see exactly how it is graded. Middle school CS lesson.">
   <link rel="icon" type="image/png" href="../../../images/favicon.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="../../assets/lesson.css?v=20261110">
 <style>
-/* Page-local: points calculator and the progress tracker. */
+/* Page-local styles for the RC Robot Build lesson. */
+.builds { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); margin: 6px 0 16px; }
+.build { margin: 0; min-width: 0; background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 10px; display: flex; flex-direction: column; gap: 8px; }
+.build .pic { background: #e6eef5; border-radius: 8px; aspect-ratio: 1; display: grid; place-items: center; overflow: hidden; }
+.build .pic img { width: 100%; height: 100%; object-fit: contain; display: block; }
+.build figcaption { font-weight: 600; font-size: 15px; display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+.build .tag { font-family: var(--mono); font-size: 12px; color: var(--accent); border: 1px solid var(--accent-line); border-radius: 99px; padding: 1px 9px; white-space: nowrap; }
+.build p { margin: 0; font-size: 14px; color: var(--text-2); }
+.cover { float: right; width: min(42%, 300px); margin: 0 0 12px 18px; border-radius: 10px; border: 1px solid var(--hairline); }
 .calc { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 16px 18px; margin: 6px 0 16px; }
 .calc label { display: inline-flex; align-items: center; gap: 8px; margin: 0 14px 10px 0; font-weight: 600; }
-.calc input { width: 4.5em; font: inherit; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--ground); color: var(--text); }
-.calc select { font: inherit; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--ground); color: var(--text); }
+.calc input, .calc select { font: inherit; padding: 6px 8px; border: 1px solid var(--hairline); border-radius: 8px; background: var(--ground); color: var(--text); }
+.calc input { width: 5em; }
 .calc .out { font-size: 1.15em; margin: 6px 0 0; }
 .calc .out b { color: var(--accent); }
 .bar { height: 14px; border-radius: 99px; background: var(--hairline); overflow: hidden; margin: 8px 0 4px; }
 .bar i { display: block; height: 100%; width: 0; background: var(--ok); transition: width 0.3s; }
-body.present .calc { padding: 1.2vh 1.4vw; }
+.diagram { background: #ffffff; border-radius: 12px; padding: 10px; margin: 6px 0 14px; }
+.diagram svg { width: 100%; height: auto; display: block; }
+.roles { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); margin: 6px 0 14px; }
+.role { background: var(--surface); border: 1px solid var(--hairline); border-radius: 14px; padding: 12px 14px; }
+.role b { display: block; font-size: 16px; margin-bottom: 4px; }
+.role span { font-size: 14px; color: var(--text-2); }
+a.btnlink { display: inline-block; font-weight: 600; color: var(--ground); background: var(--accent); border-radius: 99px; padding: 8px 16px; text-decoration: none; margin: 0 0 12px; }
+@media (max-width: 560px) { .cover { float: none; width: 100%; margin: 0 0 12px; } }
+body.present .build p { display: none; }
+body.present .build .pic { max-height: 26vh; }
+body.present .cover { width: 22vw; }
 </style>
 </head>
 <body>
@@ -36,95 +54,241 @@ body.present .calc { padding: 1.2vh 1.4vw; }
 
 <main class="deck" id="deck">
 
+  <!-- ============ START ============ -->
   <header class="lesson-head">
     <p class="eyebrow">Robotics &middot; Middle School</p>
     <h1>RC Robot Build</h1>
-    <p class="promise">Build a robot from a kit, make it drive, and drive it yourself</p>
+    <p class="promise">Build a tracked robot from a kit with your crew, make it drive, and drive it yourself</p>
     <ul class="meta">
       <li><b>Grades</b> 7 to 8</li>
-      <li><b>Time</b> About 5 class periods</li>
-      <li><b>Difficulty</b> Beginner</li>
+      <li><b>Time</b> About 6 class periods</li>
+      <li><b>Crews</b> 2 or 3 students</li>
       <li><b>Points</b> 25</li>
     </ul>
-    <p class="lede">Your kit comes with a box of parts, a motor, a battery pack, a remote, and a book of numbered steps. Follow the steps one at a time and you end up with a robot that drives where you tell it. Real engineers build this way: follow the plan, test, fix, test again.</p>
+    <p class="lede">Your crew has one <b>RC Series FC9016</b> kit: 560 pieces, a drive box with motors and a battery, a remote, and a book of numbered steps. The same pieces can become three different machines. Your crew picked one. Follow the steps one at a time and you end up with a machine that drives where you tell it. Real engineers build this way: follow the plan, test, fix, test again.</p>
     <div class="callout check"><b>Due: end of class on Friday, December 11.</b> Mr. Krigger checks your robot in class. There is nothing to upload.</div>
   </header>
 
   <section class="slide">
+    <h2>Three machines, one box</h2>
+    <p>Each build has its own letter in the book. Every step number starts with that letter, so <b>A87</b> means step 87 of build A. Only follow the steps with your crew's letter.</p>
+    <div class="builds">
+      <figure class="build">
+        <div class="pic"><img src="images/build-a-robot.jpg" alt="Build A: the robot with big round eyes, an antenna and a claw, on tank tracks" loading="lazy"></div>
+        <figcaption>A: The Robot <span class="tag">160 steps</span></figcaption>
+        <p>Big eyes, an antenna, and a claw on a moving arm. The longest build.</p>
+      </figure>
+      <figure class="build">
+        <div class="pic"><img src="images/build-b-mechanical-tank.jpg" alt="Build B: the Mechanical Tank, a low tank with a turret" loading="lazy"></div>
+        <figcaption>B: Mechanical Tank <span class="tag">97 steps</span></figcaption>
+        <p>A low, wide tank with a turret on top. Number 02 on the box.</p>
+      </figure>
+      <figure class="build">
+        <div class="pic"><img src="images/build-c-armored-vehicle.jpg" alt="Build C: the Armored Tracked Vehicle with a front bar and long orange beams" loading="lazy"></div>
+        <figcaption>C: Armored Vehicle <span class="tag">95 steps</span></figcaption>
+        <p>Long orange beams and a wide front bar. Number 03 on the box (the book cover calls it the Meat Shield Tank).</p>
+      </figure>
+    </div>
+  </section>
+
+  <section class="slide">
     <h2>What you'll learn</h2>
+    <img class="cover" src="images/cover.jpg" alt="Cover of the RC Series FC9016 instruction book" loading="lazy">
     <ul>
-      <li>How to follow <strong>step-by-step instructions</strong> without skipping</li>
-      <li>How a <strong>motor</strong>, <strong>battery</strong>, and <strong>remote</strong> work together to make something move</li>
+      <li>How to follow <strong>step-by-step technical instructions</strong> without skipping</li>
+      <li>How a <strong>motor</strong>, <strong>battery</strong>, <strong>gears</strong>, and a <strong>remote</strong> work together to make something move</li>
+      <li>How a tracked machine <strong>turns without a steering wheel</strong></li>
       <li>How to <strong>test</strong> a machine, find the problem, and <strong>fix</strong> it</li>
+      <li>How to <strong>work as a crew</strong> so everyone builds</li>
     </ul>
   </section>
 
   <section class="slide">
     <h2>What you need</h2>
     <ul>
-      <li>Your RC Series kit box, with every part still inside</li>
-      <li>The instruction book from your box</li>
-      <li>A small screwdriver, if your kit uses screws (ask Mr. Krigger)</li>
-      <li>Batteries for the robot and the remote (Mr. Krigger hands these out)</li>
-      <li>A clear spot on the floor for test driving</li>
+      <li>Your crew's FC9016 box, with every bag of parts still inside</li>
+      <li>The instruction book, open to your crew's letter (A, B, or C)</li>
+      <li>A parts tray or the box lid, so small pieces do not roll away</li>
+      <li>Two <b>AAA</b> batteries for the remote (Mr. Krigger hands these out)</li>
+      <li>A charged robot battery (it lives in the drive box and charges with a USB-C cable)</li>
+      <li>Your crew's <a href="checklist.html">printed checklist</a>, kept in the box</li>
     </ul>
   </section>
 
   <section class="slide">
     <h2>Safety rules</h2>
     <ul>
-      <li><b>Battery off before your hands go in.</b> Turn the power off or unplug the battery before you touch gears, wheels, or wires.</li>
-      <li><b>Drive on the floor.</b> Never drive on a table. Robots drive off edges and break.</li>
-      <li><b>Small parts stay in the box or the tray.</b> Not in your pocket, not on the floor.</li>
-      <li><b>Something snapped?</b> Tell Mr. Krigger right away. Do not hide it. A broken part can be fixed. A hidden one cannot.</li>
-      <li><b>Hair, sleeves, and fingers away from moving gears.</b></li>
+      <li><b>Power off before your hands go in.</b> Turn the drive box off before you touch the tracks, gears, or wires.</li>
+      <li><b>Drive on the floor.</b> Never on a table. Robots drive off edges and break.</li>
+      <li><b>Small parts stay in the tray or the box.</b> Not in your pocket, not on the floor, never in your mouth.</li>
+      <li><b>Charging is done by Mr. Krigger</b> at the charging spot, with the cable that came with the kit. Never charge it in your bag or leave it charging alone.</li>
+      <li><b>Battery hot, puffy, or smelly?</b> Stop, put it down, and tell Mr. Krigger right away. Do not bend or poke the battery.</li>
+      <li><b>Something snapped?</b> Tell Mr. Krigger. A broken part can be fixed. A hidden one cannot.</li>
+      <li><b>Hair, sleeves, and fingers away from moving tracks and gears.</b></li>
+    </ul>
+  </section>
+
+  <!-- ============ CREW ============ -->
+  <section class="slide" data-tab="Crew">
+    <p class="daymark">Crew</p>
+    <h2>Everyone builds: crew jobs</h2>
+    <p class="goal"><strong>Goal:</strong> nobody watches. Everyone has a job every minute.</p>
+    <div class="roles">
+      <div class="role"><b>Builder</b><span>Snaps the pieces together for this step. Only the Builder touches the machine.</span></div>
+      <div class="role"><b>Parts Finder</b><span>Reads the parts box on the page, counts out every piece, and hands them over in order.</span></div>
+      <div class="role"><b>Checker</b><span>Compares the machine with the picture before the next step. Says "match" or "fix it." Marks the step on the checklist.</span></div>
+    </div>
+    <div class="callout note"><b>Switch jobs every 10 steps.</b> When the Checker marks a step that ends in 0 (like A40 or B70), everyone moves one job over. Crew of 2? The Parts Finder is also the Checker.</div>
+  </section>
+
+  <section class="slide">
+    <h2>Crew rules</h2>
+    <ul>
+      <li><b>One book, one step, one Builder.</b> Two people building two different steps at once is how parts end up in the wrong place.</li>
+      <li><b>Ask your crew first.</b> Stuck for more than 5 minutes? Ask a crew that is past that step. Then ask Mr. Krigger.</li>
+      <li><b>Everyone can explain the machine.</b> Mr. Krigger may ask any person in your crew how it works.</li>
+      <li><b>Absent?</b> Your crew keeps building. When you are back, the Checker shows you what changed.</li>
     </ul>
   </section>
 
   <!-- ============ BUILD ============ -->
   <section class="slide" data-tab="Build">
     <p class="daymark">Build</p>
-    <h2>How to build without getting lost</h2>
-    <p class="goal"><strong>Goal:</strong> get one step further every class, and know exactly which step you are on.</p>
+    <h2>How to read a step</h2>
+    <p class="goal"><strong>Goal:</strong> get further every class, and always know exactly which step you are on.</p>
     <ol>
-      <li><b>Find your step.</b> Open the book to the last step you finished.</li>
-      <li><b>Look at the picture first.</b> Find every part the step shows before you start.</li>
-      <li><b>Count the parts.</b> The book shows how many of each part. Count them out.</li>
-      <li><b>Check which way it faces.</b> Most mistakes are a part put on backwards or upside down.</li>
-      <li><b>Compare.</b> When you finish the step, hold your robot next to the picture. Does it match?</li>
-      <li><b>Mark it.</b> Put a small pencil check next to the step number in the book.</li>
+      <li><b>Find your step number.</b> Your letter, then the number, like <b>B42</b>.</li>
+      <li><b>Read the blue parts box.</b> It shows each piece and how many: <b>2x</b> means two of that piece.</li>
+      <li><b>Look for a yellow box.</b> A yellow box means "build this small part first, then add it." The <b>2x</b> next to it means build two of them.</li>
+      <li><b>Follow the red lines.</b> They show exactly which hole a piece goes into.</li>
+      <li><b>See the circle with two arrows?</b> That means turn the whole machine around before this step.</li>
+      <li><b>See a step number in a box</b>, like <b>A87</b>? That means "use the part you built back in step 87."</li>
+      <li><b>Compare</b> with the picture. Check the pieces you just added are the bright ones; the faded ones were already there.</li>
     </ol>
-    <div class="callout note"><b>Stuck on a step for more than 5 minutes?</b> Ask a classmate who is past that step first. Then ask Mr. Krigger.</div>
   </section>
 
   <section class="slide">
-    <h2>At the start and end of every class</h2>
+    <h2>Tips from builders</h2>
+    <ul>
+      <li><b>Tracks take a while.</b> Each track is made of 25 links snapped together, and you need two. That is 50 links. Split them up: two people each build one track.</li>
+      <li><b>Pins push all the way in.</b> A pin sticking out a little makes gears skip later.</li>
+      <li><b>Count holes, do not guess.</b> Beams look alike. Count the holes on the beam in the picture.</li>
+      <li><b>Some pins grip, some pins spin.</b> They look almost the same, so use the exact pin color the picture shows. A part that should turn will not turn with the wrong pin.</li>
+      <li><b>Wires stay tucked.</b> Make sure no wire gets pinched between pieces or caught in a track.</li>
+    </ul>
+  </section>
+
+  <section class="slide">
+    <h2>Every class</h2>
     <div class="twrap"><table>
-      <thead><tr><th>When</th><th>What you do</th></tr></thead>
+      <thead><tr><th>When</th><th>What your crew does</th></tr></thead>
       <tbody>
-        <tr><td><b>Start of class</b></td><td>Get your box. Open the book to your step. Tell Mr. Krigger which step you are on.</td></tr>
-        <tr><td><b>During class</b></td><td>Build. One step at a time. Compare with the picture.</td></tr>
-        <tr><td><b>Last 5 minutes</b></td><td>Battery off. Every loose part back in the box. Book inside. Box closed and put away. Station clean.</td></tr>
+        <tr><td><b>Start of class</b></td><td>Get your box. Open the book to your step. Write the step on the checklist. Say your jobs out loud.</td></tr>
+        <tr><td><b>During class</b></td><td>Build, one step at a time. Switch jobs every 10 steps.</td></tr>
+        <tr><td><b>Last 5 minutes</b></td><td>Power off. Write the step you reached. Every loose piece back in its bag or the box. Book and checklist inside. Box closed and put away. Station clean.</td></tr>
       </tbody>
     </table></div>
+    <a class="btnlink" href="checklist.html">Open the printable crew checklist</a>
   </section>
 
   <section class="slide">
     <h2>Track your progress</h2>
-    <p>Type the step you finished and the total number of steps in your book. This shows how many build points you have so far.</p>
+    <p>Pick your build and type the last step you finished. This shows your build points so far.</p>
     <div class="calc" id="calc">
-      <label>Step I finished <input id="cStep" type="number" min="0" inputmode="numeric" value="0"></label>
-      <label>Total steps in my book <input id="cTotal" type="number" min="1" inputmode="numeric" value="10"></label>
+      <label>My build
+        <select id="cBuild">
+          <option value="160">A: The Robot (160 steps)</option>
+          <option value="97">B: Mechanical Tank (97 steps)</option>
+          <option value="95">C: Armored Vehicle (95 steps)</option>
+        </select>
+      </label>
+      <label>Last step finished <input id="cStep" type="number" min="0" inputmode="numeric" value="0"></label>
       <div class="bar"><i id="cBar"></i></div>
       <p class="out" id="cOut">Build progress: <b>0 of 15</b> points</p>
     </div>
   </section>
 
+  <!-- ============ HOW IT WORKS ============ -->
+  <section class="slide" data-tab="How it works">
+    <p class="daymark">How it works</p>
+    <h2>Four parts make it move</h2>
+    <div class="twrap"><table>
+      <thead><tr><th>Part</th><th>Its job</th><th>Like a</th></tr></thead>
+      <tbody>
+        <tr><td><b>Battery</b></td><td>Stores energy. Charges through a USB-C port on the drive box.</td><td>Lunch: the energy for the day</td></tr>
+        <tr><td><b>Remote and receiver</b></td><td>The remote sends a radio signal. A receiver inside the drive box picks it up.</td><td>A walkie-talkie</td></tr>
+        <tr><td><b>Motors</b></td><td>Turn electricity into spinning. The receiver tells each one which way to spin.</td><td>Legs</td></tr>
+        <tr><td><b>Gears and tracks</b></td><td>Pass the spin from the motors to the tracks, which push on the floor.</td><td>Shoes</td></tr>
+      </tbody>
+    </table></div>
+    <p>Put together, that is a <b>system</b>: <b>input</b> (you press a button), <b>processing</b> (the receiver decides which motor gets power), and <b>output</b> (the tracks move).</p>
+  </section>
+
+  <section class="slide">
+    <h2>How does it turn with no steering wheel?</h2>
+    <p>A car turns its front wheels. A tank cannot, so it does something clever: it runs its two tracks at <b>different speeds or in different directions</b>. This is called <b>skid steering</b>. Bulldozers, excavators, and real tanks all turn this way.</p>
+    <div class="diagram">
+      <svg viewBox="0 0 660 230" role="img" aria-label="Three tank diagrams seen from above. Straight: both tracks forward. Gentle turn: one track slower. Spin turn: one track forward, one backward.">
+        <defs><marker id="ah" viewBox="0 0 10 10" refX="5" refY="5" markerWidth="5" markerHeight="5" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d9480f"/></marker></defs>
+        <g font-family="Poppins, sans-serif" font-size="15" fill="#1d2b4f" text-anchor="middle">
+          <g transform="translate(110,0)">
+            <rect x="-45" y="45" width="22" height="120" rx="6" fill="#4a4a4a"/><rect x="23" y="45" width="22" height="120" rx="6" fill="#4a4a4a"/><rect x="-23" y="60" width="46" height="90" rx="6" fill="#f4f4f4" stroke="#999"/>
+            <line x1="-34" y1="150" x2="-34" y2="25" stroke="#d9480f" stroke-width="5" marker-end="url(#ah)"/><line x1="34" y1="150" x2="34" y2="25" stroke="#d9480f" stroke-width="5" marker-end="url(#ah)"/>
+            <text y="195" font-weight="700">Straight</text><text y="215" font-size="13">both tracks forward</text>
+          </g>
+          <g transform="translate(330,0)">
+            <rect x="-45" y="45" width="22" height="120" rx="6" fill="#4a4a4a"/><rect x="23" y="45" width="22" height="120" rx="6" fill="#4a4a4a"/><rect x="-23" y="60" width="46" height="90" rx="6" fill="#f4f4f4" stroke="#999"/>
+            <line x1="-34" y1="140" x2="-34" y2="95" stroke="#d9480f" stroke-width="5" marker-end="url(#ah)"/><line x1="34" y1="150" x2="34" y2="25" stroke="#d9480f" stroke-width="5" marker-end="url(#ah)"/>
+            <text y="195" font-weight="700">Gentle left turn</text><text y="215" font-size="13">left track slower</text>
+          </g>
+          <g transform="translate(550,0)">
+            <rect x="-45" y="45" width="22" height="120" rx="6" fill="#4a4a4a"/><rect x="23" y="45" width="22" height="120" rx="6" fill="#4a4a4a"/><rect x="-23" y="60" width="46" height="90" rx="6" fill="#f4f4f4" stroke="#999"/>
+            <line x1="-34" y1="60" x2="-34" y2="150" stroke="#d9480f" stroke-width="5" marker-end="url(#ah)"/><line x1="34" y1="150" x2="34" y2="60" stroke="#d9480f" stroke-width="5" marker-end="url(#ah)"/>
+            <text y="195" font-weight="700">Spin left</text><text y="215" font-size="13">left back, right forward</text>
+          </g>
+        </g>
+      </svg>
+    </div>
+    <div class="callout note"><b>Try it.</b> When your machine drives, watch the tracks while you turn. Which one moves, and which way?</div>
+  </section>
+
+  <section class="slide">
+    <h2>What gears do</h2>
+    <p>When a small gear turns a big gear, the big gear turns <b>slower but with more force</b>. When a big gear turns a small gear, the small one turns <b>faster but with less force</b>. Bikes use the same idea: the easy gear for hills, the hard gear for speed.</p>
+    <div class="twrap"><table>
+      <thead><tr><th>Small gear drives big gear</th><th>Big gear drives small gear</th></tr></thead>
+      <tbody><tr><td>Slower, stronger. Good for climbing and pushing.</td><td>Faster, weaker. Good for speed on flat ground.</td></tr></tbody>
+    </table></div>
+    <p>Your box calls this <b>gear linkage</b>. Build A also has a <b>hand linkage</b>: beams joined by pins so that one motion moves the claw. Look for both while you build.</p>
+  </section>
+
+  <section class="slide">
+    <h2>Check your understanding</h2>
+    <p>Mr. Krigger may ask anyone in your crew one of these during the driving test.</p>
+    <ol>
+      <li>What does the remote send to the robot?</li>
+      <li>Which part turns electricity into spinning?</li>
+      <li>How does a tracked machine turn left?</li>
+      <li>Why might a small gear turn a big gear?</li>
+      <li>Name one problem you had while building and how your crew fixed it.</li>
+    </ol>
+  </section>
+
   <!-- ============ TEST DRIVE ============ -->
   <section class="slide" data-tab="Test drive">
     <p class="daymark">Test drive</p>
+    <h2>Get ready to drive</h2>
+    <ol>
+      <li>Put two <b>AAA</b> batteries in the remote. Match the + and &minus; marks.</li>
+      <li>Check the robot battery is charged. If not, give it to Mr. Krigger to charge.</li>
+      <li>Set the machine on the floor in an open space.</li>
+      <li>Turn on the drive box, then the remote. If it does not respond, turn both off and on again.</li>
+    </ol>
+  </section>
+
+  <section class="slide">
     <h2>The driving test</h2>
-    <p class="goal"><strong>Goal:</strong> show Mr. Krigger your robot can do all three moves.</p>
+    <p class="goal"><strong>Goal:</strong> show Mr. Krigger your machine can do all three moves.</p>
     <ol>
       <li><b>Forward:</b> drive straight about one big step.</li>
       <li><b>Backward:</b> drive back to where you started.</li>
@@ -137,20 +301,38 @@ body.present .calc { padding: 1.2vh 1.4vw; }
     <h2>If it does not move</h2>
     <p>Check these in order. Most problems are one of the first three.</p>
     <ol>
-      <li><b>Power switch on?</b> On the robot and on the remote.</li>
-      <li><b>Batteries in the right way?</b> Match the + and &minus; marks.</li>
-      <li><b>Remote paired?</b> Some remotes need you to turn the robot on first, then the remote. Check your book.</li>
-      <li><b>Wires plugged in all the way?</b> Battery off first, then check every plug.</li>
-      <li><b>Gears touching?</b> Look where the motor meets the wheels. If the gears do not touch, the wheels will not turn.</li>
-      <li><b>Something rubbing?</b> A wheel or track pressed too tight against the body can stop it.</li>
+      <li><b>Power on?</b> On the drive box and on the remote.</li>
+      <li><b>Remote batteries in the right way?</b> Match the + and &minus; marks.</li>
+      <li><b>Robot battery charged?</b> Ask Mr. Krigger to check it.</li>
+      <li><b>Wires plugged in all the way?</b> Power off first, then check every plug against the book.</li>
+      <li><b>Gears touching?</b> Look where the drive box meets the tracks. If the gears do not mesh, the track will not turn.</li>
+      <li><b>Track too tight or rubbing?</b> A track pressed against the body can stop it.</li>
     </ol>
-    <div class="callout check"><b>Fixing a problem is real engineering.</b> If you find and fix why your robot would not drive, tell Mr. Krigger what was wrong.</div>
+    <div class="callout check"><b>Fixing a problem is real engineering.</b> If your crew finds and fixes why the machine would not drive, tell Mr. Krigger what was wrong.</div>
+  </section>
+
+  <!-- ============ CHALLENGES ============ -->
+  <section class="slide" data-tab="Challenges">
+    <p class="daymark">Challenges</p>
+    <h2>Driving challenges</h2>
+    <p>Passed the driving test? Try these on the tape course. They are for practice and bragging rights, not points. Take turns: every crew member drives.</p>
+    <div class="twrap"><table>
+      <thead><tr><th>Challenge</th><th>What to do</th><th>Level</th></tr></thead>
+      <tbody>
+        <tr><td><b>Stop on the line</b></td><td>Drive to the tape line and stop with the front touching it, not past it.</td><td>Easy</td></tr>
+        <tr><td><b>Slalom</b></td><td>Weave around 3 cups without knocking one over.</td><td>Medium</td></tr>
+        <tr><td><b>Parking spot</b></td><td>Back into a taped box and stop with no track on the tape.</td><td>Medium</td></tr>
+        <tr><td><b>Bulldozer</b></td><td>Push a paper cup from the start line into the goal box.</td><td>Medium</td></tr>
+        <tr><td><b>Spin and go</b></td><td>Do a full spin in place, then drive straight to the finish.</td><td>Hard</td></tr>
+        <tr><td><b>Time trial</b></td><td>Fastest clean lap of the whole course. Knock a cup, add 5 seconds.</td><td>Hard</td></tr>
+      </tbody>
+    </table></div>
   </section>
 
   <section class="slide">
-    <h2>Finished early? Build a second one</h2>
-    <p>Your box shows more than one robot you can build from the same parts. Once Mr. Krigger has checked your first build, take it apart carefully and build a different one from the box. A second working build earns <b>3 bonus points</b>.</p>
-    <div class="callout warn"><b>Get checked first.</b> Your first robot has to be checked by Mr. Krigger before you take it apart.</div>
+    <h2>Finished early? Build a second machine</h2>
+    <p>Your box can build all three machines. Once Mr. Krigger has checked your first build, take it apart carefully, sort the pieces back into the box, and build a different letter. A second working build earns <b>3 bonus points</b> for everyone in the crew.</p>
+    <div class="callout warn"><b>Get checked first.</b> Your first machine has to be checked by Mr. Krigger before you take it apart.</div>
   </section>
 
   <!-- ============ GRADING ============ -->
@@ -160,38 +342,39 @@ body.present .calc { padding: 1.2vh 1.4vw; }
     <div class="twrap"><table>
       <thead><tr><th>Part</th><th>Points</th><th>What Mr. Krigger checks</th></tr></thead>
       <tbody>
-        <tr><td><b>Build progress</b></td><td>15</td><td>How far you got in the book. Finished every step = 15. Part way = your share of 15.</td></tr>
+        <tr><td><b>Build progress</b></td><td>15</td><td>How far your crew got in the book. Finished every step = 15. Part way = your share of 15.</td></tr>
         <tr><td><b>It works</b></td><td>5</td><td>Drives forward, backward, and turns = 5. Does some of it = 3. Does not move = 0.</td></tr>
-        <tr><td><b>Kit and station</b></td><td>5</td><td>Every part back in the box, book inside, station clean at the end of each class.</td></tr>
+        <tr><td><b>Kit and station</b></td><td>5</td><td>Every piece back in the box, book and checklist inside, station clean at the end of each class.</td></tr>
         <tr><td><b>Bonus</b></td><td>+3</td><td>A second build from the box that works.</td></tr>
       </tbody>
     </table></div>
+    <div class="callout note"><b>Crews:</b> everyone in the crew gets the crew's build progress and driving score. That is why everyone has a job.</div>
   </section>
 
   <section class="slide">
-    <h2>Build points, step by step</h2>
-    <p>Build progress is the step you finished, divided by the total steps, times 15. Here is what that looks like for a book with 10 steps.</p>
+    <h2>Build points for your build</h2>
+    <p>Build progress is the last step you finished, divided by the total steps, times 15.</p>
     <div class="twrap"><table>
-      <thead><tr><th>You finished</th><th>Build points</th></tr></thead>
+      <thead><tr><th>Build points</th><th>A: The Robot</th><th>B: Mechanical Tank</th><th>C: Armored Vehicle</th></tr></thead>
       <tbody>
-        <tr><td>Step 10 of 10</td><td>15</td></tr>
-        <tr><td>Step 8 of 10</td><td>12</td></tr>
-        <tr><td>Step 6 of 10</td><td>9</td></tr>
-        <tr><td>Step 5 of 10</td><td>7.5</td></tr>
-        <tr><td>Step 3 of 10</td><td>4.5</td></tr>
+        <tr><td><b>15</b> (all done)</td><td>A160</td><td>B97</td><td>C95</td></tr>
+        <tr><td><b>12</b></td><td>A128</td><td>B78</td><td>C76</td></tr>
+        <tr><td><b>9</b></td><td>A96</td><td>B59</td><td>C57</td></tr>
+        <tr><td><b>7.5</b> (halfway)</td><td>A80</td><td>B49</td><td>C48</td></tr>
+        <tr><td><b>3</b></td><td>A32</td><td>B20</td><td>C19</td></tr>
       </tbody>
     </table></div>
-    <div class="callout note"><b>Your book has a different number of steps?</b> Use the calculator in the <b>Build</b> tab.</div>
+    <div class="callout note"><b>In between?</b> Use the calculator in the <b>Build</b> tab.</div>
   </section>
 
   <section class="slide">
     <h2>What a full score looks like</h2>
     <ul>
-      <li>Every step in the book is finished, and the robot matches the picture</li>
+      <li>Every step for your letter is done, and the machine matches the last picture</li>
       <li>It drives forward, backward, and turns while Mr. Krigger watches</li>
-      <li>Every class ended with the battery off, parts in the box, and a clean station</li>
+      <li>Every class ended with the power off, pieces in the box, and a clean station</li>
     </ul>
-    <div class="callout check"><b>How you turn it in:</b> nothing to upload. Raise your hand, show Mr. Krigger your robot and the driving test, and he records your score. Do this by the end of class on <b>Friday, December 11</b>.</div>
+    <div class="callout check"><b>How you turn it in:</b> nothing to upload. Raise your hand, show Mr. Krigger your machine, your checklist, and the driving test. He records your score. Do this by the end of class on <b>Friday, December 11</b>.</div>
   </section>
 
   <!-- ============ HELP ============ -->
@@ -200,12 +383,13 @@ body.present .calc { padding: 1.2vh 1.4vw; }
     <div class="twrap"><table>
       <thead><tr><th>Word</th><th>What it means</th></tr></thead>
       <tbody>
-        <tr><td><b>Motor</b></td><td>The part that spins when it gets power. It makes the wheels or tracks move.</td></tr>
-        <tr><td><b>Gear</b></td><td>A wheel with teeth. Gears pass the spin from the motor to the wheels.</td></tr>
-        <tr><td><b>Battery pack</b></td><td>Stores the power the motor uses.</td></tr>
-        <tr><td><b>Remote</b></td><td>Sends a signal through the air that tells the robot what to do.</td></tr>
-        <tr><td><b>Receiver</b></td><td>The part on the robot that picks up the remote's signal.</td></tr>
-        <tr><td><b>Configuration</b></td><td>One way of putting the parts together. Your box can build more than one.</td></tr>
+        <tr><td><b>Motor</b></td><td>The part that turns electricity into spinning.</td></tr>
+        <tr><td><b>Gear</b></td><td>A wheel with teeth that passes spin to another gear.</td></tr>
+        <tr><td><b>Linkage</b></td><td>Beams joined by pins so that one motion makes another part move.</td></tr>
+        <tr><td><b>Receiver</b></td><td>The part in the drive box that picks up the remote's radio signal.</td></tr>
+        <tr><td><b>Skid steering</b></td><td>Turning by running the left and right tracks at different speeds.</td></tr>
+        <tr><td><b>Sub-assembly</b></td><td>A small part you build first and then add to the machine (the yellow boxes).</td></tr>
+        <tr><td><b>Configuration</b></td><td>One way of putting the same pieces together. Your box has three.</td></tr>
         <tr><td><b>Troubleshoot</b></td><td>Find out why something is not working, one check at a time.</td></tr>
       </tbody>
     </table></div>
@@ -214,19 +398,32 @@ body.present .calc { padding: 1.2vh 1.4vw; }
   <section class="slide">
     <h2>Troubleshooting</h2>
     <div class="trouble">
-      <details><summary>I cannot find a part.</summary>
-        <div class="fix">Look at the parts list at the front of the book. Check the box corners and under the tray. Still missing? Tell Mr. Krigger before you skip the step.</div></details>
-      <details><summary>I think I did an earlier step wrong.</summary>
-        <div class="fix">Go back and fix it now. A wrong step early on usually stops the robot from working at the end.</div></details>
-      <details><summary>A part will not fit.</summary>
-        <div class="fix">Check which way it faces in the picture. Do not force it. Forcing snaps parts.</div></details>
-      <details><summary>One wheel spins but the other does not.</summary>
-        <div class="fix">Battery off. Check the gears on the side that does not spin, and check that its wire is plugged in.</div></details>
+      <details><summary>We cannot find a piece.</summary>
+        <div class="fix">Check the parts bags, the box corners, and the floor. Look at the step before: maybe it went on in the wrong place. Still missing? Tell Mr. Krigger before you skip the step.</div></details>
+      <details><summary>We think we did an earlier step wrong.</summary>
+        <div class="fix">Go back and fix it now. A wrong step early on usually stops the machine from working at the end.</div></details>
+      <details><summary>A piece will not fit.</summary>
+        <div class="fix">Check which way it faces in the picture and count the holes. Do not force it. Forcing snaps pieces.</div></details>
+      <details><summary>The track keeps falling off.</summary>
+        <div class="fix">Count the links: each track needs 25. Check both wheels on that side are pushed all the way on.</div></details>
+      <details><summary>One track moves but the other does not.</summary>
+        <div class="fix">Power off. Check the gears on the side that does not move, and check its wire is plugged in.</div></details>
       <details><summary>It only drives in circles.</summary>
-        <div class="fix">One side is not getting power or is rubbing. Lift the robot, press forward on the remote, and watch which side does not turn.</div></details>
+        <div class="fix">One side is not getting power or is rubbing. Lift it, press forward on the remote, and watch which track does not turn.</div></details>
       <details><summary>The remote does nothing.</summary>
-        <div class="fix">Check the remote's batteries and its power switch. Turn the robot off and on again, then the remote.</div></details>
+        <div class="fix">Check the AAA batteries and the remote's power. Turn the drive box off and on, then the remote. Ask Mr. Krigger to check the robot battery.</div></details>
     </div>
+  </section>
+
+  <section class="slide">
+    <h2>Taking care of the kit</h2>
+    <ul>
+      <li>Keep the box away from sun and heat.</li>
+      <li>Only Mr. Krigger charges the robot battery, with the kit's USB-C cable.</li>
+      <li>Take the AAA batteries out of the remote when the kit goes away for a long time.</li>
+      <li>Check for loose or cracked pieces before you drive.</li>
+    </ul>
+    <div class="callout note"><b>Coming later:</b> this kit also works with a phone app that can drive the robot, draw a path for it to follow, and program it with blocks. Mr. Krigger will tell you if and when we use it.</div>
   </section>
 
 </main>
@@ -240,17 +437,18 @@ body.present .calc { padding: 1.2vh 1.4vw; }
 <script src="../../assets/lesson-widgets.js?v=20261110"></script>
 <script>
 (function () {
-  var s = document.getElementById('cStep'), t = document.getElementById('cTotal');
+  var b = document.getElementById('cBuild'), s = document.getElementById('cStep');
   var out = document.getElementById('cOut'), bar = document.getElementById('cBar');
-  if (!s || !t) return;
+  if (!b || !s) return;
   function upd() {
-    var step = Math.max(0, parseFloat(s.value) || 0), tot = Math.max(1, parseFloat(t.value) || 1);
+    var tot = parseFloat(b.value) || 1, step = Math.max(0, parseFloat(s.value) || 0);
     if (step > tot) step = tot;
+    s.max = tot;
     var pts = Math.round(step / tot * 15 * 10) / 10;
     bar.style.width = (step / tot * 100) + '%';
     out.innerHTML = 'Build progress: <b>' + pts + ' of 15</b> points' + (step === tot ? ' &middot; every step done!' : '');
   }
-  s.addEventListener('input', upd); t.addEventListener('input', upd); upd();
+  b.addEventListener('change', upd); s.addEventListener('input', upd); upd();
 })();
 </script>
 </body>
