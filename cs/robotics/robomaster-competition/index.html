@@ -7,7 +7,12 @@
   <meta name="description" content="Your crew designs one event in a real RoboMaster competition, programs it, playtests it, and runs it live. CS elective lesson, grades 7 to 12.">
   <link rel="icon" type="image/png" href="../../../images/favicon.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
-  <link rel="stylesheet" href="../../assets/lesson.css">
+  <link rel="stylesheet" href="../../assets/lesson.css?v=20261007">
+
+<style>
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
+</style>
 </head>
 <body>
 
@@ -38,7 +43,7 @@
   </header>
 
   <!-- ============ 1. learn / need ============ -->
-  <section class="slide">
+  <section class="slide" data-tab="Start">
     <h2>What you'll learn</h2>
     <ul>
       <li>How to design a game that is actually fair: clear scoring, a real way to win, rules that hold up when a stranger plays</li>
@@ -74,7 +79,7 @@
 
   <!-- ============ 3. build one enter others ============ -->
   <section class="slide">
-    <h2>Build one game, enter others</h2>
+    <h2 id="rc-open">Build one game, enter others</h2>
     <p><b>You build one game.</b> Your crew designs, builds, and owns exactly one event. It might use a program. It might not. A game like Capture the Flag or Robot Soccer does not need one, and forcing code into a game that does not want it just makes the game worse.</p>
     <p><b>You enter other games too.</b> Between all the games your classmates design, there will be plenty of autonomous ones to enter. Two are guaranteed no matter what anyone builds, because they are already the class you took to get here:</p>
     <div class="twrap"><table>
@@ -88,15 +93,15 @@
   </section>
 
   <!-- ============ 4. crew intro ============ -->
-  <section class="slide">
+  <section class="slide" data-tab="Crew">
     <h2>Your crew and your lead role</h2>
-    <p>High School runs four crews of four. Middle School runs three crews of three. Everyone on a crew participates in everything. On top of that, each student leads one area and is graded on it directly.</p>
-    <div class="callout note">Middle School crews of three double up two roles. The crew decides which two combine, and says so in the Game Design Document.</div>
+    <p>Crews are three or four students. Mr. Krigger sets them for your section. Everyone on a crew participates in everything. On top of that, each student leads one area and is graded on it directly.</p>
+    <div class="callout note">Crews of three double up two roles. The crew decides which two combine, and says so in the Game Design Document.</div>
   </section>
 
   <!-- ============ 5. role table ============ -->
   <section class="slide">
-    <h2>The four roles</h2>
+    <h2 id="rc-roles">The four roles</h2>
     <div class="twrap"><table>
       <thead><tr><th>Role</th><th>What you own</th><th>You owe</th></tr></thead>
       <tbody>
@@ -115,10 +120,11 @@
   </section>
 
   <!-- ============ 6. gdd required ============ -->
-  <section class="slide">
-    <h2>The Game Design Document</h2>
+  <section class="slide" data-tab="Game doc">
+    <h2 id="rc-gdd">The Game Design Document</h2>
     <p>One form, every crew, turned in twice: a draft before Stage 1, a final version after Stage 2. Test for whether a field is finished: could a referee who has never met you run your game from this page alone?</p>
-    <div class="callout note"><b>The first draft is your proposal.</b> Due Wednesday 7 October. Fill in the template with your crew roster and a first try at all six fields, then add one page on the three real competitions you researched. We try events in the gym on Friday 2 October, so bring your ideas to that class and write down what you changed.</div>
+    <div class="callout note"><b>The first draft is your proposal.</b> It is due at the end of your first week on this project; the exact date is on the assignment in Schoology. Fill in the template with your crew roster and a first try at all six fields, then add one page on the three real competitions you researched. Bring your ideas to the first gym session and write down what you changed.</div>
+    <p><a class="tilink" href="files/RoboMaster_GDD_Template.docx">Download the Game Design Document template &rarr;</a> &nbsp; <a class="tilink" href="files/RoboMaster_GDD_Example.pdf">See a filled-in example &rarr;</a></p>
     <ul class="turnin">
       <li><b>Game name and the one line pitch.</b> What the announcer says, what a spectator sees.</li>
       <li><b>Setup.</b> What you build, roughly how big, what it is made of.</li>
@@ -139,30 +145,24 @@
   </section>
 
   <!-- ============ 8. stages ============ -->
-  <section class="slide">
-    <h2>How the competition runs</h2>
+  <section class="slide" data-tab="Compete">
+    <h2 id="rc-stages">How the competition runs</h2>
     <p>Three stages. Each one is bigger than the last, and each one finds problems your rules could not find on their own.</p>
     <div class="twrap"><table>
       <thead><tr><th>Stage</th><th>When</th><th>What happens</th></tr></thead>
       <tbody>
-        <tr><td>1. Inside the class</td><td>Oct 13 to Oct 23</td><td>Each section plays every crew's game within its own section. Expect to change something.</td></tr>
-        <tr><td>2. Class against class</td><td>Oct 26 to Nov 13</td><td>Middle School and High School play each other's games.</td></tr>
-        <tr><td>3. The whole school</td><td>Boo Bash 30 Oct, championship week of Nov 16</td><td>Boo Bash is a public demo booth, students design it. The championship is the real event, staff and other classes enter.</td></tr>
+        <tr><td>1. Inside the class</td><td>First two weeks</td><td>Each section plays every crew's game within its own section. Expect to change something.</td></tr>
+        <tr><td>2. Class against class</td><td>Next two to three weeks</td><td>Middle School and High School play each other's games.</td></tr>
+        <tr><td>3. The whole school</td><td>End of the trimester</td><td>A school showcase. Staff and other classes enter, and you run and referee your game live.</td></tr>
       </tbody>
     </table></div>
     <div class="callout check"><b>Winning a match is worth zero points.</b> Your grade comes from the game you built, the document you wrote, the code you shipped, and the match you ran.</div>
   </section>
 
-  <!-- ============ 8b. boo bash ============ -->
-  <section class="slide">
-    <h2>Boo Bash: propose the booth</h2>
-    <p>Boo Bash, Friday 30 October, is a public demo booth at school. It is not one of the three competition stages and not part of your crew's game. Any student or group can propose an idea: a game, a demo, a station, anything that works for a three hour walk-up crowd of families and little kids.</p>
-    <div class="callout note"><b>Mr. Krigger approves whatever actually runs.</b> Bring him your idea early. The date does not move.</div>
-  </section>
-
+  
   <!-- ============ 9. base and stretch ============ -->
-  <section class="slide">
-    <h2>Base and Stretch</h2>
+  <section class="slide" data-tab="Turn in">
+    <h2 id="rc-stretch">Base and Stretch</h2>
     <div class="tiers">
       <div class="tier base">
         <h4>Base &middot; everyone</h4>
@@ -177,19 +177,50 @@
 
   <!-- ============ 10. turn in ============ -->
   <section class="slide">
+    <p class="daymark">Turn in</p>
     <h2>What you turn in</h2>
+    <p class="bigsay">Two files: your crew&rsquo;s Game Design Document PDF and your own Turn-in Card PDF.</p>
+    <ol>
+      <li><a href="files/RoboMaster_Competition_Turn-in_Card.docx" download><b>Download the Turn-in Card</b></a>. It has one box for each part below. Open it in Google Docs or Word.</li>
+      <li>Fill in each box as soon as you finish that step: paste the screenshot or type the answer.</li>
+      <li>When every box is full, download it as a <b>PDF</b>.</li>
+    </ol>
     <ul class="turnin">
-      <li><b>Game Design Document</b>, final version, all six required fields</li>
-      <li><b>Two playtest logs</b>: date, who played, what broke, what you changed</li>
-      <li><b>Your Open Events program</b>, plus a short clip of it running hands off</li>
-      <li><b>Proof you drove</b>: a photo or clip from a live match</li>
-      <li><b>Reflection</b> (3 to 5 sentences, every student submits their own): what was your role, what did you do, what would you change</li>
+      <li><b>1. Your crew&rsquo;s Game Design Document,</b> final version, all six fields, as a PDF. Every crew member uploads the same file. <a class="tilink" href="#rc-gdd">Game doc &rarr;</a></li>
+      <li><b>2. Two playtest logs on your card:</b> date, who played, what broke, what you changed. <a class="tilink" href="#rc-stages">How it runs &rarr;</a></li>
+      <li><b>3. Your Open Events program on your card:</b> a screenshot of the whole program, plus a photo of it running hands off. <a class="tilink" href="#rc-open">Open Events &rarr;</a></li>
+      <li><b>4. Proof you drove:</b> a photo from a live match, on your card.</li>
+      <li><b>5. Your lead role:</b> what you owned and what you did, on your card. <a class="tilink" href="#rc-roles">The four roles &rarr;</a></li>
+      <li><b>6. Stretch (required for high school, bonus for middle school):</b> which stretch items you did, on your card. <a class="tilink" href="#rc-stretch">Base and Stretch &rarr;</a></li>
+      <li><b>7. Reflection,</b> 3 to 5 sentences, your own: what was your role, what did you do, what would you change?</li>
     </ul>
-    <div class="callout note">Final work is submitted in Schoology. The Game Design Document and playtest logs go in once per crew, the reflection and driving proof go in individually.</div>
+    <div class="callout note"><b>Also upload, in the same submission:</b> a short clip of your program running hands off, if you have one.</div>
+    <div class="callout check"><b>Took this course before?</b> Lead the hardest role on your crew and coach a new student through their first driver run.</div>
   </section>
 
+  <section class="slide">    <p class="daymark">Handing it in</p>
+    <h2>How to hand it in</h2>
+    <div class="tiers">
+      <div class="tier base">
+        <h4>1 &middot; Your work</h4>
+        <ol>
+          <li>Open <b>RoboMaster Competition</b> in Schoology.</li>
+          <li>Click <b>Submit Assignment</b>.</li>
+          <li>Click <b>Upload</b>.</li>
+          <li>Pick your Game Design Document PDF and your Turn-in Card PDF, plus a clip if you have one. Select them all at once if there is more than one.</li>
+          <li>Click <b>Submit</b>.</li>
+        </ol>
+        <div class="callout warn"><b>Upload, not Create.</b> Create only takes typed text, and your file never gets attached. It is the most common way work goes missing.</div>
+      </div>
+      <div class="tier stretch">
+        <h4>2 &middot; The exit ticket</h4>
+        <p>A short quiz in Schoology called <b>RoboMaster Competition, Exit Ticket</b>, taken in class. It is graded on its own. Either order is fine, but both have to be done.</p>
+      </div>
+    </div>
+    <div class="callout note"><b>Check before you leave:</b> open your submission in Schoology and make sure you can see your file. Only typed text there? You clicked Create. Do it again with Upload.</div></section>
+
   <!-- ============ 11. vocabulary ============ -->
-  <section class="slide">
+  <section class="slide" data-tab="Help">
     <h2>Vocabulary</h2>
     <div class="twrap"><table>
       <thead><tr><th>Term</th><th>What it means</th></tr></thead>
@@ -232,6 +263,6 @@
   <p><a href="../../../cs.html">All Computer Science lessons</a></p>
 </footer>
 
-<script src="../../assets/lesson.js"></script>
+<script src="../../assets/lesson.js?v=20261207"></script>
 </body>
 </html>
