@@ -8,6 +8,10 @@
   <link rel="icon" type="image/png" href="../../../images/favicon.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="../../assets/lesson.css?v=20261007">
+<style>
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
+</style>
 </head>
 <body>
 
@@ -98,7 +102,7 @@
 
   <!-- ============ 4. step 2 ============ -->
   <section class="slide">
-    <h2>Step 2: Build a passphrase</h2>
+    <h2 id="ds-passphrase">Step 2: Build a passphrase</h2>
     <p>Length beats cleverness. Every character you add multiplies the work, and multiplying gets out of hand fast, which is the one time that works in your favor.</p>
     <div class="twrap"><table>
       <thead><tr><th>Random characters</th><th>Time to crack by brute force</th></tr></thead>
@@ -175,7 +179,7 @@
   </section>
 
   <section class="slide">
-    <h2>Step 3b: Turn it on, at home</h2>
+    <h2 id="ds-2fa-home">Step 3b: Turn it on, at home</h2>
     <div class="callout flag"><b>Phones stay away in class.</b> Turning on two-factor needs your own phone and your own account, so do the real thing at home tonight. Short on time or no phone at home? The next slide has an in-class version.</div>
     <div class="tiers">
       <div class="tier base">
@@ -192,7 +196,7 @@
   </section>
 
   <section class="slide">
-    <h2>Step 3c: The in-class version</h2>
+    <h2 id="ds-2fa-class">Step 3c: The in-class version</h2>
     <p>No phone needed. If you did the home version, you can skip this and keep going. Tap an answer to see why.</p>
     <div data-widget="choice">
           <p><b>A stranger has your password. What stops them getting in?</b></p>
@@ -236,7 +240,7 @@
 
   <!-- ============ 8. step 4b: the actual activity ============ -->
   <section class="slide">
-    <h2>Now work the inbox</h2>
+    <h2 id="ds-inbox">Now work the inbox</h2>
     <p>Eight messages. Open each one and decide.</p>
     <div data-widget="inbox">
       <script type="application/json">
@@ -417,7 +421,7 @@ response = ask_the_ai(api_key, "explain recursion")</code></pre>
 
   <!-- ============ 14. day 2 step 4a ============ -->
   <section class="slide">
-    <h2>Step 4: Put the secret somewhere safe</h2>
+    <h2 id="ds-secret">Step 4: Put the secret somewhere safe</h2>
     <p>A <code>.env</code> file holds the secrets. It sits next to your code and it never leaves your machine.</p>
     <div class="tiers">
       <div class="tier base">
@@ -448,7 +452,7 @@ api_key = os.getenv("API_KEY")</code></pre>
 
   <!-- ============ 15. stretch, part 1: set up ============ -->
   <section class="slide">
-    <h2>Optional bonus: build it yourself</h2>
+    <h2 id="ds-bonus">Optional bonus: build it yourself</h2>
     <div class="callout flag"><b>This part is optional, for high school and middle school.</b> It is a bonus, not a requirement. You need VS Code for it, so if you do not have VS Code, skip ahead to &ldquo;Before you leave today&rdquo;. You lose nothing by skipping it.</div>
     <p>If you have never opened a terminal before, that is fine. This is written for exactly that.</p>
     <div class="callout note"><b>What a terminal is, in one sentence.</b> A window where you type commands instead of clicking things. That is the whole idea. You are going to type two commands in it.</div>
@@ -579,41 +583,45 @@ print("Loaded key:", os.getenv("API_KEY"))</code></pre>
 
   <!-- ============ 19. turn in ============ -->
   <section class="slide">
-    <h2>What you turn in</h2>
-    <p>The whole list. Every item comes out of an activity you already did. <b>Optional bonus, HS and MS:</b> your terminal screenshot and <code>.gitignore</code> from the Day 2 VS Code part. Skipping it costs you nothing.</p>
+    <h2 id="ds-turn-in-list">What you turn in</h2>
+    <p class="bigsay">One file: your Turn-in Card, saved as a PDF.</p>
+    <ol>
+      <li><a href="files/Digital_Safety_Turn-in_Card.docx" download><b>Download the Turn-in Card</b></a>. It has one box for each part below. Open it in Google Docs or Word.</li>
+      <li>Fill in each box as soon as you finish that step: paste the screenshot or type the answer.</li>
+      <li>When every box is full, download it as a <b>PDF</b> and hand in that one PDF.</li>
+    </ol>
     <ul class="turnin">
-      <li><b>Three passphrases</b> with the crack time the meter gave each one. From Step 2. Never submit a password you actually use.</li>
-      <li><b>Two-factor proof</b>: a screenshot of it turned on, private details blurred, from home. If you cannot do that, your answers to the two in-class questions instead. From Step 3b or 3c.</li>
-      <li><b>Screenshot of your inbox score</b>, plus one sentence on each message you got wrong and what gave it away. From Step 4.</li>
-      <li><b>The secrets answer</b>: which file is safe to post and why. From Day 2 Step 4.</li>
-      <li><b>Reflection</b>, 3 to 5 sentences: what is the biggest security mistake you have been making, and what are you changing?</li>
+      <li><b>1. Three passphrases</b> and the crack time the meter gave each one. Never use a password you really use. <a class="tilink" href="#ds-passphrase">Step 2 &rarr;</a></li>
+      <li><b>2. Two-factor</b>: a screenshot of it turned on, at home, with private details blurred. No phone? Your answers to the two in-class questions instead. <a class="tilink" href="#ds-2fa-home">Step 3b &rarr;</a> <a class="tilink" href="#ds-2fa-class">Step 3c &rarr;</a></li>
+      <li><b>3. Your inbox score</b>: a screenshot, plus one sentence for each message you got wrong saying what gave it away. <a class="tilink" href="#ds-inbox">The inbox &rarr;</a></li>
+      <li><b>4. The secrets answer</b>: which file is safe to post, and why, in one or two sentences. <a class="tilink" href="#ds-secret">Day 2, Step 4 &rarr;</a></li>
+      <li><b>5. Reflection</b>, 3 to 5 sentences: what is the biggest security mistake you have been making, and what are you changing?</li>
     </ul>
-    <div class="callout note"><b>Tick the boxes as you go.</b> This page remembers them on your own device. The next screen shows exactly how to hand it in.</div>
+    <div class="tiers">
+      <div class="tier stretch">
+        <h4>Bonus box &middot; optional for everyone, required for returning students</h4>
+        <p>A screenshot of your terminal printing the key, and a screenshot of your <code>.gitignore</code>. <a class="tilink" href="#ds-bonus">Optional bonus &rarr;</a></p>
+        <p>Took this course before? You do parts 1, 3 and 5, plus the bonus box, and you help two classmates with theirs.</p>
+      </div>
+    </div>
   </section>
 
   <!-- ============ how to hand it in ============ -->
   <section class="slide">
     <p class="daymark">Handing it in</p>
-    <h2>Two things to hand in, not one</h2>
+    <h2>Two things to finish, not one</h2>
     <div class="tiers">
       <div class="tier base">
-        <h4>1 &middot; The assignment</h4>
-        <p>Everything on the previous screen goes here, as file uploads.</p>
-        <ol>
-          <li>Open <b>Digital Safety and Secrets</b> in Schoology</li>
-          <li>Click <b>Submit Assignment</b></li>
-          <li>Click <b>Upload</b></li>
-          <li>Select all your files at once, then <b>Submit</b></li>
-        </ol>
-        <div class="callout warn"><b>Do not click "Create".</b> Create is for typing text and will not let you attach a screenshot. Upload is the one you want. This is the single most common way work gets lost.</div>
+        <h4>1 &middot; Your Turn-in Card</h4>
+        <p>One PDF, uploaded to the <b>Digital Safety and Secrets</b> assignment in Schoology: <b>Submit Assignment</b>, then <b>Upload</b>, pick the PDF, <b>Submit</b>.</p>
+        <div class="callout warn"><b>Upload, not Create.</b> Create only takes typed text, and your file never gets attached.</div>
       </div>
       <div class="tier stretch">
         <h4>2 &middot; The exit ticket</h4>
-        <p>A separate item in Schoology, taken in class. It is a short quiz on this lesson, and it is graded on its own.</p>
-        <p>You can submit the assignment and take the exit ticket in either order, but both have to be done.</p>
+        <p>A short quiz in Schoology, taken in class. It is graded on its own.</p>
       </div>
     </div>
-    <div class="callout note"><b>Name your files so they make sense.</b> <code>passphrases.png</code> tells Mr. Krigger what he is opening. <code>Screenshot 2026-09-14 at 9.03.11 AM.png</code> does not.</div>
+    <div class="callout note"><b>Check before you leave:</b> open your submission in Schoology and make sure you can see your PDF. If you see only typed text, you clicked Create. Do it again with Upload.</div>
   </section>
 
   <!-- ============ 20. vocabulary ============ -->
@@ -666,7 +674,7 @@ print("Loaded key:", os.getenv("API_KEY"))</code></pre>
   <p><a href="../../../cs.html">All Computer Science lessons</a></p>
 </footer>
 
-<script src="../../assets/lesson.js?v=20261007"></script>
+<script src="../../assets/lesson.js?v=20261207"></script>
 <script src="../../assets/lesson-widgets.js?v=20261007"></script>
 </body>
 </html>

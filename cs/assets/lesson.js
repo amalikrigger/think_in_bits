@@ -338,6 +338,32 @@
     activeTab = want;
   }
 
+  /* ---------- in-page links (Read mode) ----------
+     <a href="#t-day-2"> opens that tab. <a href="#some-id"> opens the tab that
+     holds the element with that id, then scrolls to it. Used by Turn in lists
+     so each item links to the step where it is made. */
+  document.addEventListener('click', function (e) {
+    if (presenting || !groups.length) return;
+    var a = e.target.closest && e.target.closest('a[href^="#"]');
+    if (!a) return;
+    var h = a.getAttribute('href').slice(1);
+    if (!h) return;
+    if (h.indexOf('t-') === 0) {
+      for (var g = 0; g < groups.length; g++) {
+        if (groups[g].slug === h.slice(2)) { e.preventDefault(); selectTab(g, { scroll: true, hash: true }); return; }
+      }
+      return;
+    }
+    var el = document.getElementById(h);
+    if (!el) return;
+    var p = el.closest('.slide, .lesson-head');
+    var pi = panels.indexOf(p);
+    if (pi < 0) return;
+    e.preventDefault();
+    selectTab(tabOf(pi), { hash: true });
+    el.scrollIntoView({ block: 'start' });
+  });
+
   var saved = null;
   try { saved = localStorage.getItem(STORE); } catch (e) {}
   // Read is the default. Students outnumber presenters.

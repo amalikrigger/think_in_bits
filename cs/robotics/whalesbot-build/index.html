@@ -429,7 +429,7 @@ body.present .cover { width: 22vw; }
   <p><a href="../../../cs.html">All Computer Science lessons</a></p>
 </footer>
 
-<script src="../../assets/lesson.js?v=20261110"></script>
+<script src="../../assets/lesson.js?v=20261207"></script>
 <script src="../../assets/lesson-widgets.js?v=20261110"></script>
 <script>
 (function () {
@@ -445,19 +445,6 @@ body.present .cover { width: 22vw; }
   }
   t.addEventListener('input', upd); s.addEventListener('input', upd); upd();
 })();
-</script>
-<script>
-/* In-page links like href="#t-build" switch to that tab. */
-document.addEventListener('click', function (e) {
-  var a = e.target.closest && e.target.closest('a[href^="#t-"]');
-  if (!a) return;
-  var want = a.getAttribute('href').slice(3);
-  var slug = function (t) { return String(t).toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, ''); };
-  var btns = document.querySelectorAll('.tabbar button');
-  for (var i = 0; i < btns.length; i++) {
-    if (slug(btns[i].textContent) === want) { e.preventDefault(); btns[i].click(); return; }
-  }
-});
 </script>
 </body>
 </html>
