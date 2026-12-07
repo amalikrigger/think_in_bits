@@ -8,6 +8,11 @@
   <link rel="icon" type="image/png" href="../../../images/favicon.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="../../assets/lesson.css?v=20261007">
+
+<style>
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
+</style>
 </head>
 <body>
 
@@ -390,7 +395,7 @@ app.run(host=&quot;0.0.0.0&quot;, port=8000)</code></pre>
   </section>
 
   <section class="slide">
-    <h2>Steps 3 and 4: Run it, then hand somebody the address</h2>
+    <h2 id="cw-address">Steps 3 and 4: Run it, then hand somebody the address</h2>
 <pre><code>source ~/YOURNAME/pihealth/bin/activate
 python3 ~/YOURNAME/site_server.py</code></pre>
     <p>Check <code>http://localhost:8000</code> on the Pi first, then get your Pi's address:</p>
@@ -444,7 +449,7 @@ python3 ~/YOURNAME/site_server.py</code></pre>
   </section>
 
   <section class="slide">
-    <h2>Step 2: Write the explanation</h2>
+    <h2 id="cw-explain">Step 2: Write the explanation</h2>
     <p>The capstone asks for a written document. Cover:</p>
     <ul>
       <li><b>What it does.</b> Plain words, no jargon you would have to explain</li>
@@ -505,14 +510,14 @@ def random_item():
   </section>
 
   <section class="slide">
-    <h2>Taking your screenshots</h2>
+    <h2 id="cw-shots">Taking your screenshots</h2>
     <p><b>On the Pi.</b> Press <kbd>Print Screen</kbd>. If nothing happens, open <b>Menu &rarr; Accessories</b> and look for <b>Screenshot</b>. Rename it <code>yourname-chess-pi.png</code> and drag it into your <code>YOURNAME</code> folder so it travels with your project.</p>
     <p><b>On a lab computer.</b> Load your site from the Pi's address. Mac is <kbd>Cmd</kbd>+<kbd>Shift</kbd>+<kbd>4</kbd>, then drag a box. Windows is <kbd>Windows</kbd>+<kbd>Shift</kbd>+<kbd>S</kbd>, then drag a box and paste it into any app to save. Name it <code>yourname-chess-on-lab-computer.png</code>.</p>
     <div class="callout warn"><b>Make sure the address bar is in the shot.</b> Your screenshot has to prove <i>where</i> the page was loaded from, not just that a page loaded.</div>
   </section>
 
   <section class="slide">
-    <h2>Pack your project into one file</h2>
+    <h2 id="cw-zip">Pack your project into one file</h2>
     <p>A project has many files. Pack them into one zip so you only send one thing. Run this in the Terminal. Change <code>yourname</code> and <code>chess</code> to yours.</p>
 <pre data-label="Type in the Terminal"><code>cd ~/YOURNAME &amp;&amp; python3 -m zipfile -c yourname-chess.zip chess site_server.py</code></pre>
     <p>Check it is there, along with your Pi screenshot:</p>
@@ -577,24 +582,40 @@ def random_item():
   </section>
 
   <section class="slide">
-    <h2>What you hand in</h2>
+    <p class="daymark">Turn in</p>
+    <h2>What you turn in</h2>
+    <p class="bigsay">Two files: your zip and your Turn-in Card PDF.</p>
+    <ol>
+      <li><a href="files/Capstone_Web_Project_Turn-in_Card.docx" download><b>Download the Turn-in Card</b></a>. It has one box for each part below. Open it in Google Docs or Word.</li>
+      <li>Fill in each box as soon as you finish that step: paste the screenshot or type the answer.</li>
+      <li>When every box is full, download it as a <b>PDF</b>.</li>
+    </ol>
     <ul class="turnin">
-      <li><b>Your working code</b> &mdash; the whole project folder, every file it needs to run, packed in the zip</li>
-      <li><code>site_server.py</code> &mdash; the script that hosted it, also in the zip</li>
-      <li>The address it was served at, like <code>http://10.0.4.71:8000</code></li>
-      <li>A screenshot of it running on a device that is not the Pi, address bar visible</li>
+      <li><b>1. Your zip:</b> the whole project folder plus site_server.py, packed into one file. <a class="tilink" href="#cw-zip">Pack it &rarr;</a></li>
+      <li><b>2. The address</b> it was served at, like http://10.0.4.71:8000, written on your card. <a class="tilink" href="#cw-address">Run it &rarr;</a></li>
+      <li><b>3. Two screenshots on your card:</b> it running on a device that is not the Pi (address bar showing), and your project folder on the Pi. <a class="tilink" href="#cw-shots">Take them &rarr;</a></li>
+      <li><b>4. Your written explanation,</b> on your card. If you followed a tutorial: which one, a link, and what you built that it did not. <a class="tilink" href="#cw-explain">Write it &rarr;</a></li>
     </ul>
+    <div class="callout note"><b>Both parts are required.</b> Code with no explanation, or an explanation with no code, is incomplete.</div>
   </section>
 
   <section class="slide">
-    <h2>What you hand in, continued</h2>
-    <ul class="turnin">
-      <li>A screenshot of your project folder on the Pi</li>
-      <li>Your written explanation, the sections above</li>
-      <li>If you followed a tutorial: which one, a link, and what you built that it did not</li>
-      <li>The filled-in submission template, posted in Schoology under this capstone</li>
-    </ul>
-    <div class="callout warn">Submissions with a written explanation but no working code, or code but no explanation, are incomplete. Both parts are required.</div>
+    <p class="daymark">Handing it in</p>
+    <h2>How to hand it in</h2>
+    <div class="tiers">
+      <div class="tier base">
+        <h4>1 &middot; Your work</h4>
+        <ol>
+          <li>Open <b>Capstone Web Project</b> in Schoology.</li>
+          <li>Click <b>Submit Assignment</b>.</li>
+          <li>Click <b>Upload</b>.</li>
+          <li>Pick your zip and your Turn-in Card PDF. Select them all at once if there is more than one.</li>
+          <li>Click <b>Submit</b>.</li>
+        </ol>
+        <div class="callout warn"><b>Upload, not Create.</b> Create only takes typed text, and your file never gets attached. It is the most common way work goes missing.</div>
+      </div>
+    </div>
+    <div class="callout note"><b>Check before you leave:</b> open your submission in Schoology and make sure you can see your file. Only typed text there? You clicked Create. Do it again with Upload.</div>
   </section>
 
   <section class="slide" data-tab="Help">
@@ -679,7 +700,7 @@ def random_item():
   <p><a href="../../../cs.html">All Computer Science lessons</a></p>
 </footer>
 
-<script src="../../assets/lesson.js?v=20261007"></script>
+<script src="../../assets/lesson.js?v=20261207"></script>
 <script src="../../assets/lesson-widgets.js?v=20261007"></script>
 </body>
 </html>

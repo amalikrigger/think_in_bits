@@ -60,6 +60,11 @@ body.present .draftnote { display: none; }
 .ink { fill: #1d2b4f; }
 body.present .why .pane { max-height: 18vh; }
 </style>
+
+<style>
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
+</style>
 </head>
 <body>
 
@@ -326,7 +331,7 @@ difference() {
   <!-- ============ PICK IT ============ -->
   <section class="slide" data-tab="Pick yours">
     <p class="daymark">Pick yours</p>
-    <h2>Where your model comes from</h2>
+    <h2 id="ep-source">Where your model comes from</h2>
     <p class="goal"><strong>Goal:</strong> find or make one model that passes the checks on the next panel.</p>
     <div class="twrap"><table>
       <thead><tr><th>Source</th><th>How</th><th>Age rule</th></tr></thead>
@@ -344,7 +349,7 @@ difference() {
   </section>
 
   <section class="slide">
-    <h2>Check it will print</h2>
+    <h2 id="ep-check">Check it will print</h2>
     <ul class="turnin">
       <li>Fits in <b>50 mm</b> on every side for the Formlabs, or <b>80 mm</b> for the MakerBot. Bigger only with Mr. Krigger's yes</li>
       <li>Prints in <b>2 hours or less</b></li>
@@ -371,25 +376,40 @@ difference() {
   </section>
 
   <section class="slide">
+    <p class="daymark">Turn in</p>
     <h2>What you turn in</h2>
+    <p class="bigsay">One file: your Turn-in Card, saved as a PDF.</p>
+    <ol>
+      <li><a href="files/Easy_3D_Print_Turn-in_Card.docx" download><b>Download the Turn-in Card</b></a>. It has one box for each part below. Open it in Google Docs or Word.</li>
+      <li>Fill in each box as soon as you finish that step: paste the screenshot or type the answer.</li>
+      <li>When every box is full, download it as a <b>PDF</b>.</li>
+    </ol>
     <ul class="turnin">
-      <li><b>Your STL</b>, the <b>link</b> to the model, or the <b>picture</b> you gave Mr. Krigger for Tripo3D</li>
-      <li><b>A photo</b> of the finished print</li>
-      <li><b>One sentence:</b> which printer or resin, and why it fits your model. Stretch: what you changed</li>
-      <li><b>Crews:</b> everyone uploads their own copy and lists the crew</li>
+      <li><b>1. Your model:</b> the link to it, or say "Mr. Krigger made it from my picture". Also upload the STL if you have one. <a class="tilink" href="#ep-source">Pick yours &rarr;</a></li>
+      <li><b>2. A photo of the finished print.</b> </li>
+      <li><b>3. One sentence:</b> which printer or resin, and why it fits your model. Stretch: what you changed. <a class="tilink" href="#ep-check">Check it will print &rarr;</a></li>
     </ul>
-    <div class="callout note"><b>Already printed something for Make Something Real or your capstone?</b> It counts here too. Upload the same files to both.</div>
+    <div class="callout note"><b>Also upload, in the same submission:</b> your STL file, if you have one.</div>
+    <div class="callout note"><b>Crews:</b> everyone uploads their own card and lists the crew. <b>Already printed for Make Something Real or your capstone?</b> It counts here too: upload the same card to both.</div>
   </section>
 
   <section class="slide">
     <p class="daymark">Handing it in</p>
-    <h2>Upload it in Schoology</h2>
-    <ol>
-      <li>Open <b>Easy 3D Print</b> in Schoology</li>
-      <li>Click <b>Submit Assignment</b>, then <b>Upload</b></li>
-      <li>Select your file and your photo at once, type your sentence, then <b>Submit</b></li>
-    </ol>
-    <div class="callout warn"><b>Do not click "Create".</b> Create is for typing text and will not let you attach a file. Upload is the one you want.</div>
+    <h2>How to hand it in</h2>
+    <div class="tiers">
+      <div class="tier base">
+        <h4>1 &middot; Your work</h4>
+        <ol>
+          <li>Open <b>Easy 3D Print</b> in Schoology.</li>
+          <li>Click <b>Submit Assignment</b>.</li>
+          <li>Click <b>Upload</b>.</li>
+          <li>Pick your Turn-in Card PDF, and your STL file if you have one. Select them all at once if there is more than one.</li>
+          <li>Click <b>Submit</b>.</li>
+        </ol>
+        <div class="callout warn"><b>Upload, not Create.</b> Create only takes typed text, and your file never gets attached. It is the most common way work goes missing.</div>
+      </div>
+    </div>
+    <div class="callout note"><b>Check before you leave:</b> open your submission in Schoology and make sure you can see your file. Only typed text there? You clicked Create. Do it again with Upload.</div>
   </section>
 
   <!-- ============ HELP ============ -->
@@ -431,7 +451,7 @@ difference() {
   <p><a href="../../../cs.html">All Computer Science lessons</a></p>
 </footer>
 
-<script src="../../assets/lesson.js?v=20261110"></script>
+<script src="../../assets/lesson.js?v=20261207"></script>
 <script src="../../assets/lesson-widgets.js?v=20261110"></script>
 </body>
 </html>

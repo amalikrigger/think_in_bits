@@ -60,6 +60,11 @@ body.present .draftnote { display: none; }
 .ink { fill: #1d2b4f; }
 body.present .why .pane { max-height: 18vh; }
 </style>
+
+<style>
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
+</style>
 </head>
 <body>
 
@@ -428,7 +433,7 @@ body.present .why .pane { max-height: 18vh; }
   </section>
 
   <section class="slide">
-    <h2>Step 1: Turn your picture into an SVG</h2>
+    <h2 id="lz-svg">Step 1: Turn your picture into an SVG</h2>
     <p>Only needed if you want it <b>cut</b> (a cut-out or a stencil). Engravings and stamps work straight from a PNG or JPG. Pick whichever way is easier for you.</p>
     <div class="tiers">
       <div class="tier base">
@@ -464,7 +469,7 @@ body.present .why .pane { max-height: 18vh; }
   </section>
 
   <section class="slide">
-    <h2>Step 3: Get it to Mr. Krigger</h2>
+    <h2 id="lz-send">Step 3: Get it to Mr. Krigger</h2>
     <p>Two ways, whichever is easier:</p>
     <ul>
       <li><b>Upload it</b> to the assignment in Schoology.</li>
@@ -474,7 +479,7 @@ body.present .why .pane { max-height: 18vh; }
   </section>
 
   <section class="slide">
-    <h2>Step 4: Use it</h2>
+    <h2 id="lz-use">Step 4: Use it</h2>
     <div class="twrap"><table>
       <thead><tr><th>You made</th><th>How to use it</th></tr></thead>
       <tbody>
@@ -516,26 +521,39 @@ body.present .why .pane { max-height: 18vh; }
   </section>
 
   <section class="slide">
+    <p class="daymark">Turn in</p>
     <h2>What you turn in</h2>
+    <p class="bigsay">Two files: your Turn-in Card PDF and your design file.</p>
+    <ol>
+      <li><a href="files/Laser_Turn-in_Card.docx" download><b>Download the Turn-in Card</b></a>. It has one box for each part below. Open it in Google Docs or Word.</li>
+      <li>Fill in each box as soon as you finish that step: paste the screenshot or type the answer.</li>
+      <li>When every box is full, download it as a <b>PDF</b>.</li>
+    </ol>
     <ul class="turnin">
-      <li><b>Your design file</b> (SVG, PNG or JPG)</li>
-      <li><b>A photo</b> of the finished piece. For a stencil or a stamp, a photo of something you painted with it</li>
-      <li><b>One sentence:</b> which kind you made, and why it fit your design. Stretch: what you changed</li>
-      <li><b>Crews:</b> everyone turns in their own copy and lists the crew</li>
+      <li><b>1. Your design file:</b> the SVG, PNG or JPG you sent to Mr. Krigger to cut. Upload it with your card. <a class="tilink" href="#lz-svg">Step 1 &rarr;</a></li>
+      <li><b>2. A photo of the finished piece.</b> For a stencil or a stamp, a photo of something you painted or printed with it. <a class="tilink" href="#lz-use">Step 4 &rarr;</a></li>
+      <li><b>3. One sentence:</b> which kind you made, and why it fit your design. Stretch: what you changed.</li>
     </ul>
-    <div class="callout note"><b>Tick the boxes as you go.</b> This page remembers them on your own device.</div>
+    <div class="callout note"><b>Crews:</b> everyone uploads their own card and lists the crew.</div>
   </section>
 
   <section class="slide">
     <p class="daymark">Handing it in</p>
-    <h2>Upload it in Schoology</h2>
-    <ol>
-      <li>Open <b>Laser: Stencil or Engrave</b> in Schoology.</li>
-      <li>Click <b>Submit Assignment</b>, then <b>Upload</b>.</li>
-      <li>Select your file and your photo together, type your sentence, then click <b>Submit</b>.</li>
-    </ol>
-    <div class="callout warn"><b>Do not click "Create".</b> Create is for typing text and will not let you attach a file. Upload is the one you want.</div>
-    <p>Already emailed your design to Mr. Krigger? You still upload the photo and your sentence here.</p>
+    <h2>How to hand it in</h2>
+    <div class="tiers">
+      <div class="tier base">
+        <h4>1 &middot; Your work</h4>
+        <ol>
+          <li>Open <b>Laser: Stencil or Engrave</b> in Schoology.</li>
+          <li>Click <b>Submit Assignment</b>.</li>
+          <li>Click <b>Upload</b>.</li>
+          <li>Pick your Turn-in Card PDF and your design file. Select them all at once if there is more than one.</li>
+          <li>Click <b>Submit</b>.</li>
+        </ol>
+        <div class="callout warn"><b>Upload, not Create.</b> Create only takes typed text, and your file never gets attached. It is the most common way work goes missing.</div>
+      </div>
+    </div>
+    <div class="callout note"><b>Check before you leave:</b> open your submission in Schoology and make sure you can see your file. Only typed text there? You clicked Create. Do it again with Upload. <b>Emailed your design to Mr. Krigger for cutting?</b> That is only so he can cut it. You still upload your card and the file here.</div>
   </section>
 
   <section class="slide">
@@ -587,7 +605,7 @@ body.present .why .pane { max-height: 18vh; }
   <p><a href="../../../cs.html">All Computer Science lessons</a></p>
 </footer>
 
-<script src="../../assets/lesson.js?v=20261110"></script>
+<script src="../../assets/lesson.js?v=20261207"></script>
 <script src="../../assets/lesson-widgets.js?v=20261110"></script>
 </body>
 </html>

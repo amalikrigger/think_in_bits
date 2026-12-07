@@ -8,6 +8,11 @@
   <link rel="icon" type="image/png" href="../../../images/favicon.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="../../assets/lesson.css?v=20261007">
+
+<style>
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
+</style>
 </head>
 <body>
 
@@ -149,7 +154,7 @@
   </section>
 
   <section class="slide">
-    <h2>Step 4: The Circle mission</h2>
+    <h2 id="nv-circle">Step 4: The Circle mission</h2>
     <p>Here is the job. Your program must:</p>
     <ol>
       <li><b>Start</b> with the robot sitting on the tape X, with its LED set to a color you pick.</li>
@@ -265,7 +270,7 @@ set chassis (all) LED color to (red) and effect to (solid)</code></pre>
   </section>
 
   <section class="slide">
-    <h2>Step 3: All five numbers</h2>
+    <h2 id="nv-numbers">Step 3: All five numbers</h2>
     <p>Now do the rest. Numbers 1 through 5 each get their own color. <b>You pick the colors.</b> They only have to be five different ones, so that you can tell them apart from across the room.</p>
     <div class="twrap"><table>
       <thead><tr><th>Show this card</th><th>The robot turns this color</th></tr></thead>
@@ -360,7 +365,7 @@ set chassis (all) LED color to (red) and effect to (solid)</code></pre>
   </section>
 
   <section class="slide">
-    <h2>Step 3: Build and tune it</h2>
+    <h2 id="nv-figure8">Step 3: Build and tune it</h2>
     <ol>
       <li>Build loop one. Run it from the X. Does it clear the first table?</li>
       <li>Add the crossing. Run it. Is the robot lined up for the second loop?</li>
@@ -381,7 +386,7 @@ set chassis (all) LED color to (red) and effect to (solid)</code></pre>
   </section>
 
   <section class="slide">
-    <h2>Bonus task: Rainbow</h2>
+    <h2 id="nv-rainbow">Bonus task: Rainbow</h2>
     <p>Figure 8 done early, or just want a victory lap? Make the robot cycle through colors like a rainbow. <b>This one is not graded.</b> It is a bonus task you can do for the fun of it, and for the pleasure of showing Mr. Krigger.</p>
     <div class="callout note"><b>The job:</b> the robot's light changes through <b>at least 4 colors in a row</b>, one after another, in an order you choose. You pick the colors. Red, orange, yellow, green, blue, purple is a classic. Nobody is stopping you from doing something stranger.</div>
     <ul>
@@ -420,40 +425,46 @@ set chassis (all) LED color to (red) and effect to (solid)</code></pre>
   </section>
 
   <section class="slide">
+    <p class="daymark">Turn in</p>
     <h2>What you turn in</h2>
-    <p>Everything on this list comes out of something you already built. Your own work, from your own turn on the iPad.</p>
+    <p class="bigsay">One file: your Turn-in Card, saved as a PDF.</p>
+    <ol>
+      <li><a href="files/RoboMaster_Navigate_Turn-in_Card.docx" download><b>Download the Turn-in Card</b></a>. It has one box for each part below. Open it in Google Docs or Word.</li>
+      <li>Fill in each box as soon as you finish that step: paste the screenshot or type the answer.</li>
+      <li>When every box is full, download it as a <b>PDF</b>.</li>
+    </ol>
     <ul class="turnin">
-      <li><b>The Circle code.</b> A screenshot of your whole Scratch program. Show every block.</li>
-      <li><b>The Number Lights code.</b> A screenshot of the whole program.</li>
-      <li><b>The Figure 8 code.</b> A screenshot of the whole program.</li>
-      <li><b>If you did a Stretch:</b> a screenshot of that code, and a sentence saying which one it is</li>
-      <li><b>Reflection</b>, 3 to 5 sentences: which mission was hardest, what you changed to fix it, and what you would do differently if you started again</li>
+      <li><b>1. The Circle code:</b> a screenshot of your whole program, every block showing. <a class="tilink" href="#nv-circle">Day 1, Step 4 &rarr;</a></li>
+      <li><b>2. The Number Lights code:</b> a screenshot of the whole program. <a class="tilink" href="#nv-numbers">Day 2, Step 3 &rarr;</a></li>
+      <li><b>3. The Figure 8 code:</b> a screenshot of the whole program. <a class="tilink" href="#nv-figure8">Day 3, Step 3 &rarr;</a></li>
+      <li><b>4. Stretch, if you did one:</b> a screenshot of that code and one sentence saying which one it is. <a class="tilink" href="#nv-rainbow">Rainbow &rarr;</a></li>
+      <li><b>5. Reflection,</b> 3 to 5 sentences: which mission was hardest, what you changed to fix it, and what you would do differently.</li>
     </ul>
-    <div class="callout note"><b>Tick the boxes as you go.</b> This page remembers them on your own device. The next screen shows exactly how to hand it in.</div>
+    <div class="callout check"><b>Took this course before?</b> Do parts 3, 4 and 5, and coach your crew through the Circle.</div>
+    <div class="callout note"><b>Crews share a robot, but everyone hands in their own card</b> with code from their own turn on the iPad.</div>
   </section>
 
   <section class="slide">
     <p class="daymark">Handing it in</p>
-    <h2>Two things to hand in, not one</h2>
+    <h2>How to hand it in</h2>
     <div class="tiers">
       <div class="tier base">
-        <h4>1 &middot; The assignment</h4>
-        <p>Your code screenshots and your reflection go here, as file uploads.</p>
+        <h4>1 &middot; Your work</h4>
         <ol>
-          <li>Open <b>RoboMaster: Navigate the Room</b> in Schoology</li>
-          <li>Click <b>Submit Assignment</b></li>
-          <li>Click <b>Upload</b></li>
-          <li>Select all your files at once, then <b>Submit</b></li>
+          <li>Open <b>RoboMaster: Navigate the Room</b> in Schoology.</li>
+          <li>Click <b>Submit Assignment</b>.</li>
+          <li>Click <b>Upload</b>.</li>
+          <li>Pick your Turn-in Card PDF. Select them all at once if there is more than one.</li>
+          <li>Click <b>Submit</b>.</li>
         </ol>
-        <div class="callout warn"><b>Do not click "Create".</b> Create is for typing text and will not let you attach a screenshot. Upload is the one you want. This is the most common way work gets lost.</div>
+        <div class="callout warn"><b>Upload, not Create.</b> Create only takes typed text, and your file never gets attached. It is the most common way work goes missing.</div>
       </div>
       <div class="tier stretch">
         <h4>2 &middot; The exit ticket</h4>
-        <p>A separate item in Schoology, taken in class. It is a short quiz on this lesson, and it is graded on its own.</p>
-        <p>You can do the assignment and the exit ticket in either order, but both have to be done.</p>
+        <p>A short quiz in Schoology called <b>RoboMaster: Navigate the Room, Exit Ticket</b>, taken in class. It is graded on its own. Either order is fine, but both have to be done.</p>
       </div>
     </div>
-    <div class="callout note"><b>Name your files so they make sense.</b> <code>figure8_code.png</code> tells Mr. Krigger what he is opening. A file called <code>IMG_4417.png</code> does not.</div>
+    <div class="callout note"><b>Check before you leave:</b> open your submission in Schoology and make sure you can see your file. Only typed text there? You clicked Create. Do it again with Upload.</div>
   </section>
 
   <section class="slide">
@@ -516,7 +527,7 @@ set chassis (all) LED color to (red) and effect to (solid)</code></pre>
   <p><a href="../../../cs.html">All Computer Science lessons</a></p>
 </footer>
 
-<script src="../../assets/lesson.js?v=20261007"></script>
+<script src="../../assets/lesson.js?v=20261207"></script>
 <script src="../../assets/lesson-widgets.js?v=20261007"></script>
 </body>
 </html>

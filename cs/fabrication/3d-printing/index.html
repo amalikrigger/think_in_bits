@@ -8,6 +8,11 @@
   <link rel="icon" type="image/png" href="../../../images/favicon.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="../../assets/lesson.css?v=20261019">
+
+<style>
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
+</style>
 </head>
 <body>
 
@@ -284,7 +289,7 @@
   </section>
 
   <section class="slide">
-    <h2>Step 4: Design rules, then save it</h2>
+    <h2 id="p3-save">Step 4: Design rules, then save it</h2>
     <div class="twrap"><table>
       <thead><tr><th>Rule</th><th>Why</th></tr></thead>
       <tbody>
@@ -516,7 +521,7 @@
   </section>
 
   <section class="slide">
-    <h2>Step 1: Fill in your Print Card</h2>
+    <h2 id="p3-card">Step 1: Fill in your Print Card</h2>
     <p>One page about your prints, like the card next to an object in a museum.</p>
     <div class="twrap"><table>
       <thead><tr><th>Box</th><th>What goes in it</th></tr></thead>
@@ -667,35 +672,43 @@ translate([12, 6, 3]) linear_extrude(1) text("VI", size = 8);</code></pre>
   </section>
 
   <section class="slide">
+    <p class="daymark">Turn in</p>
     <h2>What you turn in</h2>
+    <p class="bigsay">Two files: your Print Card PDF and your Print 2 STL. And both prints, shown in class.</p>
+    <ol>
+      <li><a href="files/3D_Print_Card.docx" download><b>Download the Turn-in Card</b></a>. It has one box for each part below. Open it in Google Docs or Word.</li>
+      <li>Fill in each box as soon as you finish that step: paste the screenshot or type the answer.</li>
+      <li>When every box is full, download it as a <b>PDF</b>.</li>
+    </ol>
     <ul class="turnin">
-      <li><b>Print 1 and Print 2</b>, shown to Mr. Krigger in class</li>
-      <li><b>Print 2's STL file</b></li>
-      <li><b>Your Print Card</b>, as a PDF or a clear photo, with photos of both prints</li>
+      <li><b>1. Both prints,</b> shown to Mr. Krigger in class. Nothing to upload for this part.</li>
+      <li><b>2. Your Print Card,</b> filled in, with photos of both prints. This is your Turn-in Card. <a class="tilink" href="#p3-card">Day 4, Step 1 &rarr;</a></li>
+      <li><b>3. Print 2&rsquo;s STL file,</b> the file you exported from Tinkercad. <a class="tilink" href="#p3-save">Day 2, Step 4 &rarr;</a></li>
     </ul>
-    <div class="callout note"><b>No slide deck, no printer guide.</b> The prints and the card are the work. Tick the boxes as you go. This page remembers them on your own device.</div>
+    <div class="callout check"><b>Took this course before?</b> Your Print 2 must fix a real problem in the lab or at school, and your card says who it is for.</div>
   </section>
 
   <section class="slide">
     <p class="daymark">Handing it in</p>
-    <h2>Two things to hand in, not one</h2>
+    <h2>How to hand it in</h2>
     <div class="tiers">
       <div class="tier base">
-        <h4>1 &middot; The assignment</h4>
-        <p>Your Print Card and Print 2's STL go here, as file uploads.</p>
+        <h4>1 &middot; Your work</h4>
         <ol>
-          <li>Open <b>3D Printing: Make Something Real</b> in Schoology</li>
-          <li>Click <b>Submit Assignment</b>, then <b>Upload</b></li>
-          <li>Select all your files at once, then <b>Submit</b></li>
+          <li>Open <b>3D Printing: Make Something Real</b> in Schoology.</li>
+          <li>Click <b>Submit Assignment</b>.</li>
+          <li>Click <b>Upload</b>.</li>
+          <li>Pick your Print Card PDF and your Print 2 STL file. Select them all at once if there is more than one.</li>
+          <li>Click <b>Submit</b>.</li>
         </ol>
-        <div class="callout warn"><b>Do not click "Create".</b> Create is for typing text and will not let you attach a file. Upload is the one you want.</div>
+        <div class="callout warn"><b>Upload, not Create.</b> Create only takes typed text, and your file never gets attached. It is the most common way work goes missing.</div>
       </div>
       <div class="tier stretch">
         <h4>2 &middot; The exit ticket</h4>
-        <p>A separate item in Schoology, taken in class. A short quiz on this lesson, safety included, graded on its own.</p>
+        <p>A short quiz in Schoology called <b>3D Printing: Make Something Real, Exit Ticket</b>, taken in class. It is graded on its own. Either order is fine, but both have to be done.</p>
       </div>
     </div>
-    <div class="callout note"><b>Name your files so they make sense.</b> <code>HS-JK-print2.stl</code> and <code>HS-JK-printcard.pdf</code> tell Mr. Krigger what he is opening. <code>IMG_4417.jpg</code> does not.</div>
+    <div class="callout note"><b>Check before you leave:</b> open your submission in Schoology and make sure you can see your file. Only typed text there? You clicked Create. Do it again with Upload.</div>
   </section>
 
   <section class="slide">
@@ -772,7 +785,7 @@ translate([12, 6, 3]) linear_extrude(1) text("VI", size = 8);</code></pre>
   <p><a href="../../../cs.html">All Computer Science lessons</a></p>
 </footer>
 
-<script src="../../assets/lesson.js?v=20261019"></script>
+<script src="../../assets/lesson.js?v=20261207"></script>
 <script src="../../assets/lesson-widgets.js?v=20261019"></script>
 </body>
 </html>

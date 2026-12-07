@@ -8,6 +8,11 @@
   <link rel="icon" type="image/png" href="../../../images/favicon.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="../../assets/lesson.css?v=20261007">
+
+<style>
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
+</style>
 </head>
 <body>
 
@@ -96,7 +101,7 @@
 
   <!-- ============ 4. step 2 ============ -->
   <section class="slide">
-    <h2>Step 2: The Search Challenge</h2>
+    <h2 id="ra-search">Step 2: The Search Challenge</h2>
     <p>Three questions. For each one, write down <strong>the exact query you typed</strong> and <strong>the source you landed on</strong>. The query matters as much as the answer.</p>
     <ol>
       <li>Find a beginner Raspberry Pi project guide as a PDF. Use <code>filetype:</code>.</li>
@@ -136,7 +141,7 @@
 
   <!-- ============ 5. SIFT ============ -->
   <section class="slide">
-    <h2>Step 3: Run SIFT before you trust it</h2>
+    <h2 id="ra-sift">Step 3: Run SIFT before you trust it</h2>
     <p>Four moves, in order, before you believe anything.</p>
     <div class="twrap"><table>
       <thead><tr><th></th><th>Move</th><th>What you actually do</th></tr></thead>
@@ -233,7 +238,7 @@ causes simply so I understand them before I write anything.</code></pre>
 
   <!-- ============ 12. prompt patterns ============ -->
   <section class="slide">
-    <h2>Step 3: Prompt patterns worth keeping</h2>
+    <h2 id="ra-prompts">Step 3: Prompt patterns worth keeping</h2>
     <p>Try at least two of these on something you are stuck on right now, from any class.</p>
     <p class="filename">Explain it at my level</p>
 <pre><code>Explain how CSS Flexbox works to an 8th grader. Use one real example.</code></pre>
@@ -261,7 +266,7 @@ explain why the step is there.</code></pre>
 
   <!-- ============ 14. catch one ============ -->
   <section class="slide">
-    <h2>Step 4: Catch one</h2>
+    <h2 id="ra-verify">Step 4: Catch one</h2>
     <div class="tiers">
       <div class="tier base">
         <h4>Base &middot; everyone</h4>
@@ -357,41 +362,46 @@ explain why the step is there.</code></pre>
 
   <!-- ============ 17. turn in ============ -->
   <section class="slide">
+    <p class="daymark">Turn in</p>
     <h2>What you turn in</h2>
-    <p>The whole list. Every item comes out of an activity you already did.</p>
+    <p class="bigsay">One file: your Turn-in Card, saved as a PDF.</p>
+    <ol>
+      <li><a href="files/Research_and_AI_Turn-in_Card.docx" download><b>Download the Turn-in Card</b></a>. It has one box for each part below. Open it in Google Docs or Word.</li>
+      <li>Fill in each box as soon as you finish that step: paste the screenshot or type the answer.</li>
+      <li>When every box is full, download it as a <b>PDF</b>.</li>
+    </ol>
     <ul class="turnin">
-      <li><b>Three Search Challenge queries</b>, the exact text you typed, and the source you landed on. Write "I could not find this" where that is honest.</li>
-      <li><b>Two source screenshots</b>, one you trust and one you do not, and which SIFT move exposed the weak one.</li>
-      <li><b>Screenshot of two prompt patterns</b> you ran, plus 2 to 3 sentences on what you understand now that you did not before.</li>
-      <li><b>Your verification work</b>: a screenshot of your citation score, one sentence on why a working link is not proof, and your own check on something local. <b>High school also submits</b> a citation chase on a question of your own.</li>
-      <li><b>Reflection</b>, 3 to 5 sentences: what will you change about how you search or how you use AI?</li>
+      <li><b>1. Three Search Challenge queries:</b> the exact text you typed and the source you landed on. Write "I could not find this" where that is honest. <a class="tilink" href="#ra-search">Day 1, Step 2 &rarr;</a></li>
+      <li><b>2. Two sources:</b> a screenshot of one you trust and one you do not, and which SIFT move exposed the weak one. <a class="tilink" href="#ra-sift">Day 1, Step 3 &rarr;</a></li>
+      <li><b>3. Two prompt patterns:</b> a screenshot of each one you ran, plus 2 to 3 sentences on what you understand now that you did not before. <a class="tilink" href="#ra-prompts">Day 2, Step 3 &rarr;</a></li>
+      <li><b>4. Your verification work:</b> a screenshot of your citation score, one sentence on why a working link is not proof, and your own check on something local. High school also does a citation chase on a question of your own. <a class="tilink" href="#ra-verify">Day 2, Step 4 &rarr;</a></li>
+      <li><b>5. Reflection,</b> 3 to 5 sentences: what will you change about how you search or how you use AI?</li>
     </ul>
-    <div class="callout note"><b>Tick the boxes as you go.</b> This page remembers them on your own device. The next screen shows exactly how to hand it in.</div>
+    <div class="callout check"><b>Took this course before?</b> Do parts 4 (with the citation chase) and 5, and help a classmate with part 2.</div>
   </section>
 
   <!-- ============ how to hand it in ============ -->
   <section class="slide">
     <p class="daymark">Handing it in</p>
-    <h2>Two things to hand in, not one</h2>
+    <h2>How to hand it in</h2>
     <div class="tiers">
       <div class="tier base">
-        <h4>1 &middot; The assignment</h4>
-        <p>Everything on the previous screen goes here, as file uploads.</p>
+        <h4>1 &middot; Your work</h4>
         <ol>
-          <li>Open <b>Research and AI</b> in Schoology</li>
-          <li>Click <b>Submit Assignment</b></li>
-          <li>Click <b>Upload</b></li>
-          <li>Select all your files at once, then <b>Submit</b></li>
+          <li>Open <b>Research and AI</b> in Schoology.</li>
+          <li>Click <b>Submit Assignment</b>.</li>
+          <li>Click <b>Upload</b>.</li>
+          <li>Pick your Turn-in Card PDF. Select them all at once if there is more than one.</li>
+          <li>Click <b>Submit</b>.</li>
         </ol>
-        <div class="callout warn"><b>Do not click "Create".</b> Create is for typing text and will not let you attach a screenshot. Upload is the one you want. This is the single most common way work gets lost.</div>
+        <div class="callout warn"><b>Upload, not Create.</b> Create only takes typed text, and your file never gets attached. It is the most common way work goes missing.</div>
       </div>
       <div class="tier stretch">
         <h4>2 &middot; The exit ticket</h4>
-        <p>A separate item in Schoology, taken in class. It is a short quiz on this lesson, and it is graded on its own.</p>
-        <p>You can submit the assignment and take the exit ticket in either order, but both have to be done.</p>
+        <p>A short quiz in Schoology called <b>Research and AI, Exit Ticket</b>, taken in class. It is graded on its own. Either order is fine, but both have to be done.</p>
       </div>
     </div>
-    <div class="callout note"><b>Name your files so they make sense.</b> <code>passphrases.png</code> tells Mr. Krigger what he is opening. <code>Screenshot 2026-09-14 at 9.03.11 AM.png</code> does not.</div>
+    <div class="callout note"><b>Check before you leave:</b> open your submission in Schoology and make sure you can see your file. Only typed text there? You clicked Create. Do it again with Upload.</div>
   </section>
 
   <!-- ============ 18. vocabulary ============ -->
@@ -440,7 +450,7 @@ explain why the step is there.</code></pre>
   <p><a href="../../../cs.html">All Computer Science lessons</a></p>
 </footer>
 
-<script src="../../assets/lesson.js?v=20261007"></script>
+<script src="../../assets/lesson.js?v=20261207"></script>
 <script src="../../assets/lesson-widgets.js?v=20261007"></script>
 </body>
 </html>

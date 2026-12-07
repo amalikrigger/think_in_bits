@@ -8,6 +8,11 @@
   <link rel="icon" type="image/png" href="../../../images/favicon.png">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
   <link rel="stylesheet" href="../../assets/lesson.css?v=20261007">
+
+<style>
+.tilink { font-size: 13px; font-weight: 600; white-space: nowrap; color: var(--accent); }
+.bigsay { font-size: 1.25em; font-weight: 700; margin: 0 0 6px; }
+</style>
 </head>
 <body>
 
@@ -301,7 +306,7 @@ Press CTRL+C to quit</code></pre>
 
   <!-- ============ 10. day 1 step 6 ============ -->
   <section class="slide">
-    <h2>Step 6: Build the real thing</h2>
+    <h2 id="pi-server">Step 6: Build the real thing</h2>
     <p>Stop your server with <kbd>Ctrl</kbd>+<kbd>C</kbd>. You are replacing the whole file, so throw the old one away and open a blank one. Run these two, one at a time:</p>
 <pre data-label="Type in the Terminal"><code>rm ~/YOURNAME/pi-dashboard/server.py</code></pre>
 <pre data-label="Type in the Terminal"><code>nano ~/YOURNAME/pi-dashboard/server.py</code></pre>
@@ -358,7 +363,7 @@ app.run(host=&quot;0.0.0.0&quot;, port=5000)</code></pre>
 
   <!-- ============ 11. day 1 step 7 ============ -->
   <section class="slide">
-    <h2>Step 7: Write the page</h2>
+    <h2 id="pi-page">Step 7: Write the page</h2>
 <pre data-label="Type in the Terminal"><code>nano static/index.html</code></pre>
     <p>Same moves as before: <b>Copy</b>, click inside nano, <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>V</kbd>.</p>
 <pre data-label="static/index.html"><code>&lt;!doctype html&gt;
@@ -591,7 +596,7 @@ cd ~/YOURNAME/pi-dashboard</code></pre>
   </section>
 
   <section class="slide">
-    <h2>Step 2b: Take the screenshot now</h2>
+    <h2 id="pi-api">Step 2b: Take the screenshot now</h2>
     <p>You need a screenshot of this page for your hand-in. Take it while it is on screen, so you are not hunting for it on Day 3.</p>
     <ol>
       <li>Take a <b>whole-screen</b> screenshot. The shortcuts for each kind of computer are in the <b>Turn in</b> tab.</li>
@@ -1274,7 +1279,7 @@ setInterval(tick, 1000);</code></pre>
 
   <!-- ============ 34. base and stretch ============ -->
   <section class="slide">
-    <h2>Base and Stretch</h2>
+    <h2 id="pi-stretch">Base and Stretch</h2>
     <div class="tiers">
       <div class="tier base">
         <h4>Base &middot; everyone</h4>
@@ -1334,21 +1339,28 @@ setInterval(tick, 1000);</code></pre>
 
   <!-- ============ 35. hand in ============ -->
   <section class="slide" data-tab="Turn in">
+    <p class="daymark">Turn in</p>
     <h2>What you turn in</h2>
+    <p class="bigsay">Three files: server.py, index.html, and your Turn-in Card PDF with both screenshots and your reflection.</p>
+    <ol>
+      <li><a href="files/Pi_Web_Server_Turn-in_Card.docx" download><b>Download the Turn-in Card</b></a>. It has one box for each part below. Open it in Google Docs or Word.</li>
+      <li>Fill in each box as soon as you finish that step: paste the screenshot or type the answer.</li>
+      <li>When every box is full, download it as a <b>PDF</b>.</li>
+    </ol>
     <ul class="turnin">
-      <li>Your two files, <code>server.py</code> and <code>static/index.html</code></li>
-      <li><code>dashboard.png</code>: your finished dashboard on a computer that is not the Pi, with your Pi's IP in the address bar</li>
-      <li><code>api-stats.png</code>: the raw data from <code>/api/stats</code>, with your Pi's IP and <code>/api/stats</code> in the address bar</li>
-      <li>A reflection, 4 to 6 sentences, answering all three questions below</li>
+      <li><b>1. server.py,</b> the file itself, from your pi-dashboard folder. <a class="tilink" href="#pi-server">Day 1, Step 6 &rarr;</a></li>
+      <li><b>2. index.html,</b> the file itself, from the static folder. <a class="tilink" href="#pi-page">Day 1, Step 7 &rarr;</a></li>
+      <li><b>3. api-stats.png on your card:</b> the raw data, with your Pi&rsquo;s IP and /api/stats in the address bar. <a class="tilink" href="#pi-api">Day 2, Step 2b &rarr;</a></li>
+      <li><b>4. dashboard.png on your card:</b> your finished dashboard on a computer that is not the Pi, IP in the address bar. <a class="tilink" href="#pi-shots">How to take it &rarr;</a></li>
+      <li><b>5. Reflection on your card,</b> 4 to 6 sentences: what /api/stats sends back and what asks for it, how often the page asks and which line decides that, and what you changed and what was hardest.</li>
+      <li><b>6. Stretch (required for high school, bonus for middle school):</b> on your card, name the stat you added and the two files you edited. <a class="tilink" href="#pi-stretch">Base and Stretch &rarr;</a></li>
     </ul>
-    <p>The reflection has to answer: what does <code>/api/stats</code> send back and what asks for it, how often does the page ask and which line decides that, and what did you change and what was the hardest part.</p>
-    <p><b>High school, and middle school going for bonus:</b> name the stat you added and say which two files you had to edit to make it appear.</p>
-    <p>Everything is submitted in Schoology, along with a separate exit ticket.</p>
+    <div class="callout check"><b>Took this course before?</b> Do the stretch, and help a new student get their screenshot with the IP showing.</div>
   </section>
 
   <!-- ============ 36. capture ============ -->
   <section class="slide">
-    <h2>Taking the two screenshots</h2>
+    <h2 id="pi-shots">Taking the two screenshots</h2>
     <p>Both screenshots are taken on the <b>other computer</b>, not on the Pi, because the address bar has to show your Pi's IP.</p>
     <div class="twrap"><table>
       <thead><tr><th>File name</th><th>Address bar shows</th><th>Page shows</th><th>Take it</th></tr></thead>
@@ -1371,25 +1383,17 @@ setInterval(tick, 1000);</code></pre>
   </section>
 
   <section class="slide">
-    <h2>Getting your files to Schoology: pick a route</h2>
-    <p><b>Your two files</b> are where you made them, on the Pi:</p>
-<pre data-label="Where your files are" data-nocopy><code>~/YOURNAME/pi-dashboard/server.py
-~/YOURNAME/pi-dashboard/static/index.html</code></pre>
-    <p>Your screenshots are on the other computer. The files have to get from the Pi to Schoology somehow. There are three ways. Try Route 1 first.</p>
-    <div class="twrap"><table>
-      <thead><tr><th>Route</th><th>What happens</th><th>Logins</th></tr></thead>
-      <tbody>
-        <tr><td><b>1. Schoology on the Pi</b></td><td>Log in to Schoology on the Pi and upload the two files from there.</td><td>Two: the Pi, then the other computer for the screenshots</td></tr>
-        <tr><td><b>2. Email yourself</b></td><td>Email the two files to yourself from the Pi, then open that email on another computer.</td><td>Email on the Pi, then Schoology on the other computer</td></tr>
-        <tr><td><b>3. Download from the Pi</b></td><td>Your Pi shares your folder for a minute. You save the files on the other computer.</td><td>One: Schoology on the other computer</td></tr>
-      </tbody>
-    </table></div>
-    <div class="callout warn"><b>Upload, never Create.</b> In Schoology, choose <b>Submit Assignment</b>, then <b>Upload</b>. Create only takes typed text.</div>
-    <p>Last resort: copy the <code>pi-dashboard</code> folder to a jump drive and submit from a lab computer.</p>
+
+    <h2>Getting your files off the Pi</h2>
+    <p>server.py and index.html are on the Pi. Your card is on the other computer. Get the two files over to the other computer, then hand in all three from there.</p>
+    <p class="bigsay"><b>Use Route 3.</b> Nothing to log in to on the shared Pi. <a class="tilink" href="#pi-route3">Route 3 &rarr;</a></p>
+    <p>Route 3 not working? Use Route 1, in a Private window, and log out before you walk away. <a class="tilink" href="#pi-route1">Route 1 &rarr;</a></p>
+    <p>Last resort: copy the two files to a jump drive.</p>
+
   </section>
 
   <section class="slide">
-    <h2>Route 1: Schoology on the Pi</h2>
+    <h2 id="pi-route1">Route 1: Schoology on the Pi</h2>
     <ol>
       <li>Open <b>Chromium</b> on the Pi and press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd>. That opens a <b>Private window</b> (Chromium calls it Incognito). It forgets your login when you close it.</li>
       <li>Log in to Schoology. If Chromium offers to save the password, click <b>Never</b>. Do not tick any box that says remember me.</li>
@@ -1402,20 +1406,7 @@ setInterval(tick, 1000);</code></pre>
   </section>
 
   <section class="slide">
-    <h2>Route 2: Email yourself</h2>
-    <ol>
-      <li>On the Pi, press <kbd>Ctrl</kbd>+<kbd>Shift</kbd>+<kbd>N</kbd> in Chromium for a <b>Private window</b>.</li>
-      <li>Log in to your email. If Chromium offers to save the password, click <b>Never</b>.</li>
-      <li>Write a new message to <b>yourself</b>. Click the paperclip and attach <code>server.py</code> from <code>pi-dashboard</code>, then attach <code>index.html</code> from the <code>static</code> folder inside it.</li>
-      <li>Send it. Wait until your email says the message was sent.</li>
-      <li><b>Log out of your email, then close the Private window.</b> Do this before you do anything else.</li>
-      <li>On the other computer, open the email, download both files, and upload them to Schoology along with your screenshots.</li>
-    </ol>
-    <div class="callout warn"><b>Never leave your email open on a shared Pi.</b> Anyone who sits down next could read it. If a file is refused, use Route 1 or Route 3.</div>
-  </section>
-
-  <section class="slide">
-    <h2>Route 3: Download from the Pi</h2>
+    <h2 id="pi-route3">Route 3: Download from the Pi</h2>
     <p>Your Pi can hand out your files the same way it hands out your dashboard. Nothing to log in to on the Pi.</p>
     <p><b>On the Pi,</b> in the Terminal:</p>
 <pre data-label="Type in the Terminal"><code>cd ~/YOURNAME/pi-dashboard &amp;&amp; python3 -m http.server 8001</code></pre>
@@ -1431,6 +1422,27 @@ setInterval(tick, 1000);</code></pre>
     <div class="callout warn"><b>Now stop it.</b> Click the Terminal on the Pi and press <kbd>Ctrl</kbd>+<kbd>C</kbd>. While it runs, anyone on the school network can read that folder. We use port 8001 because your dashboard owns 5000.</div>
     <p>Upload the files and your screenshots to Schoology from the other computer. One login covers everything.</p>
   </section>
+
+  <section class="slide">    <p class="daymark">Handing it in</p>
+    <h2>How to hand it in</h2>
+    <div class="tiers">
+      <div class="tier base">
+        <h4>1 &middot; Your work</h4>
+        <ol>
+          <li>Open <b>Raspberry Pi Web Server</b> in Schoology.</li>
+          <li>Click <b>Submit Assignment</b>.</li>
+          <li>Click <b>Upload</b>.</li>
+          <li>Pick server.py, index.html and your Turn-in Card PDF. Select them all at once if there is more than one.</li>
+          <li>Click <b>Submit</b>.</li>
+        </ol>
+        <div class="callout warn"><b>Upload, not Create.</b> Create only takes typed text, and your file never gets attached. It is the most common way work goes missing.</div>
+      </div>
+      <div class="tier stretch">
+        <h4>2 &middot; The exit ticket</h4>
+        <p>A short quiz in Schoology called <b>Raspberry Pi Web Server, Exit Ticket</b>, taken in class. It is graded on its own. Either order is fine, but both have to be done.</p>
+      </div>
+    </div>
+    <div class="callout note"><b>Check before you leave:</b> open your submission in Schoology and make sure you can see your file. Only typed text there? You clicked Create. Do it again with Upload.</div></section>
 
   <!-- ============ 37. vocabulary ============ -->
   <section class="slide" data-tab="Help">
@@ -1629,7 +1641,7 @@ setInterval(tick, 1000);</code></pre>
   <p><a href="../../../cs.html">All Computer Science lessons</a></p>
 </footer>
 
-<script src="../../assets/lesson.js?v=20261007"></script>
+<script src="../../assets/lesson.js?v=20261207"></script>
 <script src="../../assets/lesson-widgets.js?v=20261007"></script>
 </body>
 </html>
