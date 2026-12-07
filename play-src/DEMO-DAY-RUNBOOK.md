@@ -67,6 +67,7 @@ The Circles quiz has 3 min 25 s of question time. With reveals and discussion it
 | **The school blocks it** (block page, or it spins) | Students switch to mobile data. You use your phone's hotspot on the laptop. Ask IT to allow `bitblitz.gcoat.workers.dev` and `www.thinkinbits.site` for next time. |
 | Joining works but answers stall or "Reconnecting" keeps showing | The school blocks live connections. Same fix: mobile data and hotspot. |
 | A student drops or their phone sleeps | They reopen the link or type the code again. They keep their seat and score. |
+| The projector shows "Reconnecting" | Wait. It comes back by itself within a few seconds, on the same question. Phones keep playing meanwhile (tested 6 Dec). |
 | You close the projector tab | Open `https://www.thinkinbits.site/play/#host`, log in, press **Resume game**. |
 | Login refused | Wait for the time it shows (5 tries per 10 minutes on your laptop), or log in on the hotspot. |
 | A rude nickname | **Players**, then **Rename** or **Remove**. |
