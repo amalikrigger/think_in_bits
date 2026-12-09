@@ -360,7 +360,10 @@
         var s = Math.min(sx, sy);
         function grow(lo, hi, span) { var extra = span - (hi - lo); if (lo >= 0) return [lo, hi + extra]; if (hi <= 0) return [lo - extra, hi]; return [lo - extra / 2, hi + extra / 2]; }
         var gx = grow(g.xmin, g.xmax, (R - L) / s), gy = grow(g.ymin, g.ymax, (B - T) / s);
-        g.xmin = gx[0]; g.xmax = gx[1]; g.ymin = gy[0]; g.ymax = gy[1]; sx = sy = s;
+        /* if one axis would grow to more than 3x its set range (e.g. x in degrees, y from 0 to 10), same scale makes no sense: keep the ranges as typed */
+        if ((gx[1] - gx[0]) / (g.xmax - g.xmin) > 3 || (gy[1] - gy[0]) / (g.ymax - g.ymin) > 3) {
+          var gm = $('gMsg'); if (gm) gm.textContent = 'Same scale ignored: x and y ranges are too different (untick it for trig graphs).';
+        } else { g.xmin = gx[0]; g.xmax = gx[1]; g.ymin = gy[0]; g.ymax = gy[1]; sx = sy = s; }
       }
       var X = function (x) { return L + (x - g.xmin) * sx; }, Y = function (y) { return B - (y - g.ymin) * sy; };
       var minor = light ? 'rgba(20,20,26,0.13)' : 'rgba(255,255,255,0.11)';
