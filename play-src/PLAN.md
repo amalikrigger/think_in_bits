@@ -58,7 +58,8 @@ The engine ships with a test table covering every rule above, including edge cas
 
 **Settings** live in the quiz JSON (`settings`) and can be changed in the lobby while students are joining:
 
-- **Autoplay:** after the reveal and leaderboard, advance on a timer (`revealSec`, `leaderboardSec`) with no clicks; otherwise the teacher presses Next.
+- **Autoplay:** after the reveal and leaderboard, advance on a timer (`revealSec`, default 12 s since 10 Dec 2026 so there is time to talk through the explanation; `leaderboardSec`, default 6 s) with no clicks; otherwise the teacher presses Next. On by default since the first real class (9 Dec 2026). While no teacher screen is connected (a closed laptop lid), the reveal and leaderboard timers hold and resume with the time that was left; question and countdown clocks keep running, because students are mid-answer (10 Dec 2026).
+- **Silent phones:** the server pings every phone as each countdown starts. A connected player whose phone has said nothing since then (no reply, answer or reconnect) stops holding the question open once 3 s have passed; anything from that phone counts them back in at once. Running out of time never counts against a student (10 Dec 2026, replacing the 9 Dec rule of two missed answers, which cut off slow, careful students).
 - Time limit override · points multiplier (*decided 6 Nov 2026:* 0× is a no-points round, like `points: "none"`, with no bonuses and streaks left as they were) · show question and answers on student devices (or shapes only) · shuffle questions and answers · generated nicknames only · profanity filter · late join · streak and fastest-finger bonuses · teams (auto-balance, size) · lobby capacity · lock the room · sound and music on/off · show the leaderboard every N questions · explanation slide after reveal.
 - **Teacher controls:** kick, rename a player, pause/resume, skip, end early, lock the room, reveal now.
 - **Reconnect:** a dropped player resumes with the same nickname and score (better than Kahoot).
@@ -70,7 +71,7 @@ The engine ships with a test table covering every rule above, including edge cas
   "schemaVersion": 1,
   "title": "1.3 Circles: warm-up",
   "description": "Equation of a circle, tangents",
-  "settings": { "autoplay": true, "revealSec": 6, "leaderboardSec": 6,
+  "settings": { "autoplay": true, "revealSec": 12, "leaderboardSec": 6,
                 "fastestFinger": true, "streaks": true, "showAnswersOnDevice": true },
   "music": { "lobby": "lobby.mp3", "question": "tick.mp3", "podium": "win.mp3" },
   "defaults": { "timeLimitSec": 20, "points": "standard" },
@@ -100,7 +101,7 @@ iPads            ─┘                                     └─ R2: media (Ph
 ```
 
 - **Engine (pure TypeScript):** `step(state, event, now) → { state, messages }`, deterministic with an injected clock and no I/O. The Durable Object is only the shell. The same engine can run on pi-01 later.
-- **Server is the authority:** it holds the quiz with its answers, and a player never receives answer data before the reveal (a test asserts this over the full message log). Joining issues a player token, which is how reconnect works.
+- **Server is the authority:** it holds the quiz with its answers, and a player never receives answer data before the reveal (a test asserts this over the full message log). On the reveal a phone gets the answer key and explanation, so a wrong or missed answer can show the right one (10 Dec 2026). Joining issues a player token, which is how reconnect works.
 - **Teacher auth:** passphrase set by Amali (Wrangler secret), hashed, fail-closed, rate limited. Prototype mode: auth is required even locally, with a dev secret in an untracked `.dev.vars`.
 - **Contracts:** Zod schemas for the quiz and every WebSocket message, shared by server and web.
 - **Public repo warning:** `think_in_bits` is public. Samples committed to the repo contain answers, so they must be low-stakes practice quizzes; real quizzes go in the gitignored `quizzes-private/` and are uploaded.

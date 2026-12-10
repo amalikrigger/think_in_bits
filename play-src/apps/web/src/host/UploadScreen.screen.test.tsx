@@ -178,3 +178,29 @@ describe("quiz images", () => {
     expect(onCreated).toHaveBeenCalledWith({ code: "482913", hostKey: "k", title: "Quadratics practice" });
   });
 });
+
+describe("formula check", () => {
+  it("warns about a formula KaTeX can't parse, naming the question and answer, and still allows Create", async () => {
+    renderUpload();
+    const typo = structuredClone(validQuiz);
+    typo.questions[0]!.answers![1] = { text: "$\\frac{1}{$" };
+    await chooseFile("typo.json", JSON.stringify(typo));
+
+    const warnings = await screen.findByRole("status", { name: "Formula warnings" });
+    expect(within(warnings).getByRole("heading")).toHaveTextContent("1 formula has a typo");
+    expect(within(warnings).getAllByRole("listitem").map((li) => li.textContent)).toEqual([
+      expect.stringMatching(/^Question 1, answer 2: the formula `\\frac\{1\}\{` has a typo \(.+\)$/),
+    ]);
+    expect(screen.getByRole("button", { name: "Create game" })).toBeEnabled();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+  });
+
+  it("stays quiet when every formula renders", async () => {
+    renderUpload();
+    await chooseFile("good.json", JSON.stringify(validQuiz));
+    expect(await screen.findByRole("button", { name: "Create game" })).toBeEnabled();
+    // KaTeX loads on demand; wait until the preview has rendered a formula with it.
+    await vi.waitFor(() => expect(document.querySelector(".katex")).not.toBeNull());
+    expect(screen.queryByRole("status", { name: "Formula warnings" })).not.toBeInTheDocument();
+  });
+});

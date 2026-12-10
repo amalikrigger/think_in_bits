@@ -13,6 +13,8 @@ import { seededRandom, shuffled } from "./random";
 import { effectivePoints, oneWayLatencyMs, responseTimeMs, scoreQuestion } from "./scoring";
 import {
   COUNTDOWN_MS,
+  DROP_GRACE_MS,
+  LIVENESS_GRACE_MS,
   RTT_SAMPLES_KEPT,
   TEAM_NAMES,
   type EngineEvent,
@@ -22,7 +24,7 @@ import {
   type PlayerState,
   type StepResult,
 } from "./state";
-import { hostView, playerView, standings } from "./views";
+import { answerProgress, hostView, playerView, standings } from "./views";
 
 // The pure game core: step(state, event, now) → { state, messages }.
 // No I/O, no clock, no randomness beyond the seed. The Durable Object feeds it events and
@@ -58,12 +60,27 @@ export function nextDeadline(state: GameState): number | null {
       const graceEnds = player.droppedAt + DROP_GRACE_MS;
       if (deadline === null || graceEnds < deadline) deadline = graceEnds;
     }
+    // The liveness grace running out may stop the room waiting for a silent phone.
+    const livenessAt = state.open.livenessAt;
+    if (livenessAt != null && (deadline === null || livenessAt < deadline)) deadline = livenessAt;
   }
   return deadline;
 }
 
-/** How long a dropped player still holds a question open, waiting for them to reconnect. */
-export const DROP_GRACE_MS = 5000;
+/**
+ * Why a new player could not join right now, or null if they can. The one rule shared by the
+ * engine's own join check and the server's game lookup (`joinable`), so the two never disagree.
+ */
+export function newPlayerJoinRejection(state: GameState): JoinRejection | null {
+  const { phase, settings } = state;
+  if (phase === "podium" || phase === "ended") return "game_over";
+  if (phase !== "lobby" && !settings.lateJoin) return "game_started";
+  if (settings.locked) return "room_locked";
+  if (Object.keys(state.players).length >= settings.lobbyCapacity) return "room_full";
+  return null;
+}
+
+export { DROP_GRACE_MS, LIVENESS_GRACE_MS } from "./state";
 
 export function step(previous: GameState, event: EngineEvent, now: number): StepResult {
   const game = new Step(structuredClone(previous), now);
@@ -105,8 +122,9 @@ class Step {
       case "latency":
         return this.latency(event.playerId, event.rttMs);
       case "host_connected":
-        this.send({ kind: "host" }, { type: "host_welcome", code: this.state.code });
-        return this.sendHostView();
+        return this.hostConnected();
+      case "host_disconnected":
+        return this.hostDisconnected();
       case "host_command":
         return this.command(event.command);
       case "tick":
@@ -117,7 +135,7 @@ class Step {
   // ---------- players ----------
 
   private join(connectionId: string, requestedNickname: string, token: string): void {
-    const rejection = this.joinRejection();
+    const rejection = newPlayerJoinRejection(this.state);
     if (rejection) return this.rejectJoin(connectionId, rejection);
 
     const taken = this.activePlayers().map((p) => p.nickname);
@@ -144,6 +162,7 @@ class Step {
       totalResponseMs: this.missedTimeMs(),
       correctCount: 0,
       rttSamplesMs: [],
+      lastSeenAt: this.now,
       team: this.state.phase === "lobby" ? null : this.smallestTeam(),
       rank: null,
       previousRank: null,
@@ -156,15 +175,8 @@ class Step {
     this.sendHostView();
     // Lobby screens show the head count, so everyone waiting hears about the newcomer.
     if (this.state.phase === "lobby") this.sendAllPlayerViews();
-  }
-
-  private joinRejection(): JoinRejection | null {
-    const { phase, settings } = this.state;
-    if (phase === "podium" || phase === "ended") return "game_over";
-    if (phase !== "lobby" && !settings.lateJoin) return "game_started";
-    if (settings.locked) return "room_locked";
-    if (this.activePlayers().length >= settings.lobbyCapacity) return "room_full";
-    return null;
+    // A late joiner is waited for too, so every "n of m answered" moves.
+    if (this.state.phase === "question") this.sendAnswerProgress();
   }
 
   private rejectJoin(connectionId: string, reason: JoinRejection): void {
@@ -177,6 +189,8 @@ class Step {
     if (!player) return this.rejectJoin(connectionId, "unknown_token");
     player.connected = true;
     player.droppedAt = null;
+    // Coming back (a phone woken up, a page reopened) counts a silent player back in.
+    player.lastSeenAt = this.now;
     this.send({ kind: "connection", connectionId }, {
       type: "welcome",
       playerId: player.id,
@@ -185,6 +199,7 @@ class Step {
     });
     this.sendPlayerView(player.id);
     this.sendHostView();
+    if (this.state.phase === "question") this.sendAnswerProgress();
   }
 
   private disconnect(playerId: string): void {
@@ -200,13 +215,21 @@ class Step {
 
   private latency(playerId: string, rttMs: number): void {
     const player = this.state.players[playerId];
-    if (!player || !Number.isFinite(rttMs) || rttMs < 0) return;
+    if (!player) return;
+    // Any pong proves the phone is awake, even one whose timing is unusable.
+    const before = this.state.phase === "question" ? this.answerProgress() : null;
+    player.lastSeenAt = this.now;
+    // A silent phone that answers the ping late is waited for again at once.
+    if (before && this.answerProgress().total !== before.total) this.sendAnswerProgress();
+    if (!Number.isFinite(rttMs) || rttMs < 0) return;
     player.rttSamplesMs = [...player.rttSamplesMs, rttMs].slice(-RTT_SAMPLES_KEPT);
   }
 
   private answer(playerId: string, questionIndex: number, choice: number[]): void {
     const player = this.state.players[playerId];
     if (!player) return;
+    // Answering, even too late, counts a silent player back in.
+    player.lastSeenAt = this.now;
     const rejection = this.answerRejection(player, questionIndex, choice);
     if (rejection) {
       return this.send({ kind: "player", playerId }, { type: "answer_ack", questionIndex, accepted: false, reason: rejection });
@@ -228,8 +251,7 @@ class Step {
     open.answers[playerId] = { choice: [...new Set(choice)].sort((a, b) => a - b), receivedAt: this.now, responseMs };
     this.send({ kind: "player", playerId }, { type: "answer_ack", questionIndex, accepted: true });
     this.sendPlayerView(playerId);
-    const progress = this.answerProgress();
-    this.send({ kind: "host" }, { type: "answer_progress", ...progress });
+    this.sendAnswerProgress();
     this.closeIfEveryoneAnswered();
   }
 
@@ -359,8 +381,8 @@ class Step {
     this.state.paused = null;
     if (phase === "reveal" || phase === "leaderboard") {
       // Autoplay may have been switched while paused: the waiting timer follows the current setting.
-      if (!this.state.settings.autoplay) this.state.timer = null;
-      else if (timer && paused.remainingMs !== null) this.state.timer = { ...timer, at: this.now + paused.remainingMs };
+      if (!this.state.settings.autoplay) this.clearWaitTimer();
+      else if (timer && paused.remainingMs !== null) this.startWaitTimer(paused.remainingMs, timer.totalMs);
       else this.setAutoplayTimer();
     } else if (timer && paused.remainingMs !== null) {
       this.state.timer = { ...timer, at: this.now + paused.remainingMs };
@@ -421,8 +443,8 @@ class Step {
 
     // Turning autoplay on or off mid-game starts or cancels the waiting timer.
     if ((this.state.phase === "reveal" || this.state.phase === "leaderboard") && !this.state.paused) {
-      if (!merged.data.autoplay) this.state.timer = null;
-      else if (!this.state.timer) this.setAutoplayTimer();
+      if (!merged.data.autoplay) this.clearWaitTimer();
+      else if (!this.state.timer && !this.state.heldTimer) this.setAutoplayTimer();
     }
     this.broadcast();
     return null;
@@ -433,11 +455,14 @@ class Step {
   private tick(): void {
     const deadline = nextDeadline(this.state);
     if (deadline === null || this.now < deadline) return;
-    // Woken before the question's own close by a dropped player's grace running out.
-    const { phase, timer, paused } = this.state;
+    // Woken before the question's own close by a dropped player's grace, or the liveness
+    // grace, running out.
+    const { phase, timer, paused, open } = this.state;
     if (phase === "question" && !paused && timer && this.now < timer.at) {
       this.expireDropGrace();
+      if (open?.livenessAt != null && this.now >= open.livenessAt) open.livenessAt = null;
       this.sendHostView();
+      this.sendAnswerProgress();
       return this.closeIfEveryoneAnswered();
     }
     this.state.timer = null;
@@ -461,6 +486,9 @@ class Step {
     this.state.open = null;
     // An explicit advance (Next, Skip) while paused ends the pause: a paused countdown would never fire.
     this.state.paused = null;
+    this.state.heldTimer = null;
+    // The server pings every phone as a countdown starts; liveness is judged from here.
+    this.state.countdownAt = this.now;
     this.state.timer = { at: this.now + COUNTDOWN_MS, totalMs: COUNTDOWN_MS };
     this.broadcast();
   }
@@ -469,7 +497,12 @@ class Step {
     const question = this.currentQuestion()!;
     this.state.phase = "question";
     const latencyMs = Object.fromEntries(this.activePlayers().map((p) => [p.id, oneWayLatencyMs(p.rttSamplesMs)]));
-    this.state.open = { index: this.state.questionIndex, openedAt: this.now, answers: {}, latencyMs };
+    // The countdown is at least as long as the liveness grace, so this is normally null; it
+    // keeps the rule right if the countdown is ever shortened.
+    const countdownAt = this.state.countdownAt;
+    const livenessEnds = countdownAt == null ? null : countdownAt + LIVENESS_GRACE_MS;
+    const livenessAt = livenessEnds !== null && livenessEnds > this.now ? livenessEnds : null;
+    this.state.open = { index: this.state.questionIndex, openedAt: this.now, answers: {}, latencyMs, livenessAt };
     this.expireDropGrace();
     // Close a little after the limit so a player on slow Wi-Fi still gets their fair time.
     const grace = Math.max(0, ...Object.values(latencyMs));
@@ -533,7 +566,7 @@ class Step {
     this.state.records.push({ index: open.index, skipped: false, counts, results });
     this.state.phase = "reveal";
     this.state.paused = null;
-    this.state.timer = null;
+    this.clearWaitTimer();
     if (this.state.settings.autoplay) this.setAutoplayTimer();
     this.broadcast();
   }
@@ -547,7 +580,7 @@ class Step {
     if ((index + 1) % every === 0 && anyScore) {
       this.state.phase = "leaderboard";
       this.state.paused = null;
-      this.state.timer = null;
+      this.clearWaitTimer();
       if (this.state.settings.autoplay) this.setAutoplayTimer();
       return this.broadcast();
     }
@@ -564,7 +597,7 @@ class Step {
 
   private enterPodium(): void {
     this.state.phase = "podium";
-    this.state.timer = null;
+    this.clearWaitTimer();
     this.state.paused = null;
     this.state.open = null;
     this.broadcast();
@@ -572,7 +605,7 @@ class Step {
 
   private finish(): void {
     this.state.phase = "ended";
-    this.state.timer = null;
+    this.clearWaitTimer();
     this.state.paused = null;
     this.state.open = null;
     this.broadcast();
@@ -580,7 +613,47 @@ class Step {
 
   private setAutoplayTimer(): void {
     const seconds = this.state.phase === "leaderboard" ? this.state.settings.leaderboardSec : this.state.settings.revealSec;
-    this.state.timer = { at: this.now + seconds * 1000, totalMs: seconds * 1000 };
+    this.startWaitTimer(seconds * 1000, seconds * 1000);
+  }
+
+  /** Starts a reveal or leaderboard timer, or holds it while no teacher screen is connected. */
+  private startWaitTimer(remainingMs: number, totalMs: number): void {
+    if (this.state.hostConnected === false) {
+      this.state.timer = null;
+      this.state.heldTimer = { remainingMs, totalMs };
+    } else {
+      this.state.timer = { at: this.now + remainingMs, totalMs };
+      this.state.heldTimer = null;
+    }
+  }
+
+  private clearWaitTimer(): void {
+    this.state.timer = null;
+    this.state.heldTimer = null;
+  }
+
+  // ---------- teacher screen ----------
+
+  private hostConnected(): void {
+    const held = this.state.heldTimer;
+    this.state.hostConnected = true;
+    this.send({ kind: "host" }, { type: "host_welcome", code: this.state.code });
+    if (!held) return this.sendHostView();
+    // Pick up where the class left off, with the time that was left when the screen went away.
+    this.startWaitTimer(held.remainingMs, held.totalMs);
+    this.broadcast();
+  }
+
+  private hostDisconnected(): void {
+    if (this.state.hostConnected === false) return;
+    this.state.hostConnected = false;
+    // Question and countdown clocks keep running: students are mid-answer. Only the
+    // screens that wait on the teacher hold.
+    const { phase, timer, paused } = this.state;
+    if ((phase === "reveal" || phase === "leaderboard") && timer && !paused) {
+      this.startWaitTimer(Math.max(0, timer.at - this.now), timer.totalMs);
+      this.sendAllPlayerViews();
+    }
   }
 
   // ---------- teams ----------
@@ -633,10 +706,7 @@ class Step {
   }
 
   private answerProgress(): { count: number; total: number } {
-    const answers = this.state.open?.answers ?? {};
-    const inGrace = (p: PlayerState) => p.droppedAt != null && this.now - p.droppedAt < DROP_GRACE_MS;
-    const expected = this.activePlayers().filter((p) => p.connected || answers[p.id] || inGrace(p));
-    return { count: expected.filter((p) => answers[p.id]).length, total: expected.length };
+    return answerProgress(this.state, this.now);
   }
 
   private send(to: OutgoingMessage["to"], message: OutgoingMessage["message"]): void {
@@ -649,6 +719,15 @@ class Step {
 
   private sendPlayerView(playerId: string): void {
     this.send({ kind: "player", playerId }, { type: "view", view: playerView(this.state, playerId, this.now) });
+  }
+
+  /** The "n of m answered" count, to the projector and to every connected phone. */
+  private sendAnswerProgress(): void {
+    const progress = this.answerProgress();
+    this.send({ kind: "host" }, { type: "answer_progress", ...progress });
+    for (const player of this.activePlayers()) {
+      if (player.connected) this.send({ kind: "player", playerId: player.id }, { type: "answer_progress", ...progress });
+    }
   }
 
   private sendAllPlayerViews(): void {

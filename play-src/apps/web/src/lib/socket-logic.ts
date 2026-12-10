@@ -6,6 +6,9 @@ export const FINAL_CLOSE_CODES: Record<number, string> = {
   4000: "This game has expired.",
   4001: "The game didn't accept this host key.",
   4003: "You were removed from this game.",
+  // The server closes an older socket for the same seat when a newer one is welcomed.
+  // Reconnecting would only take the seat back and close the other tab in turn.
+  4004: "This game is open in another tab or on another device. Close this one.",
 };
 
 /** What the student or teacher sees when the game is gone from the server. */
@@ -55,3 +58,37 @@ export function shouldReconnectOnWake(awayMs: number, readyState: number | null)
 export const HEARTBEAT_MS = 5000;
 export const SUSPEND_GAP_MS = 15_000;
 export const looksLikeSuspend = (sinceLastTickMs: number): boolean => sinceLastTickMs >= SUSPEND_GAP_MS;
+
+/**
+ * How long a phone waits for the server to confirm an answer. A dead connection can still
+ * report OPEN, so a send() that "worked" proves nothing; no ack in this time means reconnect.
+ */
+export const ANSWER_ACK_TIMEOUT_MS = 2500;
+
+/** An answer the phone has sent and not yet seen confirmed. */
+export type InFlightAnswer = { index: number; choice: number[]; acked: boolean; resent: boolean };
+
+export type ResumeDecision =
+  /** The server already has it: stay locked, nothing to send. */
+  | "received"
+  /** It never arrived: send it again, once. */
+  | "resend"
+  /** It still never arrived after one resend: unlock so the student can tap again. */
+  | "give_up"
+  /** The question has moved on; the answer no longer matters. */
+  | "drop";
+
+/**
+ * After a reconnect, the first view tells the phone whether an unconfirmed answer reached
+ * the server. Resending only when the view has no answer means no answer is ever counted
+ * twice, and resending at most once means a phone on a hopeless connection stops retrying
+ * and says so instead of showing "Answer sent".
+ */
+export function answerAfterResume(
+  inflight: InFlightAnswer,
+  view: { phase: string; question: { index: number } | null; answer: number[] | null },
+): ResumeDecision {
+  if (view.phase !== "question" || view.question?.index !== inflight.index) return "drop";
+  if (view.answer !== null) return "received";
+  return inflight.resent ? "give_up" : "resend";
+}

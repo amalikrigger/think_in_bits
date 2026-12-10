@@ -32,7 +32,9 @@ describe("validateQuiz: accepts", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.quiz.defaults).toEqual({ timeLimitSec: 20, points: "standard" });
-    expect(result.quiz.settings.autoplay).toBe(false);
+    expect(result.quiz.settings.autoplay).toBe(true); // on by default since the 9 Dec 2026 class
+    // Time to talk through the explanation (10 Dec 2026); the leaderboard stays short.
+    expect(result.quiz.settings).toMatchObject({ revealSec: 12, leaderboardSec: 6 });
     expect(result.quiz.settings.teams).toEqual({ enabled: false, size: 4, scoring: "average" });
   });
 

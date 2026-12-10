@@ -1,8 +1,20 @@
 import { DurableObject } from "cloudflare:workers";
-import { createGame, nextDeadline, resultsCsv, step, type EngineEvent, type GameState, type OutgoingMessage } from "@bitblitz/engine";
+import {
+  answerProgress,
+  createGame,
+  newPlayerJoinRejection,
+  nextDeadline,
+  resultsCsv,
+  step,
+  type EngineEvent,
+  type GameState,
+  type OutgoingMessage,
+} from "@bitblitz/engine";
 import { ClientMessage, type Quiz, type ServerMessage } from "@bitblitz/schema";
 import { constantTimeEqualText, randomToken, sha256 } from "./auth";
+import { classLog, type QuestionCloseReason } from "./class-log";
 import type { Env } from "./env";
+import { indexWith, MEDIA_INDEX_KEY, MEDIA_PREFIX, mediaNames } from "./media-index";
 import { needsSave } from "./persistence";
 import { spendMessage, type MessageBudget } from "./rate-limit";
 
@@ -10,7 +22,7 @@ import { spendMessage, type MessageBudget } from "./rate-limit";
 // must not: sockets, the clock, persistence, alarms, random tokens and latency pings.
 
 /** Games and their nicknames are deleted after this long without activity. */
-const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000;
+export const IDLE_EXPIRY_MS = 6 * 60 * 60 * 1000;
 export const MEDIA_MAX_BYTES = 1024 * 1024;
 const MEDIA_MAX_FILES = 40;
 const MEDIA_TYPES = new Set(["image/png", "image/jpeg", "image/gif", "image/webp", "image/svg+xml"]);
@@ -21,8 +33,8 @@ const SOCKET_HEADROOM = 50;
 /** A socket that has not joined after this long may be closed to make room when the game is full. */
 const PENDING_IDLE_MS = 30_000;
 
-/** WebSocket close codes. The web app treats 4000–4003 as final and does not reconnect after them. */
-const CLOSE = { expired: 4000, authFailed: 4001, kicked: 4003, flooding: 4008, tooBig: 1009 } as const;
+/** WebSocket close codes. The web app treats 4000–4004 as final and does not reconnect after them. */
+const CLOSE = { expired: 4000, authFailed: 4001, kicked: 4003, replaced: 4004, flooding: 4008, tooBig: 1009 } as const;
 
 /** Events caused by a person's message. Only these count as activity for the 6 h idle expiry. */
 const ACTIVITY_EVENTS = new Set<EngineEvent["type"]>(["join", "resume", "answer", "latency", "host_connected", "host_command"]);
@@ -74,10 +86,11 @@ export class GameRoom extends DurableObject<Env> {
     for (const ws of this.ctx.getWebSockets()) ws.close(CLOSE.expired, "game expired");
     this.pings.clear();
     this.budgets.clear();
-    this.stored = { state: createGame(quiz, { code, seed }), hostKeyHash, expiresAt: now + IDLE_EXPIRY_MS };
+    this.stored = { state: createGame(quiz, { code, seed }), hostKeyHash, expiresAt: now + this.idleExpiryMs() };
     await this.ctx.storage.deleteAll();
     this.saved = null;
     await this.persist();
+    classLog({ event: "game_created", game: code, questions: quiz.questions.length });
     return { ok: true, hostKey };
   }
 
@@ -85,8 +98,8 @@ export class GameRoom extends DurableObject<Env> {
     const game = this.live();
     if (!game) return { exists: false };
     const { state } = game;
-    const over = state.phase === "podium" || state.phase === "ended";
-    const joinable = !over && !state.settings.locked && (state.phase === "lobby" || state.settings.lateJoin);
+    // The engine's own join check, so this page never promises a seat the join would refuse.
+    const joinable = newPlayerJoinRejection(state) === null;
     return {
       exists: true,
       title: state.quiz.title,
@@ -105,15 +118,16 @@ export class GameRoom extends DurableObject<Env> {
   async putMedia(name: string, contentType: string, bytes: ArrayBuffer): Promise<"ok" | "too_large" | "bad_type" | "too_many"> {
     if (!MEDIA_TYPES.has(contentType)) return "bad_type";
     if (bytes.byteLength > MEDIA_MAX_BYTES) return "too_large";
-    const existing = await this.ctx.storage.list({ prefix: "media:" });
-    if (existing.size >= MEDIA_MAX_FILES && !existing.has(`media:${name}`)) return "too_many";
-    await this.ctx.storage.put(`media:${name}`, { contentType, bytes });
+    const index = indexWith(await mediaNames(this.ctx.storage), name, MEDIA_MAX_FILES);
+    if (!index) return "too_many";
+    // One write for both, so the index never names a file that was not stored, or misses one that was.
+    await this.ctx.storage.put({ [`${MEDIA_PREFIX}${name}`]: { contentType, bytes }, [MEDIA_INDEX_KEY]: index });
     return "ok";
   }
 
   async getMedia(name: string): Promise<{ contentType: string; bytes: ArrayBuffer } | null> {
     if (!this.live()) return null;
-    return (await this.ctx.storage.get<{ contentType: string; bytes: ArrayBuffer }>(`media:${name}`)) ?? null;
+    return (await this.ctx.storage.get<{ contentType: string; bytes: ArrayBuffer }>(`${MEDIA_PREFIX}${name}`)) ?? null;
   }
 
   async resultsCsv(): Promise<string | null> {
@@ -133,7 +147,10 @@ export class GameRoom extends DurableObject<Env> {
     let open = this.ctx.getWebSockets().length;
     // Sockets being closed may stay listed until their close completes: count them as gone.
     if (open >= limit) open -= this.closeIdlePending(Date.now());
-    if (open >= limit) return new Response("this game is full", { status: 503 });
+    if (open >= limit) {
+      classLog({ event: "room_full", game: game.state.code, limit: "sockets" });
+      return new Response("this game is full", { status: 503 });
+    }
     const pair = new WebSocketPair();
     const [client, server] = [pair[0], pair[1]];
     this.ctx.acceptWebSocket(server);
@@ -148,6 +165,7 @@ export class GameRoom extends DurableObject<Env> {
     const spent = spendMessage(this.budgets.get(attachment.connectionId), Date.now());
     this.budgets.set(attachment.connectionId, spent.budget);
     if (!spent.allowed) {
+      if (this.stored) classLog({ event: "flood_closed", game: this.stored.state.code, role: attachment.role });
       sendTo(ws, { type: "error", code: "rate_limited", message: "too many messages; slow down" });
       return ws.close(CLOSE.flooding, "too many messages");
     }
@@ -175,13 +193,13 @@ export class GameRoom extends DurableObject<Env> {
         // A socket that is already a player keeps its seat: it cannot be rebound as the host.
         if (attachment.role === "player") return;
         if (!(await this.isHostKey(message.key))) {
+          if (this.stored) classLog({ event: "host_auth_failed", game: this.stored.state.code });
           sendTo(ws, { type: "error", code: "auth_failed", message: "host key not accepted" });
           return ws.close(CLOSE.authFailed, "auth failed");
         }
         ws.serializeAttachment({ role: "host", connectionId: attachment.connectionId } satisfies Attachment);
         await this.apply({ type: "host_connected" });
-        const media = await this.ctx.storage.list({ prefix: "media:" });
-        return sendTo(ws, { type: "media", names: [...media.keys()].map((k) => k.slice("media:".length)) });
+        return sendTo(ws, { type: "media", names: await mediaNames(this.ctx.storage) });
       }
       case "join":
         if (attachment.role !== "pending") return;
@@ -193,8 +211,12 @@ export class GameRoom extends DurableObject<Env> {
         if (attachment.role !== "player") return sendTo(ws, notAuthenticated());
         return this.apply({ type: "answer", playerId: attachment.playerId, questionIndex: message.questionIndex, choice: message.choice });
       case "pong": {
+        if (attachment.role !== "player") return;
         const sentAt = this.pings.get(attachment.connectionId)?.get(message.id);
-        if (attachment.role !== "player" || sentAt === undefined) return;
+        // A pong whose ping this room no longer remembers (it restarted mid-countdown and lost the
+        // in-memory ping list) still proves the phone is awake: pass it on with no usable timing,
+        // or the whole class would count as silent and the first answer would close the question.
+        if (sentAt === undefined) return this.apply({ type: "latency", playerId: attachment.playerId, rttMs: Number.NaN });
         this.pings.get(attachment.connectionId)!.delete(message.id);
         return this.apply({ type: "latency", playerId: attachment.playerId, rttMs: Date.now() - sentAt });
       }
@@ -216,6 +238,7 @@ export class GameRoom extends DurableObject<Env> {
     const game = this.stored;
     if (!game) return;
     if (Date.now() >= game.expiresAt) {
+      classLog({ event: "game_expired", game: game.state.code, phase: game.state.phase, players: Object.keys(game.state.players).length });
       for (const ws of this.ctx.getWebSockets()) ws.close(CLOSE.expired, "game expired");
       this.stored = null;
       this.saved = null;
@@ -236,17 +259,22 @@ export class GameRoom extends DurableObject<Env> {
     const game = this.live();
     if (!game) return;
     const now = Date.now();
-    const before = game.state.phase;
-    const { state, messages } = step(game.state, event, now);
+    const previous = game.state;
+    const before = previous.phase;
+    const { state, messages } = step(previous, event, now);
     game.state = state;
     // A timer firing or a socket dropping must not keep a forgotten game alive.
-    if (ACTIVITY_EVENTS.has(event.type)) game.expiresAt = now + IDLE_EXPIRY_MS;
+    if (ACTIVITY_EVENTS.has(event.type)) game.expiresAt = now + this.idleExpiryMs();
     await this.persist();
     const orphans = this.deliver(messages);
+    this.logStep(event, previous, state, messages, now);
     // Fresh latency samples for everyone right before answers open and after each reveal, and
     // for a newcomer alone on join or resume: pinging the whole room on every join would turn a
     // class arriving together into an n² storm of pongs.
-    if (state.phase !== before && (state.phase === "countdown" || state.phase === "reveal")) this.pingPlayers();
+    // A new countdown (including Skip during a countdown, which stays in that phase) is what
+    // the engine judges liveness from, so every phone must be pinged each time one starts.
+    const countdownStarted = state.phase === "countdown" && (before !== "countdown" || state.countdownAt !== previous.countdownAt);
+    if (countdownStarted || (state.phase !== before && state.phase === "reveal")) this.pingPlayers();
     if (event.type === "join" || event.type === "resume") this.pingPlayers(event.connectionId);
     // A player whose socket went away before its welcome could be delivered starts offline,
     // instead of counting as "connected" and holding up "everyone has answered".
@@ -264,6 +292,16 @@ export class GameRoom extends DurableObject<Env> {
         if (target) {
           target.a = { role: "player", connectionId: to.connectionId, playerId: message.playerId };
           target.ws.serializeAttachment(target.a);
+          // One seat, one socket. An older socket for this player is a phone that came back on
+          // a new connection (the old one may be dead but not yet closed) or a second tab. Left
+          // bound, a dead one keeps the player "connected" and holds every question open.
+          for (const other of sockets) {
+            if (other === target || other.a.role !== "player" || other.a.playerId !== message.playerId) continue;
+            // Unbound first, so its close is not mistaken for this player leaving.
+            other.a = { role: "pending", connectionId: other.a.connectionId };
+            other.ws.serializeAttachment(other.a);
+            other.ws.close(CLOSE.replaced, "replaced");
+          }
         } else {
           orphans.push(message.playerId);
         }
@@ -301,8 +339,21 @@ export class GameRoom extends DurableObject<Env> {
     if (!a) return;
     this.pings.delete(a.connectionId);
     this.budgets.delete(a.connectionId);
+    if (a.role === "host") {
+      // Only the last teacher screen going away holds the autoplay timers: a second tab
+      // closing while the projector is still up must not.
+      if (this.hostHasSocket(ws)) return;
+      const game = this.live();
+      if (game) classLog({ event: "host_away", game: game.state.code, phase: game.state.phase });
+      return this.apply({ type: "host_disconnected" });
+    }
     if (a.role !== "player") return;
     if (!this.playerHasSocket(a.playerId, ws)) await this.apply({ type: "disconnect", playerId: a.playerId });
+  }
+
+  /** Whether any socket other than `except` is authenticated as the host. */
+  private hostHasSocket(except?: WebSocket): boolean {
+    return this.ctx.getWebSockets().some((other) => other !== except && (other.deserializeAttachment() as Attachment | null)?.role === "host");
   }
 
   /** Whether any socket other than `except` (a newer tab, say) still holds this player. */
@@ -325,6 +376,56 @@ export class GameRoom extends DurableObject<Env> {
     for (const player of Object.values(game.state.players)) {
       if (player.connected && !this.playerHasSocket(player.id)) await this.apply({ type: "disconnect", playerId: player.id });
     }
+    // Same for the teacher's screen: with no host socket left, autoplay must hold until one is back.
+    if (!this.hostHasSocket()) await this.apply({ type: "host_disconnected" });
+  }
+
+  /**
+   * The idle expiry. IDLE_EXPIRY_MS unless the IDLE_EXPIRY_MS var asks for less (the expiry
+   * integration test does); it can only shorten how long nicknames are kept, never lengthen it.
+   */
+  private idleExpiryMs(): number {
+    const override = Number(this.env.IDLE_EXPIRY_MS);
+    return Number.isFinite(override) && override >= 1000 ? Math.min(override, IDLE_EXPIRY_MS) : IDLE_EXPIRY_MS;
+  }
+
+  /** The class log lines for one engine step. */
+  private logStep(event: EngineEvent, previous: GameState, state: GameState, messages: OutgoingMessage[], now: number): void {
+    const game = state.code;
+    const players = Object.values(state.players);
+    const connected = players.filter((p) => p.connected).length;
+    if (previous.phase === "lobby" && state.phase !== "lobby" && state.phase !== "ended") {
+      classLog({ event: "game_started", game, players: players.length, sockets: this.playerSocketCount() });
+    }
+    const open = previous.open;
+    if (previous.phase === "question" && open && (state.phase !== "question" || state.questionIndex !== previous.questionIndex)) {
+      const record = state.records.find((r) => r.index === open.index);
+      const answered =
+        record && !record.skipped
+          ? Object.values(record.results).filter((r) => r.outcome !== "no_answer").length
+          : Object.keys(open.answers).length;
+      classLog({
+        event: "question_closed",
+        game,
+        question: open.index,
+        reason: closeReason(event, previous, now),
+        answered,
+        // Who the question was waiting for just before it closed, as the projector showed it.
+        expected: answerProgress(previous, now).total,
+        sockets: this.playerSocketCount(),
+      });
+    }
+    if (event.type === "disconnect") classLog({ event: "player_dropped", game, phase: state.phase, connected, players: players.length });
+    if (event.type === "resume" && messages.some((m) => m.message.type === "welcome")) {
+      classLog({ event: "player_resumed", game, phase: state.phase, connected, players: players.length });
+    }
+    if (messages.some((m) => m.message.type === "join_rejected" && m.message.reason === "room_full")) {
+      classLog({ event: "room_full", game, limit: "players" });
+    }
+  }
+
+  private playerSocketCount(): number {
+    return this.ctx.getWebSockets().filter((ws) => (ws.deserializeAttachment() as Attachment | null)?.role === "player").length;
   }
 
   private live(): Stored | null {
@@ -364,6 +465,17 @@ export class GameRoom extends DurableObject<Env> {
     }
     return closed;
   }
+}
+
+/**
+ * Why a question closed. A tick at or past the question's own deadline is the clock; any other
+ * close not caused by the teacher means nobody is left to wait for (the last answer, a drop, or
+ * a grace period ending).
+ */
+function closeReason(event: EngineEvent, previous: GameState, now: number): QuestionCloseReason {
+  if (event.type === "host_command") return "teacher";
+  if (event.type === "tick" && previous.timer && !previous.paused && now >= previous.timer.at) return "timer";
+  return "all_answered";
 }
 
 function sendTo(ws: WebSocket, message: ServerMessage): void {

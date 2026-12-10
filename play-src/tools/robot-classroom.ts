@@ -454,21 +454,21 @@ async function twoTabs(s: Scenario, browser: Browser) {
   await sleep(500);
   s.check("the projector still shows one Wren", hostView(host).players.filter((p) => p.nickname === "Wren").length === 1 && hostView(host).players.length === 2,
     hostView(host).players.map((p) => p.nickname).join(","));
-  s.check("the lobby count on the phone says 2 players, not 3", /2 players waiting/.test(await bodyText(tab1)), (await bodyText(tab1)).slice(0, 100));
+  // Since batch 1 (10 Dec 2026) the newest tab takes the seat and the older one is told so
+  // (close code 4004), instead of two live tabs sharing one seat.
+  s.check("the lobby count on the newest tab says 2 players, not 3", /2 players waiting/.test(await bodyText(tab2)), (await bodyText(tab2)).slice(0, 100));
+  s.check("the older tab says the game is open in another tab", await appears(tab1.getByText("This game is open in another tab or on another device."), 8000), (await bodyText(tab1)).slice(0, 120));
 
   host.command({ kind: "start" });
-  await tile(tab1, 1).waitFor({ timeout: 10_000 });
   await tile(tab2, 1).waitFor({ timeout: 10_000 });
+  s.check("the older tab does not come back and show answer tiles", (await tile(tab1, 1).count()) === 0, (await bodyText(tab1)).slice(0, 100));
   await tile(tab2, 1).click();
-  s.check("answering in tab 2 locks tab 2", await appears(lockedIn(tab2), 5000));
-  s.check("tab 1 also shows 'Locked in!' (it cannot answer a second time)", await appears(lockedIn(tab1), 5000), (await bodyText(tab1)).slice(0, 100));
-  await tab2.close();
-  await sleep(1000);
-  s.check("closing one tab does not mark Wren offline while the other is open", seats(host, "Wren")[0]?.connected === true, JSON.stringify(seats(host, "Wren")));
+  s.check("answering in the newest tab locks it", await appears(lockedIn(tab2), 5000));
+  s.check("Wren stays connected through the newest tab", seats(host, "Wren")[0]?.connected === true, JSON.stringify(seats(host, "Wren")));
   other.send({ type: "answer", questionIndex: 0, choice: [1] });
   await host.waitForPhase("reveal");
   s.check("one answer counted for Wren", hostView(host).reveal?.counts.reduce((a, b) => a + b, 0) === 2, JSON.stringify(hostView(host).reveal?.counts));
-  s.check("tab 1 shows her result", await appears(tab1.getByRole("heading", { name: "Correct!" }), 8000));
+  s.check("the newest tab shows her result", await appears(tab2.getByRole("heading", { name: "Correct!" }), 8000));
   s.check("seat unchanged", seats(host, "Wren")[0]?.id === seat.id);
 
   // A different browser on the same phone (no shared storage): the same nickname is taken.
@@ -522,10 +522,48 @@ async function projectorTabClosed(s: Scenario, browser: Browser) {
   s.check("the resumed projector moves the class on with Next", playerView(observer).phase !== "reveal", playerView(observer).phase);
 }
 
+// ---------------------------------------------------------------- 12. projector Wi-Fi drops mid-question
+
+// The teacher's laptop loses its connection while the class is answering (seen once in a live mock
+// class: the projector socket closed with 1006). The projector must say so, come back by itself, and
+// stay in control of the same game, while phones carry on.
+async function projectorWifiDrop(s: Scenario, browser: Browser) {
+  const { code, hostKey, host: hostProbe } = await game(s, "Robot: projector Wi-Fi", [trueFalse("Q1 projector offline", 45), trueFalse("Q2 after", 15)]);
+  hostProbe.close(); // the projector page below is the host
+  const context = await s.context(browser, { viewport: { width: 1366, height: 768 } });
+  const projector = s.track("projector", await context.newPage());
+  await projector.goto(HOST);
+  await projector.evaluate((g) => sessionStorage.setItem("bitblitz:host-game", JSON.stringify(g)), { code, hostKey });
+  await projector.reload();
+  const { page } = await phone(s, browser, "wren-phone");
+  await joinByLink(page, code, "Wren");
+  const observer = await bot(s, code, "Bot");
+  await projector.getByRole("button", { name: "Start ▶" }).click({ timeout: 10_000 });
+  await tile(page, 1).waitFor({ timeout: 10_000 });
+
+  await context.setOffline(true);
+  s.check("the projector shows 'Reconnecting' when its Wi-Fi drops", await appears(reconnectingBadge(projector), 8000), (await bodyText(projector)).slice(0, 120));
+  await tile(page, 1).click();
+  s.check("phones keep playing while the projector is offline (answer accepted)", await appears(lockedIn(page), 5000));
+  await sleep(5000);
+  await context.setOffline(false);
+
+  s.check("the projector's 'Reconnecting' goes away by itself when the Wi-Fi returns", await disappears(reconnectingBadge(projector), 20_000), (await bodyText(projector)).slice(0, 120));
+  const reveal = projector.getByRole("button", { name: "Reveal now →" });
+  s.check("the projector is back on the same running question, with the teacher's controls", await appears(reveal, 10_000), (await bodyText(projector)).slice(0, 160));
+  s.check("the question did not end because the projector dropped", playerView(observer).phase === "question", playerView(observer).phase);
+  await reveal.click().catch(() => undefined);
+  s.check("'Reveal now' after the reconnect reveals the question for the class", await eventually(() => playerView(observer).phase === "reveal", 10_000), playerView(observer).phase);
+  s.check("Wren's answer from while the projector was offline counts ('Correct!')", await appears(page.getByRole("heading", { name: "Correct!" }), 8000), (await bodyText(page)).slice(0, 100));
+  await projector.getByRole("button", { name: /^Next/ }).first().click({ timeout: 10_000 }).catch(() => undefined);
+  s.check("the reconnected projector moves the class on with Next", await eventually(() => playerView(observer).phase !== "reveal", 10_000), playerView(observer).phase);
+}
+
 // ---------------------------------------------------------------- 9. mistyped code, late join
 
 async function mistypedCodeAndLateJoin(s: Scenario, browser: Browser) {
-  const { code, host } = await game(s, "Robot: typo and late join", [trueFalse("Q1 late join", 40), trueFalse("Q2 later", 40)]);
+  // Autoplay off (on by default since 9 Dec 2026) so the game waits on the reveal for the late joiner.
+  const { code, host } = await game(s, "Robot: typo and late join", [trueFalse("Q1 late join", 40), trueFalse("Q2 later", 40)], { autoplay: false });
   const { page } = await phone(s, browser, "wren-phone");
   let wrong = "";
   for (let i = 0; i < 20 && !wrong; i++) {
@@ -762,6 +800,7 @@ const SCENARIOS: { id: string; title: string; run: (s: Scenario, browser: Browse
   { id: "10", title: "Six answers on a 320x568 phone", run: sixAnswersSmallPhone },
   { id: "11a", title: "Main flow in WebKit (Safari, iPad + iPhone)", run: (s) => webkitMainFlow(s), ownsCleanup: true },
   { id: "11b", title: "Main flow in Chromium with iPad profiles", run: ipadChromiumMainFlow },
+  { id: "12", title: "Projector Wi-Fi drops mid-question", run: projectorWifiDrop },
 ];
 
 async function main() {

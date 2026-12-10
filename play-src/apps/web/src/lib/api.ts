@@ -113,3 +113,50 @@ export async function downloadResults(code: string, hostKey: string): Promise<vo
   // Revoking synchronously cancels the download in Safari; give the browser a moment to start it.
   setTimeout(() => URL.revokeObjectURL(url), 10_000);
 }
+
+// ---------- client error log (POST /api/client-log) ----------
+
+export type ClientErrorReport = {
+  role: "host" | "player";
+  /** The game's 6-digit code, when one is open. Anything else is left out. */
+  code?: string | null;
+  message: string;
+  stack?: string | null;
+  path?: string;
+};
+
+/** Reports a page makes at most, so an error in a render loop can't flood the server log. */
+export const CLIENT_ERROR_BUDGET = 5;
+let clientErrorsSent = 0;
+
+/**
+ * Sends one error to the server log. Never throws and never waits: reporting must not be
+ * able to cause a second error. The first CLIENT_ERROR_BUDGET reports of a page load are
+ * sent; later ones are dropped. Returns whether this one was sent.
+ */
+export function reportClientError(report: ClientErrorReport): boolean {
+  if (clientErrorsSent >= CLIENT_ERROR_BUDGET) return false;
+  clientErrorsSent++;
+  // Trimmed to the server's limits, so a long stack is still logged rather than rejected.
+  const body: Record<string, string> = { role: report.role, message: report.message.slice(0, 500) || "(no message)" };
+  if (report.code && /^\d{6}$/.test(report.code)) body.code = report.code;
+  if (report.stack) body.stack = report.stack.slice(0, 2000);
+  body.path = (report.path ?? window.location.pathname).slice(0, 200);
+  try {
+    // keepalive: the report still goes out if the error boundary's reload follows at once.
+    void fetch(`${API_BASE}/api/client-log`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      keepalive: true,
+    }).catch(() => undefined);
+  } catch {
+    // fetch itself missing or throwing synchronously: nothing more to do
+  }
+  return true;
+}
+
+/** Test seam: a fresh page load's reporting budget. */
+export function resetClientErrorBudget(): void {
+  clientErrorsSent = 0;
+}

@@ -17,6 +17,17 @@ export const COUNTDOWN_MS = 3000;
 export const RTT_SAMPLES_KEPT = 5;
 export const TEAM_NAMES = ["Cyan", "Coral", "Teal", "Violet", "Amber", "Pink", "Indigo", "Lime", "Rose", "Sky"];
 
+/** How long a dropped player still holds a question open, waiting for them to reconnect. */
+export const DROP_GRACE_MS = 5000;
+
+/**
+ * How long after a countdown starts a connected player has to show signs of life (the server
+ * pings every phone then) before they stop holding the next question open. A phone asleep in a
+ * pocket keeps its socket but never answers the ping. Not longer than COUNTDOWN_MS, so in
+ * practice the check is settled by the time the question opens.
+ */
+export const LIVENESS_GRACE_MS = 5000;
+
 export type PlayerState = {
   id: string;
   nickname: string;
@@ -37,6 +48,13 @@ export type PlayerState = {
    * not end the question for everyone still thinking. Absent in games saved before it existed.
    */
   droppedAt?: number | null;
+  /**
+   * The last time any event came from this player: join, resume, answer or a pong. A connected
+   * player not seen since the latest countdown started stops holding the question open once
+   * LIVENESS_GRACE_MS has passed. Running out of time never counts against anyone: a slow,
+   * careful student's phone still answers pings. Absent (treated as "seen") in older saved games.
+   */
+  lastSeenAt?: number | null;
   team: string | null;
   rank: number | null;
   previousRank: number | null;
@@ -71,6 +89,11 @@ export type OpenQuestion = {
    * until mid-question must not buy extra time. Absent in games saved before it existed.
    */
   latencyMs?: Record<string, number>;
+  /**
+   * When the liveness grace ends, if that is after the question opened; cleared once the room
+   * has woken for it. Null when the grace was already over at open (the usual case).
+   */
+  livenessAt?: number | null;
 };
 
 export type QuestionRecord = {
@@ -99,6 +122,18 @@ export type GameState = {
   paused: { at: number; remainingMs: number | null } | null;
   open: OpenQuestion | null;
   records: QuestionRecord[];
+  /** When the latest countdown started; liveness is judged from it. Absent in older saved games. */
+  countdownAt?: number | null;
+  /**
+   * False while no teacher screen is connected. Undefined means connected: after a restart the
+   * engine cannot know, and only an explicit host_disconnected should hold anything.
+   */
+  hostConnected?: boolean;
+  /**
+   * A reveal or leaderboard autoplay timer held while the teacher screen is away, so a closed
+   * laptop lid cannot run the game to the podium unseen. Resumes with this time on host_connected.
+   */
+  heldTimer?: { remainingMs: number; totalMs: number } | null;
 };
 
 export type EngineEvent =
@@ -108,6 +143,8 @@ export type EngineEvent =
   | { type: "answer"; playerId: string; questionIndex: number; choice: number[] }
   | { type: "latency"; playerId: string; rttMs: number }
   | { type: "host_connected" }
+  /** The last teacher screen's socket closed. */
+  | { type: "host_disconnected" }
   | { type: "host_command"; command: HostCommand }
   | { type: "tick" };
 

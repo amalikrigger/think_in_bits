@@ -42,8 +42,9 @@ Return **only** one JSON object, no prose and no code fences, in exactly this sh
 - `single`: 2–6 answers, **exactly one** with `"correct": true`. Omit `correct` on wrong answers.
 - `multi`: 2–6 answers, **one or more** correct. Say "Select all that apply" in the prompt.
 - `true_false`: no `answers`; give `"correct": true` or `"correct": false`.
-- `timeLimitSec` is a whole number from 5 to 240. Use 10 for true/false, 20 for quick recall,
-  30–60 for anything that needs a calculation.
+- `timeLimitSec` is a whole number from 5 to 240. Use 15 for true/false, 20 for quick recall,
+  45–60 for anything that needs a calculation or reading a graph (the first real class found
+  30 seconds too short for working things out).
 - `points` is `"standard"`, `"double"` or `"none"`. Use `"double"` for at most one or two
   harder questions, and `"none"` for a warm-up question that should not count.
 - Use no field names other than the ones shown (plus optional `media`). Unknown fields are rejected.
@@ -59,6 +60,12 @@ Return **only** one JSON object, no prose and no code fences, in exactly this sh
   `\\$` in the JSON.
 - Wrong answers are **plausible mistakes a student actually makes** (sign errors, forgetting
   to square-root the radius, mixing up gradient and intercept), never jokes.
+- **Every answer must be clearly different.** No wrong answer may say the right answer in other
+  words, or be a definition that is also true. Read each wrong answer alone and ask: could a
+  student who understands the topic argue this is correct? If yes, replace it. (In the first
+  real class, "each input has one output" sat next to "each output comes from only one input"
+  and confused the room.)
+- A refresher or review quiz mixes recall (key terms, rules to remember) with short problems.
 - Mix the position of the correct answer; do not always put it first.
 - Every question gets an `explanation`: one sentence that fixes the misconception, shown on
   the projector after the reveal.

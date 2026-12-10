@@ -59,6 +59,8 @@ export class Connection {
   private openPromise: Promise<void>;
   closed = false;
   closeCode: number | null = null;
+  /** Answer the server's pings like a real phone. Off simulates a phone whose pongs go astray. */
+  autoPong = true;
 
   constructor(code: string, api = API) {
     this.socket = new WebSocket(`${api.replace(/^http/, "ws")}/api/games/${code}/ws`);
@@ -69,7 +71,7 @@ export class Connection {
     this.socket.addEventListener("message", (event) => {
       const message = JSON.parse(String(event.data)) as ServerMessage;
       this.received.push({ at: performance.now(), message });
-      if (message.type === "ping") this.send({ type: "pong", id: message.id });
+      if (message.type === "ping" && this.autoPong) this.send({ type: "pong", id: message.id });
       for (const listener of this.listeners) listener(message);
       for (const waiter of [...this.waiters]) {
         if (waiter.match(message)) {

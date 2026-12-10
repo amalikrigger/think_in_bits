@@ -17,6 +17,8 @@ const base: PlayerView = {
   rank: null,
   playerCount: 1,
   showAnswersOnDevice: true,
+  reveal: null,
+  answered: null,
 };
 
 const question: PlayerView["question"] = {

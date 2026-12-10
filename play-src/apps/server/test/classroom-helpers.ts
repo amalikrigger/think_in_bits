@@ -8,13 +8,14 @@ import { isHostView, isPlayerView, TEST_PASSPHRASE, type Connection, type TestSe
 // expectations visible; these only remove the socket plumbing.
 
 /** Like harness.startServer, but also hands back the harness so a test can restart a game's Durable Object. */
-export async function startControllableServer(): Promise<TestServer & { harness: TestHarness }> {
+export async function startControllableServer(options: { vars?: Record<string, string> } = {}): Promise<TestServer & { harness: TestHarness }> {
   const sessionSecret = randomToken(32);
   const harness = createTestHarness({
     root: new URL("..", import.meta.url).pathname,
     workers: [
       {
         configPath: "./wrangler.toml",
+        vars: options.vars,
         secrets: { HOST_PASSPHRASE_HASH: await hashPassphrase(TEST_PASSPHRASE), SESSION_SECRET: sessionSecret },
       },
     ],
@@ -94,3 +95,17 @@ export async function gameInfo(server: TestServer, code: string) {
 }
 
 export const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+/** The class log lines (JSON objects) the server has written since the last clearLogs(). */
+export function classLogLines(harness: TestHarness): Record<string, unknown>[] {
+  return harness
+    .getLogs()
+    .map((log) => {
+      try {
+        return JSON.parse(log.message) as unknown;
+      } catch {
+        return null;
+      }
+    })
+    .filter((line): line is Record<string, unknown> => typeof line === "object" && line !== null && "event" in line);
+}

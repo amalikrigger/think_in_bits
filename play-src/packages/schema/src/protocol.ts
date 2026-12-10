@@ -188,6 +188,13 @@ export type PlayerView = {
   rank: number | null;
   playerCount: number;
   showAnswersOnDevice: boolean;
+  /**
+   * The answer key, so a wrong or missed answer can show the right one. Non-null only in the
+   * `reveal` phase, never during `countdown` or `question`. `explanation` follows `explanationSlide`.
+   */
+  reveal: { correct: number[]; explanation: string | null } | null;
+  /** How many of the players being waited for have answered; non-null only in `question`. */
+  answered: { count: number; total: number } | null;
 };
 
 export type ServerMessage =

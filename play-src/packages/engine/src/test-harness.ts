@@ -39,11 +39,26 @@ export class Harness {
     this.state = createGame(quiz, { code: "123456", seed });
   }
 
+  /** Players whose phones never answer the server's ping (asleep in a pocket). */
+  readonly silent = new Set<string>();
+
   send(event: EngineEvent): OutgoingMessage[] {
+    const countdownBefore = this.state.countdownAt;
     const { state, messages } = step(this.state, event, this.now);
     this.state = state;
     this.log.push(...messages.map((m) => ({ ...m, at: this.now })));
+    // The server pings every phone as each countdown starts, and an awake phone answers at once.
+    if (state.phase === "countdown" && state.countdownAt !== countdownBefore) this.pongAll();
     return messages;
+  }
+
+  /** Each connected, non-silent phone answers the countdown ping. */
+  private pongAll(): void {
+    for (const player of Object.values(this.state.players)) {
+      if (!player.connected || this.silent.has(player.id)) continue;
+      // Re-sending the current median leaves the player's latency allowance unchanged.
+      this.send({ type: "latency", playerId: player.id, rttMs: median(player.rttSamplesMs) });
+    }
   }
 
   /** Moves the clock forward, delivering every timer that falls due on the way. */
@@ -107,4 +122,11 @@ export class Harness {
   messagesFor(kind: "host" | "player"): LoggedMessage[] {
     return this.log.filter((m) => (kind === "host" ? m.to.kind === "host" : m.to.kind !== "host"));
   }
+}
+
+function median(samples: readonly number[]): number {
+  if (samples.length === 0) return 0;
+  const sorted = [...samples].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid]! : (sorted[mid - 1]! + sorted[mid]!) / 2;
 }
