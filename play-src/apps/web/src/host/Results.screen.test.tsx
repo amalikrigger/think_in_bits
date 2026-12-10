@@ -75,7 +75,7 @@ describe("answer review", () => {
     expect(screen.getByRole("region", { name: "Answer review, most missed first" })).toBeInTheDocument();
   });
 
-  it("lists played questions most missed first, leaving out skipped ones, beside the full standings", async () => {
+  it("lists played questions most missed first, leaving out skipped ones, beside the top 5", async () => {
     render(<Results view={aHostView({ phase: "ended", podium: top.slice(0, 3), leaderboard: top, review })} game={game} />);
     expect(screen.getByRole("heading", { name: "Final results" })).toBeInTheDocument();
     await userEvent.click(screen.getByRole("button", { name: "Answer review" }));
@@ -87,13 +87,52 @@ describe("answer review", () => {
     ]);
     expect(screen.queryByText("Skipped one")).not.toBeInTheDocument();
 
-    const standings = within(screen.getByRole("region", { name: "Full standings" })).getAllByRole("listitem");
+    const standings = within(screen.getByRole("region", { name: "Top 5" })).getAllByRole("listitem");
     expect(standings).toHaveLength(4);
     expect(standings[3]).toHaveTextContent("4Max900");
   });
 });
 
+describe("teacher view", () => {
+  // Eight players, two tied for 5th: the class sees places 1 to 5 only.
+  const eight = [...top, anEntry(5, "Lin", 800), anEntry(5, "Sam", 800), anEntry(7, "Kit", 300), anEntry(8, "Bo", 0)];
+
+  it("keeps the answer review to the top 5, so the bottom of the class is never projected", async () => {
+    render(<Results view={aHostView({ phase: "ended", podium: top.slice(0, 3), leaderboard: eight, review })} game={game} />);
+    await userEvent.click(screen.getByRole("button", { name: "Answer review" }));
+
+    const shown = within(screen.getByRole("region", { name: "Top 5" })).getAllByRole("listitem").map((li) => li.textContent);
+    expect(shown).toHaveLength(6);
+    expect(shown.at(-1)).toBe("5Sam800");
+    expect(screen.queryByText("Kit")).not.toBeInTheDocument();
+    expect(screen.queryByText("Bo")).not.toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Full standings" })).not.toBeInTheDocument();
+  });
+
+  it("is off by default, and shows the full standings when the teacher turns it on", async () => {
+    render(<Results view={aHostView({ phase: "ended", podium: top.slice(0, 3), leaderboard: eight, review })} game={game} />);
+    const toggle = screen.getByRole("button", { name: "Teacher view" });
+    expect(toggle).toHaveAttribute("aria-pressed", "false");
+    expect(screen.queryByText("Kit")).not.toBeInTheDocument();
+
+    await userEvent.click(toggle);
+    expect(toggle).toHaveAttribute("aria-pressed", "true");
+    const full = within(screen.getByRole("region", { name: "Full standings" })).getAllByRole("listitem");
+    expect(full).toHaveLength(8);
+    expect(full[7]).toHaveTextContent("8Bo0");
+
+    await userEvent.click(toggle);
+    expect(screen.queryByText("Bo")).not.toBeInTheDocument();
+  });
+});
+
 describe("CSV download", () => {
+  it("is offered at the podium, with a reminder that the results are deleted after 6 hours", async () => {
+    render(<Results view={aHostView({ phase: "podium", podium: top.slice(0, 3), leaderboard: top, review })} game={game} />);
+    expect(await screen.findByRole("button", { name: "Download results (CSV)" }, { timeout: 6000 })).toBeEnabled();
+    expect(screen.getByText("Save the results now. The game and its results are deleted after 6 hours.")).toBeInTheDocument();
+  });
+
   it("fetches the results with the host key and saves them under the game's name", async () => {
     const fetch = stubFetch(() => new Response("rank,nickname,score\n1,Ada,5400\n", { status: 200 }));
     vi.stubGlobal("URL", Object.assign(URL, { createObjectURL: vi.fn(() => "blob:results"), revokeObjectURL: vi.fn() }));

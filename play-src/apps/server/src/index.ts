@@ -12,6 +12,7 @@ export { LoginLimiter } from "./login-limiter";
 // auth, validates input and forwards.
 //
 //   GET  /api/health
+//   POST /api/client-log                 { role, code?, message, stack?, path? } → 204 (a page's error report)
 //   POST /api/host/login                 { passphrase } → { token, expiresAt }
 //   POST /api/games                      Bearer session; { quiz } → { code, hostKey } | 400 { problems }
 //   GET  /api/games/:code                → { exists, title, phase, joinable, locked }
@@ -80,6 +81,7 @@ async function route(request: Request, env: Env): Promise<Response> {
   // The deployed commit, so production is traceable to a SHA (set by the deploy script).
   if (parts[1] === "health" && parts.length === 2) return json({ ok: true, version: env.BUILD_SHA ?? "dev" });
   if (parts[1] === "host" && parts[2] === "login" && request.method === "POST") return login(request, env);
+  if (parts[1] === "client-log" && parts.length === 2 && request.method === "POST") return clientLog(request, env);
   if (parts[1] === "games" && parts.length === 2 && request.method === "POST") return createGame(request, env);
 
   if (parts[1] === "games" && parts[2] && CODE_PATTERN.test(parts[2])) {
@@ -152,6 +154,38 @@ async function login(request: Request, env: Env): Promise<Response> {
   const expiresAt = now + SESSION_TTL_MS;
   const device = await signDevice(env.SESSION_SECRET, deviceId ?? randomToken(24), now + DEVICE_TTL_MS);
   return json({ token: await signSession(env.SESSION_SECRET, expiresAt), expiresAt, device });
+}
+
+type ClientErrorReport = { role: "host" | "player"; code?: string; message: string; stack?: string; path?: string };
+
+/** Checks a client error report: the exact fields, within their lengths, and nothing else is kept. */
+function parseClientErrorReport(body: unknown): ClientErrorReport | null {
+  if (typeof body !== "object" || body === null || Array.isArray(body)) return null;
+  const b = body as Record<string, unknown>;
+  const text = (value: unknown, max: number) => typeof value === "string" && value.length <= max;
+  const optional = (value: unknown, max: number) => value === undefined || text(value, max);
+  if (b.role !== "host" && b.role !== "player") return null;
+  if (!text(b.message, 500) || !optional(b.stack, 2000) || !optional(b.path, 200)) return null;
+  if (b.code !== undefined && !(typeof b.code === "string" && CODE_PATTERN.test(b.code))) return null;
+  const report: ClientErrorReport = { role: b.role, message: b.message as string };
+  if (b.code !== undefined) report.code = b.code as string;
+  if (b.stack !== undefined) report.stack = b.stack as string;
+  if (b.path !== undefined) report.path = b.path as string;
+  return report;
+}
+
+/**
+ * A screen's crash report, logged as one line so it shows up in Workers Logs next to the class
+ * log. Checked before it is counted, so junk costs no limiter call.
+ */
+async function clientLog(request: Request, env: Env): Promise<Response> {
+  const report = parseClientErrorReport(await readJson(request, 4096));
+  if (!report) return json({ error: "expected { role, message } with optional code, stack and path" }, 400);
+  const limiter = env.LOGIN_LIMITER.get(env.LOGIN_LIMITER.idFromName(`client-log:${clientIp(request)}`));
+  if (!(await limiter.allowClientLog())) return json({ error: "too many reports, try again later" }, 429, { "Retry-After": "60" });
+  // Only the checked fields: the screens never put a nickname in a report.
+  console.log(JSON.stringify({ event: "client_error", ray: request.headers.get("cf-ray"), ...report }));
+  return new Response(null, { status: 204 });
 }
 
 async function createGame(request: Request, env: Env): Promise<Response> {

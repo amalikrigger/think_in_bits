@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { hashPassphrase, signDevice, signSession, verifyDevice, verifyPassphrase, verifySession } from "./auth";
 import {
+  CLIENT_LOG_MAX,
+  CLIENT_LOG_WINDOW_MS,
   decideLogin,
   LOGIN_MAX_FAILURES,
   LOGIN_WINDOW_MS,
@@ -8,6 +10,7 @@ import {
   reserveLoginAttempt,
   SOCKET_BURST,
   SOCKET_REFILL_PER_SEC,
+  spendClientLog,
   spendMessage,
   type LoginAttempts,
   type MessageBudget,
@@ -153,3 +156,28 @@ describe("trusted-device tokens", () => {
   });
 });
 
+
+describe("client error report limit", () => {
+  const send = (count: number, now: number, start: number[] = []) => {
+    let sentAt = start;
+    const allowed: boolean[] = [];
+    for (let i = 0; i < count; i++) {
+      const spent = spendClientLog(sentAt, now);
+      sentAt = spent.sentAt;
+      allowed.push(spent.allowed);
+    }
+    return { allowed, sentAt };
+  };
+
+  it(`allows ${CLIENT_LOG_MAX} a minute and refuses the next, without counting refusals`, () => {
+    const { allowed, sentAt } = send(CLIENT_LOG_MAX + 5, 0);
+    expect(allowed.filter(Boolean)).toHaveLength(CLIENT_LOG_MAX);
+    expect(sentAt).toHaveLength(CLIENT_LOG_MAX);
+  });
+
+  it("allows reports again once the oldest leave the window", () => {
+    const full = send(CLIENT_LOG_MAX, 0).sentAt;
+    expect(spendClientLog(full, CLIENT_LOG_WINDOW_MS - 1).allowed).toBe(false);
+    expect(spendClientLog(full, CLIENT_LOG_WINDOW_MS).allowed).toBe(true);
+  });
+});

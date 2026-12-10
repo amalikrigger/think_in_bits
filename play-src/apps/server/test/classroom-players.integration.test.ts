@@ -101,7 +101,8 @@ describe("joining late", () => {
     expect(late.reply.admitted).toBe(true);
     const lateView = await playerViewWhere(late.connection, (v) => v.phase === "question");
     expect(lateView.question?.answers.map((a) => a.text)).toEqual(["A", "B", "C", "D"]);
-    const progress = host.waitFor(isType("answer_progress"));
+    // Late's join already sent a 0-answered count; wait for the one her answer causes.
+    const progress = host.waitFor((m) => m.type === "answer_progress" && m.count === 1);
     expect((await answer(late.connection, 0, [0])).accepted).toBe(true);
     // Late now counts towards "everyone has answered": the question waits for Ada.
     expect(await progress).toMatchObject({ count: 1, total: 2 });

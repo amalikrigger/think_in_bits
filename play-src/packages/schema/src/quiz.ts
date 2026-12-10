@@ -150,8 +150,10 @@ export const TeamScoring = z.enum(["average", "sum"]);
 
 export const QuizSettings = z.strictObject({
   // After the reveal and leaderboard, advance on a timer instead of waiting for Next.
-  autoplay: z.boolean().default(false),
-  revealSec: z.number().int().min(2).max(60).default(6),
+  // On by default since the first real class (9 Dec 2026): the teacher expected it to move on.
+  autoplay: z.boolean().default(true),
+  // 12 s since 10 Dec 2026: at 6 s the explanation vanished while the teacher was mid-sentence.
+  revealSec: z.number().int().min(2).max(60).default(12),
   leaderboardSec: z.number().int().min(2).max(60).default(6),
   // When set, replaces every question's own time limit.
   timeLimitOverrideSec: timeLimitSec.nullable().default(null),

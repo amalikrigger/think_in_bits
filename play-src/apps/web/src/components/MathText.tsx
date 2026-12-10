@@ -1,4 +1,5 @@
 import { Fragment, useEffect, useMemo, useState } from "react";
+import { KATEX_OPTIONS } from "../lib/formula-check";
 import { splitMath } from "../lib/math";
 
 // Renders text with inline KaTeX between single dollar signs, like the math decks do.
@@ -45,8 +46,9 @@ export function MathText({ text, className }: { text: string; className?: string
               // Inline fractions shrink to script size, unreadable on a phone tile or from the back
               // of the room; display style keeps numerator and denominator at text size.
               __html: katex.renderToString(segment.text.includes("\\frac") ? `\\displaystyle ${segment.text}` : segment.text, {
+                // The shared options (trust: false, maxSize) are the ones the upload check parses with.
+                ...KATEX_OPTIONS,
                 throwOnError: false,
-                output: "htmlAndMathml",
               }),
             }}
           />

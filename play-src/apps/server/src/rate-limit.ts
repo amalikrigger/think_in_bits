@@ -50,3 +50,14 @@ export function spendMessage(budget: MessageBudget | undefined, now: number): { 
   if (refilled < 1) return { allowed: false, budget: { tokens: refilled, at: now } };
   return { allowed: true, budget: { tokens: refilled - 1, at: now } };
 }
+
+// Client error reports (POST /api/client-log): a crashing page may report in a loop, so each
+// address gets a small sliding window. Counted in memory only: a report must not cost a write.
+export const CLIENT_LOG_MAX = 20;
+export const CLIENT_LOG_WINDOW_MS = 60 * 1000;
+
+export function spendClientLog(sentAt: number[], now: number): { allowed: boolean; sentAt: number[] } {
+  const recent = sentAt.filter((t) => now - t < CLIENT_LOG_WINDOW_MS);
+  if (recent.length >= CLIENT_LOG_MAX) return { allowed: false, sentAt: recent };
+  return { allowed: true, sentAt: [...recent, now] };
+}

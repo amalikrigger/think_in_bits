@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  answerAfterResume,
   CONNECT_TIMEOUT_MS,
   finalCloseReason,
   looksLikeSuspend,
@@ -36,7 +37,11 @@ describe("finalCloseReason", () => {
     expect(finalCloseReason(4000)).toMatch(/expired/);
     expect(finalCloseReason(4001)).toMatch(/host key/);
     expect(finalCloseReason(4003)).toMatch(/removed/);
-    for (const code of [1000, 1001, 1005, 1006, 1011, 1012, 4002, 4004]) expect(finalCloseReason(code)).toBeNull();
+    for (const code of [1000, 1001, 1005, 1006, 1011, 1012, 4002, 4008]) expect(finalCloseReason(code)).toBeNull();
+  });
+
+  it("stops when another tab or device has taken the seat, and tells the student to close this one", () => {
+    expect(finalCloseReason(4004)).toBe("This game is open in another tab or on another device. Close this one.");
   });
 });
 
@@ -69,5 +74,26 @@ describe("looksLikeSuspend", () => {
     expect(looksLikeSuspend(9_000)).toBe(false);
     expect(looksLikeSuspend(15_000)).toBe(true);
     expect(looksLikeSuspend(600_000)).toBe(true);
+  });
+});
+
+describe("answerAfterResume", () => {
+  const inflight = { index: 2, choice: [1], acked: false, resent: false };
+  const open = (answer: number[] | null, index = 2) => ({ phase: "question", question: { index }, answer });
+
+  it("stays locked without resending when the server already has the answer", () => {
+    expect(answerAfterResume(inflight, open([1]))).toBe("received");
+    expect(answerAfterResume({ ...inflight, resent: true }, open([1]))).toBe("received");
+  });
+
+  it("resends once when the answer never arrived, then gives up", () => {
+    expect(answerAfterResume(inflight, open(null))).toBe("resend");
+    expect(answerAfterResume({ ...inflight, resent: true }, open(null))).toBe("give_up");
+  });
+
+  it("drops the answer once the question has closed or moved on", () => {
+    expect(answerAfterResume(inflight, { phase: "reveal", question: { index: 2 }, answer: null })).toBe("drop");
+    expect(answerAfterResume(inflight, open(null, 3))).toBe("drop");
+    expect(answerAfterResume(inflight, { phase: "question", question: null, answer: null })).toBe("drop");
   });
 });
