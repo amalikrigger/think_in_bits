@@ -9,7 +9,7 @@ import type {
   Timer,
 } from "@bitblitz/schema";
 import { effectivePoints } from "./scoring";
-import type { GameState, PlannedQuestion, PlayerState } from "./state";
+import { DROP_GRACE_MS, IDLE_AFTER_MISSES, type GameState, type PlannedQuestion, type PlayerState } from "./state";
 
 // What each role is allowed to see. This file is the answer-leak boundary: a player view
 // is built only from public question data until the question has been scored.
@@ -45,7 +45,7 @@ export function hostView(state: GameState, now: number): HostView {
       .map((p) => ({ id: p.id, nickname: p.nickname, connected: p.connected, score: p.score, team: p.team })),
     timer: timerView(state, now),
     question: showQuestion && question ? publicQuestion(state, question, true) : null,
-    answered: phase === "question" ? answerProgress(state) : null,
+    answered: phase === "question" ? answerProgress(state, now) : null,
     reveal: phase === "reveal" && question ? revealView(state, question) : null,
     leaderboard: scoredPhase ? ranked.slice(0, phase === "leaderboard" ? LEADERBOARD_SIZE : undefined).map(entry) : null,
     teams: state.settings.teams.enabled && (scoredPhase || phase === "reveal") ? teamStandings(state) : null,
@@ -113,9 +113,17 @@ function timerView(state: GameState, now: number): Timer | null {
   return { msRemaining: Math.max(0, (visibleEnd ?? state.timer.at) - now), totalMs: state.timer.totalMs };
 }
 
-function answerProgress(state: GameState): { count: number; total: number } {
+/**
+ * Who the open question is waiting for, and how many of them have answered. The engine closes
+ * the question when count reaches total; the projector shows the same pair, so they never disagree.
+ * Waited for: anyone who answered, plus connected players (or ones inside the drop grace) who
+ * have not let IDLE_AFTER_MISSES questions in a row pass unanswered.
+ */
+export function answerProgress(state: GameState, now: number): { count: number; total: number } {
   const answers = state.open?.answers ?? {};
-  const expected = Object.values(state.players).filter((p) => p.connected || answers[p.id]);
+  const inGrace = (p: PlayerState) => p.droppedAt != null && now - p.droppedAt < DROP_GRACE_MS;
+  const idle = (p: PlayerState) => (p.missedInARow ?? 0) >= IDLE_AFTER_MISSES;
+  const expected = Object.values(state.players).filter((p) => answers[p.id] || ((p.connected || inGrace(p)) && !idle(p)));
   return { count: expected.filter((p) => answers[p.id]).length, total: expected.length };
 }
 

@@ -32,7 +32,7 @@ describe("validateQuiz: accepts", () => {
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.quiz.defaults).toEqual({ timeLimitSec: 20, points: "standard" });
-    expect(result.quiz.settings.autoplay).toBe(false);
+    expect(result.quiz.settings.autoplay).toBe(true); // on by default since the 9 Dec 2026 class
     expect(result.quiz.settings.teams).toEqual({ enabled: false, size: 4, scoring: "average" });
   });
 

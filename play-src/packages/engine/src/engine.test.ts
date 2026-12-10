@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildPlan, DROP_GRACE_MS } from "./engine";
+import { buildPlan, DROP_GRACE_MS, IDLE_AFTER_MISSES } from "./engine";
 import { resultsCsv } from "./export";
 import { checkNickname, isInappropriate } from "./nicknames";
 import { COUNTDOWN_MS } from "./state";
@@ -213,6 +213,106 @@ describe("answers", () => {
     game.advance(COUNTDOWN_MS);
     game.answer(ada, [0]);
     expect(game.playerView(ada).result).toMatchObject({ streak: 2, points: { streak: 50 } });
+  });
+
+  // Class of 9 Dec 2026: a phone asleep in a pocket kept its socket, so every question waited
+  // for the clock. Two misses in a row and a connected player stops holding the room up.
+  describe("idle players (connected but not answering)", () => {
+    const quiz4 = () =>
+      sampleQuiz({
+        questions: [1, 2, 3, 4].map((n) => ({ type: "true_false" as const, prompt: `Statement ${n}`, correct: true, timeLimitSec: 10 })),
+      });
+    const nextQuestion = (game: Harness) => {
+      game.press("next");
+      if (game.state.phase === "leaderboard") game.press("next");
+      game.advance(COUNTDOWN_MS);
+      expect(game.state.phase).toBe("question");
+    };
+
+    it("waits for a player who has missed only one question", () => {
+      expect(IDLE_AFTER_MISSES).toBe(2);
+      const game = new Harness(quiz4());
+      const ada = game.join("Ada");
+      game.join("Bo");
+      game.startAndOpenFirstQuestion();
+      game.answer(ada, [0]);
+      game.advance(10_000); // Bo misses question 1
+      nextQuestion(game);
+      game.answer(ada, [0]);
+      expect(game.state.phase).toBe("question"); // one miss: Bo still counts
+      const progress = game.messagesFor("host").filter((m) => m.message.type === "answer_progress").at(-1)?.message;
+      expect(progress).toMatchObject({ count: 1, total: 2 });
+    });
+
+    it("stops waiting for a player after two misses in a row", () => {
+      const game = new Harness(quiz4());
+      const ada = game.join("Ada");
+      game.join("Bo");
+      game.startAndOpenFirstQuestion();
+      game.answer(ada, [0]);
+      game.advance(10_000);
+      nextQuestion(game);
+      game.answer(ada, [0]);
+      game.advance(10_000); // Bo's second miss
+      nextQuestion(game);
+      expect(game.hostView()).toMatchObject({ answered: { count: 0, total: 1 } });
+      game.answer(ada, [0]);
+      expect(game.state.phase).toBe("reveal"); // no waiting for the clock
+    });
+
+    it("counts an idle player back in as soon as they answer, and keeps them in", () => {
+      const game = new Harness(quiz4());
+      const ada = game.join("Ada");
+      const bo = game.join("Bo");
+      game.startAndOpenFirstQuestion();
+      game.answer(ada, [0]);
+      game.advance(10_000);
+      nextQuestion(game);
+      game.answer(ada, [0]);
+      game.advance(10_000);
+      nextQuestion(game);
+      expect(game.answer(bo, [0])).toMatchObject({ type: "answer_ack", accepted: true });
+      expect(game.state.phase).toBe("question"); // Bo is back in, so Ada is still awaited
+      const progress = game.messagesFor("host").filter((m) => m.message.type === "answer_progress").at(-1)?.message;
+      expect(progress).toMatchObject({ count: 1, total: 2 }); // the projector counts Bo again
+      game.answer(ada, [0]);
+      expect(game.state.phase).toBe("reveal");
+      expect(game.state.records[2]!.results[bo]).toMatchObject({ outcome: "correct" });
+      nextQuestion(game);
+      game.answer(ada, [0]);
+      expect(game.state.phase).toBe("question"); // Bo answered last time: waited for again
+    });
+
+    it("counts an idle player back in when their phone reconnects", () => {
+      const game = new Harness(quiz4());
+      const ada = game.join("Ada");
+      const bo = game.join("Bo");
+      game.startAndOpenFirstQuestion();
+      game.answer(ada, [0]);
+      game.advance(10_000);
+      nextQuestion(game);
+      game.answer(ada, [0]);
+      game.advance(10_000);
+      game.send({ type: "disconnect", playerId: bo });
+      game.send({ type: "resume", connectionId: "c-bo-again", token: "token-Bo" });
+      nextQuestion(game);
+      game.answer(ada, [0]);
+      expect(game.state.phase).toBe("question");
+    });
+
+    it("still uses the clock when every player is idle", () => {
+      const game = new Harness(quiz4());
+      game.join("Ada");
+      game.startAndOpenFirstQuestion();
+      game.advance(10_000);
+      nextQuestion(game);
+      game.advance(10_000);
+      nextQuestion(game);
+      game.advance(9_999);
+      expect(game.state.phase).toBe("question");
+      game.advance(1);
+      expect(game.state.phase).toBe("reveal");
+    });
   });
 
   it("closes the question when the last player still to answer drops out", () => {

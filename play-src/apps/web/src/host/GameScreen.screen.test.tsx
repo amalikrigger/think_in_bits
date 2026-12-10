@@ -293,11 +293,11 @@ describe("control bar toggles", () => {
     startGame(openQuestion());
     await userEvent.click(controls().getByRole("button", { name: "Lock room" }));
     await userEvent.click(controls().getByRole("button", { name: "Sound on" }));
-    await userEvent.click(controls().getByRole("button", { name: "Autoplay off" }));
+    await userEvent.click(controls().getByRole("button", { name: "Autoplay on" })); // on by default since 9 Dec 2026
     expect(server.commands()).toEqual([
       { kind: "lock", locked: true },
       { kind: "update_settings", patch: { sound: false } },
-      { kind: "update_settings", patch: { autoplay: true } },
+      { kind: "update_settings", patch: { autoplay: false } },
     ]);
     expect(controls().getByRole("button", { name: "Sound on" })).toHaveAttribute("aria-pressed", "true");
   });

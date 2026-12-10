@@ -13,6 +13,7 @@ import { seededRandom, shuffled } from "./random";
 import { effectivePoints, oneWayLatencyMs, responseTimeMs, scoreQuestion } from "./scoring";
 import {
   COUNTDOWN_MS,
+  DROP_GRACE_MS,
   RTT_SAMPLES_KEPT,
   TEAM_NAMES,
   type EngineEvent,
@@ -22,7 +23,7 @@ import {
   type PlayerState,
   type StepResult,
 } from "./state";
-import { hostView, playerView, standings } from "./views";
+import { answerProgress, hostView, playerView, standings } from "./views";
 
 // The pure game core: step(state, event, now) → { state, messages }.
 // No I/O, no clock, no randomness beyond the seed. The Durable Object feeds it events and
@@ -62,8 +63,7 @@ export function nextDeadline(state: GameState): number | null {
   return deadline;
 }
 
-/** How long a dropped player still holds a question open, waiting for them to reconnect. */
-export const DROP_GRACE_MS = 5000;
+export { DROP_GRACE_MS, IDLE_AFTER_MISSES } from "./state";
 
 export function step(previous: GameState, event: EngineEvent, now: number): StepResult {
   const game = new Step(structuredClone(previous), now);
@@ -177,6 +177,8 @@ class Step {
     if (!player) return this.rejectJoin(connectionId, "unknown_token");
     player.connected = true;
     player.droppedAt = null;
+    // Coming back (a phone woken up, a page reopened) counts an idle player back in.
+    player.missedInARow = 0;
     this.send({ kind: "connection", connectionId }, {
       type: "welcome",
       playerId: player.id,
@@ -521,6 +523,7 @@ class Step {
       player.score += result.points.total;
       player.streak = result.streak;
       if (result.outcome === "correct") player.correctCount += 1;
+      player.missedInARow = answer ? 0 : (player.missedInARow ?? 0) + 1;
       if (effectivePoints(question.points, this.state.settings.pointsMultiplier) !== "none") {
         player.totalResponseMs += answer ? answer.responseMs : question.timeLimitMs;
       }
@@ -633,10 +636,7 @@ class Step {
   }
 
   private answerProgress(): { count: number; total: number } {
-    const answers = this.state.open?.answers ?? {};
-    const inGrace = (p: PlayerState) => p.droppedAt != null && this.now - p.droppedAt < DROP_GRACE_MS;
-    const expected = this.activePlayers().filter((p) => p.connected || answers[p.id] || inGrace(p));
-    return { count: expected.filter((p) => answers[p.id]).length, total: expected.length };
+    return answerProgress(this.state, this.now);
   }
 
   private send(to: OutgoingMessage["to"], message: OutgoingMessage["message"]): void {

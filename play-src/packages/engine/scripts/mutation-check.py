@@ -25,7 +25,12 @@ mutations = [
   ("paused timer shows the grace close, not the visible clock", "src/views.ts", "const remaining = visibleEnd !== null ? visibleEnd - frozenAt : (state.paused.remainingMs ?? 0);", "const remaining = state.paused.remainingMs ?? 0;"),
   # Classroom test pass (3 Dec 2026)
   ("latency allowance read mid-question", "src/engine.ts", "const latencyMs = frozen?.[playerId] ?? Math.min(oneWayLatencyMs(player.rttSamplesMs), maxGrace);", "const latencyMs = oneWayLatencyMs(player.rttSamplesMs);"),
-  ("a dropped player gets no grace", "src/engine.ts", "p.connected || answers[p.id] || inGrace(p)", "p.connected || answers[p.id]"),
+  ("a dropped player gets no grace", "src/views.ts", "(p.connected || inGrace(p)) && !idle(p)", "p.connected && !idle(p)"),
+  # First real class (9 Dec 2026)
+  ("an idle player still holds the question open", "src/views.ts", "(p.connected || inGrace(p)) && !idle(p)", "(p.connected || inGrace(p))"),
+  ("an idle player who answers is not counted back in", "src/views.ts", "answers[p.id] || ((p.connected", "((p.connected"),
+  ("a miss never makes a player idle", "src/engine.ts", "player.missedInARow = answer ? 0 : (player.missedInARow ?? 0) + 1;", "player.missedInARow = 0;"),
+  ("reconnecting does not count an idle player back in", "src/engine.ts", "    player.missedInARow = 0;\n    this.send(", "    this.send("),
   ("NaN response time scores NaN", "src/scoring.ts", "Number.isNaN(responseMs) ? timeLimitMs : ", ""),
   ("rude emoji allowed", "src/nicknames.ts", "  if (BLOCKED_EMOJI.some((emoji) => nickname.includes(emoji))) return true;\n", ""),
   # Second adversarial review (Nov 2026)

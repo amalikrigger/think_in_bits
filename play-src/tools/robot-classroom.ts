@@ -562,7 +562,8 @@ async function projectorWifiDrop(s: Scenario, browser: Browser) {
 // ---------------------------------------------------------------- 9. mistyped code, late join
 
 async function mistypedCodeAndLateJoin(s: Scenario, browser: Browser) {
-  const { code, host } = await game(s, "Robot: typo and late join", [trueFalse("Q1 late join", 40), trueFalse("Q2 later", 40)]);
+  // Autoplay off (on by default since 9 Dec 2026) so the game waits on the reveal for the late joiner.
+  const { code, host } = await game(s, "Robot: typo and late join", [trueFalse("Q1 late join", 40), trueFalse("Q2 later", 40)], { autoplay: false });
   const { page } = await phone(s, browser, "wren-phone");
   let wrong = "";
   for (let i = 0; i < 20 && !wrong; i++) {

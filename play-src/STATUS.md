@@ -1,5 +1,24 @@
 # BitBlitz: ship status
 
+## First real class (9 Dec 2026): it worked; fixes from Amali's feedback (branch fix/class-feedback)
+
+Amali ran "Refresher: everything so far" (11 questions, 8 diagrams, quiz file kept private in
+`quizzes-private/refresher/`) in his math class on the live game. It worked. His feedback, and
+what the branch does about each (not deployed; needs his yes):
+
+1. Phones showed the picked answer, so neighbours could copy: the locked-in screen now shows only
+   "Answer sent ✓" until the reveal.
+2. Two answers said the same thing differently (the one-one question): question rewritten; the
+   quiz prompt and skill now require every answer to be clearly different.
+3. Some questions needed more time: calculation and graph questions now get 45 to 60 seconds.
+4. No music or game sounds: synthesised game sounds on the projector (join, countdown ticks, go,
+   reveal, podium fanfare, last-5-seconds ticks), and built-in music slots in
+   `apps/web/src/assets/music/` used when a quiz names none. Tracks to come from Pixabay after
+   Amali approves the downloads.
+5. It waited for Next after the reveal: autoplay is on by default.
+6. Questions did not end when everyone had answered: a phone asleep in a pocket kept its socket
+   and was waited for. Two unanswered questions in a row now stop a player holding the room up.
+
 ## Classroom test pass (3 Dec 2026): server deployed, screens published
 
 Full report: `DEMO-READINESS.md`. Plan: `TEST-PLAN.md`.

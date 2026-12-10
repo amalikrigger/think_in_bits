@@ -58,7 +58,8 @@ The engine ships with a test table covering every rule above, including edge cas
 
 **Settings** live in the quiz JSON (`settings`) and can be changed in the lobby while students are joining:
 
-- **Autoplay:** after the reveal and leaderboard, advance on a timer (`revealSec`, `leaderboardSec`) with no clicks; otherwise the teacher presses Next.
+- **Autoplay:** after the reveal and leaderboard, advance on a timer (`revealSec`, `leaderboardSec`) with no clicks; otherwise the teacher presses Next. On by default since the first real class (9 Dec 2026).
+- **Idle players:** a connected player who lets 2 questions in a row close unanswered stops holding the question open; answering or reconnecting counts them back in (9 Dec 2026).
 - Time limit override · points multiplier (*decided 6 Nov 2026:* 0× is a no-points round, like `points: "none"`, with no bonuses and streaks left as they were) · show question and answers on student devices (or shapes only) · shuffle questions and answers · generated nicknames only · profanity filter · late join · streak and fastest-finger bonuses · teams (auto-balance, size) · lobby capacity · lock the room · sound and music on/off · show the leaderboard every N questions · explanation slide after reveal.
 - **Teacher controls:** kick, rename a player, pause/resume, skip, end early, lock the room, reveal now.
 - **Reconnect:** a dropped player resumes with the same nickname and score (better than Kahoot).

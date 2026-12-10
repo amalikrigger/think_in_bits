@@ -255,39 +255,17 @@ function PhaseView(props: PhaseProps) {
   }
 }
 
-function AnswerScreen({ view, code, locked, choice, sent, onPick }: PhaseProps) {
+function AnswerScreen({ view, code, locked, choice, onPick }: PhaseProps) {
   const question = view.question!;
   const { width } = useViewport();
 
   if (locked) {
-    const answer = view.answer ?? sent ?? [];
+    // Class feedback (9 Dec 2026): the pick stays off the screen until the reveal, so a
+    // neighbour glancing at this phone learns nothing they could copy.
     return (
       <Message title="Locked in!" detail="Waiting for everyone else…">
         <p className="font-bold text-good">Answer sent ✓</p>
-        <ul className="flex w-full flex-col items-center gap-2" aria-label="Your answer">
-          {answer.map((i) => {
-            const style = tile(i);
-            const text = question.answers[i]?.text ?? null;
-            return (
-              <li
-                key={i}
-                className="flex max-w-full items-center gap-3 rounded-2xl px-4 py-2 text-lg font-bold text-[#0a0a0a]"
-                style={{ background: style.color }}
-              >
-                <span className="sr-only">
-                  Answer {i + 1}, {style.colorName} {style.shapeName}
-                  {text === null ? "" : ": "}
-                </span>
-                <TileShape tile={style} className="shrink-0 text-2xl" />
-                {text !== null && (
-                  <span className="min-w-0 [overflow-wrap:anywhere]">
-                    <MathText text={text} />
-                  </span>
-                )}
-              </li>
-            );
-          })}
-        </ul>
+        <p className="text-sm text-muted">Your answer stays hidden until the reveal.</p>
       </Message>
     );
   }

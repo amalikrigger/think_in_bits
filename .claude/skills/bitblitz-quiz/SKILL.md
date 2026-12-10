@@ -40,7 +40,9 @@ Generate a BitBlitz quiz from lesson material and prove it valid before handing 
    If it prints problems (they read like "Question 3: single choice needs exactly one
    correct answer"), fix each one and run it again until it prints `✓`.
 5. **Check the math yourself.** The validator checks structure, not correctness. Re-solve
-   every question and confirm exactly the intended answers are correct.
+   every question and confirm exactly the intended answers are correct. Then read every wrong
+   answer on its own: if it restates the right answer in other words or is also true, replace it.
+   Give calculation and graph questions 45 to 60 seconds.
 6. **Report** the path, the question count, the topics covered, and anything you were
    unsure about (for example a question that may be too long for its time limit).
 

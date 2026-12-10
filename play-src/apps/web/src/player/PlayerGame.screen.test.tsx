@@ -107,25 +107,25 @@ describe("answering a single-choice question", () => {
     expect(screen.queryByRole("group", { name: "Answers" })).not.toBeInTheDocument();
   });
 
-  it("shows the student which answer was sent, by shape and text", async () => {
+  // Class feedback (9 Dec 2026): neighbours could read the pick off a locked-in phone.
+  it("keeps the sent answer off the screen until the reveal", async () => {
     joinGame();
     server.view(anOpenQuestion({ index: 2, answers: [{ text: "90°" }, { text: "180°" }, { text: "270°" }, { text: "360°" }] }));
     await userEvent.click(screen.getByRole("button", { name: /^Answer 2,/ }));
 
     expect(screen.getByText("Answer sent ✓")).toBeInTheDocument();
-    const sent = within(screen.getByRole("list", { name: "Your answer" })).getAllByRole("listitem");
-    expect(sent).toHaveLength(1);
-    expect(sent[0]!.querySelector('svg[data-shape="diamond"]')).not.toBeNull();
-    expect(sent[0]).toHaveTextContent("180°");
-    expect(sent[0]).toHaveTextContent("Answer 2, coral diamond");
+    expect(screen.queryByRole("list", { name: "Your answer" })).not.toBeInTheDocument();
+    expect(document.querySelector("svg[data-shape]")).toBeNull();
+    expect(document.body).not.toHaveTextContent("180°");
+    expect(document.body).not.toHaveTextContent(/coral|diamond/i);
   });
 
-  it("shows every pick of a multi-select answer after a reconnect", () => {
+  it("keeps a multi-select pick hidden after a reconnect too", () => {
     joinGame();
     server.view(anOpenQuestion({ type: "multi", answers: [{ text: "2" }, { text: "8" }, { text: "3" }, { text: "7" }] }, { answer: [0, 1] }));
-    const sent = within(screen.getByRole("list", { name: "Your answer" })).getAllByRole("listitem");
-    expect(sent.map((li) => li.querySelector("svg[data-shape]")?.getAttribute("data-shape"))).toEqual(["triangle", "diamond"]);
-    expect(sent[1]).toHaveTextContent("8");
+    expect(screen.getByRole("heading", { name: "Locked in!" })).toBeInTheDocument();
+    expect(document.querySelector("svg[data-shape]")).toBeNull();
+    expect(screen.queryByText("8")).not.toBeInTheDocument();
   });
 
   it("stays locked after a reconnect when the server says the answer was already received", () => {

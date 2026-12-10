@@ -20,7 +20,7 @@
       "type": "object",
       "properties": {
         "autoplay": {
-          "default": false,
+          "default": true,
           "type": "boolean"
         },
         "revealSec": {

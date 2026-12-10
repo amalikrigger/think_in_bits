@@ -17,6 +17,12 @@ export const COUNTDOWN_MS = 3000;
 export const RTT_SAMPLES_KEPT = 5;
 export const TEAM_NAMES = ["Cyan", "Coral", "Teal", "Violet", "Amber", "Pink", "Indigo", "Lime", "Rose", "Sky"];
 
+/** How long a dropped player still holds a question open, waiting for them to reconnect. */
+export const DROP_GRACE_MS = 5000;
+
+/** Unanswered questions in a row after which a still-connected player stops holding one open. */
+export const IDLE_AFTER_MISSES = 2;
+
 export type PlayerState = {
   id: string;
   nickname: string;
@@ -37,6 +43,12 @@ export type PlayerState = {
    * not end the question for everyone still thinking. Absent in games saved before it existed.
    */
   droppedAt?: number | null;
+  /**
+   * Questions in a row this player let close without answering while still connected (a phone
+   * asleep in a pocket keeps its socket). After IDLE_AFTER_MISSES they stop holding a question
+   * open; answering or reconnecting counts them back in. Absent in games saved before it existed.
+   */
+  missedInARow?: number;
   team: string | null;
   rank: number | null;
   previousRank: number | null;

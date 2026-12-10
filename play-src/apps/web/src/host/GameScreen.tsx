@@ -7,9 +7,10 @@ import { Leaderboard } from "../components/Leaderboard";
 import { preloadMath } from "../components/MathText";
 import { CenteredCard, Screen } from "../components/Screen";
 import { spacedCode } from "../lib/format";
+import { useGameSfx } from "../lib/sfx";
 import { useSound } from "../lib/sound";
 import { lastHostGame, type HostGame } from "../lib/storage";
-import { useGameSocket } from "../lib/useGameSocket";
+import { useCountdown, useGameSocket } from "../lib/useGameSocket";
 import { Lobby } from "./Lobby";
 import { PlayersPanel } from "./PlayersPanel";
 import { Results } from "./Results";
@@ -50,6 +51,17 @@ export function GameScreen({ game, onLeave }: { game: HostGame; onLeave: () => v
     [send],
   );
   useSound(game.code, view?.phase ?? null, view?.music ?? null, uploaded, view?.settings.sound ?? false, view?.settings.music ?? false);
+  const clock = useCountdown(view?.timer ?? null, view?.paused ?? false);
+  useGameSfx(
+    {
+      phase: view?.phase ?? null,
+      questionIndex: view?.questionIndex ?? -1,
+      playerCount: view?.players.length ?? 0,
+      secondsLeft: clock ? Math.ceil(clock.msRemaining / 1000) : null,
+      paused: view?.paused ?? false,
+    },
+    view?.settings.sound ?? false,
+  );
 
   useEffect(() => {
     void preloadMath();
