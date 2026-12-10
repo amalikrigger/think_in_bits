@@ -1,10 +1,11 @@
 import { formatProblems, validateQuizText, type Quiz, type QuizProblem } from "@bitblitz/schema";
-import { useMemo, useState, type DragEvent, type ReactNode } from "react";
+import { useEffect, useMemo, useState, type DragEvent, type ReactNode } from "react";
 import { BrandBar } from "../components/BrandBar";
-import { MathText } from "../components/MathText";
+import { MathText, preloadMath } from "../components/MathText";
 import { Screen } from "../components/Screen";
 import { TileShape } from "../components/TileShape";
 import { createGame, uploadMedia } from "../lib/api";
+import { findFormulaProblems } from "../lib/formula-check";
 import type { HostGame } from "../lib/storage";
 import { tile } from "../lib/tiles";
 
@@ -55,6 +56,20 @@ export function UploadScreen({
   const quiz = validation?.ok ? validation.quiz : null;
   const neededImages = useMemo(() => (quiz ? localImages(quiz) : []), [quiz]);
   const missingImages = neededImages.filter((name) => !images.some((f) => f.name === name));
+  // A formula typo would show red error text on the projector. It is a warning, not a
+  // problem: the game can still run, and the teacher may decide to fix it later.
+  const [formulaWarnings, setFormulaWarnings] = useState<QuizProblem[]>([]);
+  useEffect(() => {
+    setFormulaWarnings([]);
+    if (!quiz) return;
+    let live = true;
+    preloadMath()
+      .then((katex) => live && setFormulaWarnings(findFormulaProblems(quiz, katex)))
+      .catch(() => undefined); // KaTeX didn't load (offline): the preview shows the TeX source instead
+    return () => {
+      live = false;
+    };
+  }, [quiz]);
 
   async function readFile(file: File) {
     setServerError(null);
@@ -195,6 +210,22 @@ export function UploadScreen({
               {busy ? "Creating…" : "Create game"}
             </button>
           </div>
+
+          {formulaWarnings.length > 0 && (
+            <section role="status" aria-label="Formula warnings" className="bb-card border-amber/50 p-6">
+              <h3 className="mb-2 text-lg font-bold text-amber">
+                {formulaWarnings.length === 1 ? "1 formula has a typo" : `${formulaWarnings.length} formulas have typos`}
+              </h3>
+              <p className="mb-2 text-muted">They would show as red error text in the game. You can still create the game.</p>
+              <ul className="list-disc space-y-1 pl-6">
+                {formatProblems(formulaWarnings).map((line, i) => (
+                  <li key={i} className="[overflow-wrap:anywhere]">
+                    {line}
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
 
           {created && (
             <div role="alert" className="bb-card border-coral/40 p-6">

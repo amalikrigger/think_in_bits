@@ -454,21 +454,21 @@ async function twoTabs(s: Scenario, browser: Browser) {
   await sleep(500);
   s.check("the projector still shows one Wren", hostView(host).players.filter((p) => p.nickname === "Wren").length === 1 && hostView(host).players.length === 2,
     hostView(host).players.map((p) => p.nickname).join(","));
-  s.check("the lobby count on the phone says 2 players, not 3", /2 players waiting/.test(await bodyText(tab1)), (await bodyText(tab1)).slice(0, 100));
+  // Since batch 1 (10 Dec 2026) the newest tab takes the seat and the older one is told so
+  // (close code 4004), instead of two live tabs sharing one seat.
+  s.check("the lobby count on the newest tab says 2 players, not 3", /2 players waiting/.test(await bodyText(tab2)), (await bodyText(tab2)).slice(0, 100));
+  s.check("the older tab says the game is open in another tab", await appears(tab1.getByText("This game is open in another tab or on another device."), 8000), (await bodyText(tab1)).slice(0, 120));
 
   host.command({ kind: "start" });
-  await tile(tab1, 1).waitFor({ timeout: 10_000 });
   await tile(tab2, 1).waitFor({ timeout: 10_000 });
+  s.check("the older tab does not come back and show answer tiles", (await tile(tab1, 1).count()) === 0, (await bodyText(tab1)).slice(0, 100));
   await tile(tab2, 1).click();
-  s.check("answering in tab 2 locks tab 2", await appears(lockedIn(tab2), 5000));
-  s.check("tab 1 also shows 'Locked in!' (it cannot answer a second time)", await appears(lockedIn(tab1), 5000), (await bodyText(tab1)).slice(0, 100));
-  await tab2.close();
-  await sleep(1000);
-  s.check("closing one tab does not mark Wren offline while the other is open", seats(host, "Wren")[0]?.connected === true, JSON.stringify(seats(host, "Wren")));
+  s.check("answering in the newest tab locks it", await appears(lockedIn(tab2), 5000));
+  s.check("Wren stays connected through the newest tab", seats(host, "Wren")[0]?.connected === true, JSON.stringify(seats(host, "Wren")));
   other.send({ type: "answer", questionIndex: 0, choice: [1] });
   await host.waitForPhase("reveal");
   s.check("one answer counted for Wren", hostView(host).reveal?.counts.reduce((a, b) => a + b, 0) === 2, JSON.stringify(hostView(host).reveal?.counts));
-  s.check("tab 1 shows her result", await appears(tab1.getByRole("heading", { name: "Correct!" }), 8000));
+  s.check("the newest tab shows her result", await appears(tab2.getByRole("heading", { name: "Correct!" }), 8000));
   s.check("seat unchanged", seats(host, "Wren")[0]?.id === seat.id);
 
   // A different browser on the same phone (no shared storage): the same nickname is taken.

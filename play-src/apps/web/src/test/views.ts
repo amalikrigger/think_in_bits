@@ -42,13 +42,21 @@ export function aPlayerView(overrides: Partial<PlayerView> = {}): PlayerView {
     rank: null,
     playerCount: 1,
     showAnswersOnDevice: true,
+    reveal: null,
+    answered: null,
     ...overrides,
   };
 }
 
 /** A student's phone while a question is open. */
 export function anOpenQuestion(question: Partial<PublicQuestion> = {}, overrides: Partial<PlayerView> = {}): PlayerView {
-  return aPlayerView({ phase: "question", question: aQuestion(question), timer: { msRemaining: 20_000, totalMs: 20_000 }, ...overrides });
+  return aPlayerView({
+    phase: "question",
+    question: aQuestion(question),
+    timer: { msRemaining: 20_000, totalMs: 20_000 },
+    answered: { count: 0, total: 1 },
+    ...overrides,
+  });
 }
 
 export function aResult(overrides: Partial<PlayerResult> = {}): PlayerResult {

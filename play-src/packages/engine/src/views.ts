@@ -9,7 +9,7 @@ import type {
   Timer,
 } from "@bitblitz/schema";
 import { effectivePoints } from "./scoring";
-import { DROP_GRACE_MS, IDLE_AFTER_MISSES, type GameState, type PlannedQuestion, type PlayerState } from "./state";
+import { DROP_GRACE_MS, LIVENESS_GRACE_MS, type GameState, type PlannedQuestion, type PlayerState } from "./state";
 
 // What each role is allowed to see. This file is the answer-leak boundary: a player view
 // is built only from public question data until the question has been scored.
@@ -79,6 +79,11 @@ export function playerView(state: GameState, playerId: string, now: number): Pla
     // The open question stays on state through the reveal, so the player sees what they picked.
     answer: phase === "question" || phase === "reveal" ? (ownAnswer?.choice ?? null) : null,
     result: phase === "reveal" || phase === "leaderboard" ? playerResult(state, player) : null,
+    // The answer key reaches phones only once the question is scored, so a wrong or missed
+    // answer can show the right one. Never during the countdown or question.
+    reveal: phase === "reveal" && question ? playerReveal(state, question) : null,
+    // The same pair the projector shows, so "18 of 25 answered" agrees on every screen.
+    answered: phase === "question" ? answerProgress(state, now) : null,
     // Live position, so a kick above this player moves them up; null until they have been scored once.
     rank: player.rank === null ? null : standings(state).findIndex((p) => p.id === playerId) + 1,
     playerCount: Object.keys(state.players).length,
@@ -115,16 +120,28 @@ function timerView(state: GameState, now: number): Timer | null {
 
 /**
  * Who the open question is waiting for, and how many of them have answered. The engine closes
- * the question when count reaches total; the projector shows the same pair, so they never disagree.
- * Waited for: anyone who answered, plus connected players (or ones inside the drop grace) who
- * have not let IDLE_AFTER_MISSES questions in a row pass unanswered.
+ * the question when count reaches total; the projector and phones show the same pair, so they
+ * never disagree. Waited for: anyone who answered, players inside the drop grace, and connected
+ * players who are still responsive (see `unresponsive`).
  */
 export function answerProgress(state: GameState, now: number): { count: number; total: number } {
   const answers = state.open?.answers ?? {};
   const inGrace = (p: PlayerState) => p.droppedAt != null && now - p.droppedAt < DROP_GRACE_MS;
-  const idle = (p: PlayerState) => (p.missedInARow ?? 0) >= IDLE_AFTER_MISSES;
-  const expected = Object.values(state.players).filter((p) => answers[p.id] || ((p.connected || inGrace(p)) && !idle(p)));
+  const expected = Object.values(state.players).filter(
+    (p) => answers[p.id] || inGrace(p) || (p.connected && !unresponsive(state, p, now)),
+  );
   return { count: expected.filter((p) => answers[p.id]).length, total: expected.length };
+}
+
+/**
+ * A connected player whose phone has said nothing (no pong, answer, join or resume) since the
+ * latest countdown started, once LIVENESS_GRACE_MS has passed. Games saved before liveness
+ * existed lack the fields, and everyone in them counts as seen.
+ */
+export function unresponsive(state: GameState, player: PlayerState, now: number): boolean {
+  const since = state.countdownAt;
+  if (since == null || player.lastSeenAt == null) return false;
+  return player.lastSeenAt < since && now >= since + LIVENESS_GRACE_MS;
 }
 
 function revealView(state: GameState, question: PlannedQuestion): HostView["reveal"] {
@@ -134,6 +151,10 @@ function revealView(state: GameState, question: PlannedQuestion): HostView["reve
     counts: record && !record.skipped ? record.counts : question.answers.map(() => 0),
     explanation: state.settings.explanationSlide ? question.explanation : null,
   };
+}
+
+function playerReveal(state: GameState, question: PlannedQuestion): PlayerView["reveal"] {
+  return { correct: question.correct, explanation: state.settings.explanationSlide ? question.explanation : null };
 }
 
 function playerResult(state: GameState, player: PlayerState): PlayerResult | null {

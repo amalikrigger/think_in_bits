@@ -1,7 +1,7 @@
-import type { JoinRejection, PlayerView, ServerMessage } from "@bitblitz/schema";
+import type { ClientMessage, JoinRejection, PlayerView, ServerMessage } from "@bitblitz/schema";
 import { REJECTION_TEXT } from "../lib/rejection-text";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { AnswerTile } from "../components/AnswerTile";
 import { BrandBar, ConnectionBadge } from "../components/BrandBar";
 import { MathText, preloadMath } from "../components/MathText";
@@ -12,10 +12,12 @@ import { TimerRing } from "../components/TimerRing";
 import { countOf, formatPoints, ordinal } from "../lib/format";
 import { liveText } from "../lib/live-text";
 import { answerColumns, isShortAnswer, PODIUM_BUILD_MS } from "../lib/stage";
+import { ANSWER_ACK_TIMEOUT_MS, answerAfterResume, type InFlightAnswer } from "../lib/socket-logic";
 import { playerSeat } from "../lib/storage";
 import { tile } from "../lib/tiles";
 import { useGameSocket } from "../lib/useGameSocket";
 import { useViewport } from "../lib/useViewport";
+import { useWakeLock } from "../lib/wakeLock";
 
 // One-thumb phone screen. Tiles fill the lower part of the screen; single and
 // true/false submit on tap, multi-select toggles and then submits from the footer.
@@ -23,6 +25,13 @@ import { useViewport } from "../lib/useViewport";
 // so they survive re-renders, a reconnect, and the paused overlay coming and going.
 
 type Pending = { index: number; choice: number[] };
+type Progress = { count: number; total: number };
+
+/** Shown when an answer still had not reached the server after a reconnect and one resend. */
+export const ANSWER_LOST_TEXT = "Your answer didn't reach the game. Tap it again.";
+
+// The screen stays on from the first countdown until the podium; the lobby can sleep.
+const AWAKE_PHASES = new Set<PlayerView["phase"]>(["countdown", "question", "reveal", "leaderboard"]);
 
 export function PlayerGame({
   code,
@@ -38,8 +47,44 @@ export function PlayerGame({
   const [notice, setNotice] = useState<string | null>(null);
   // Tiles lock the moment one is tapped, so a double tap can't submit twice; the lock
   // lifts if the server rejects the answer (too late, not accepting).
-  const [pending, setPending] = useState<Pending | null>(null);
+  // `inflight` is the same answer until the server confirms it. The ref is what the socket
+  // callbacks read; the state copy re-renders "Sending…" into "Answer sent".
+  const [pending, setPendingState] = useState<InFlightAnswer | null>(null);
+  const inflightRef = useRef<InFlightAnswer | null>(null);
   const [picked, setPicked] = useState<Pending>({ index: -1, choice: [] });
+  const [progress, setProgress] = useState<Progress | null>(null);
+  const ackTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  // Set when the connection was replaced while an answer was unconfirmed: the next view
+  // (from the new connection) decides whether to resend it.
+  const awaitingResumeRef = useRef(false);
+  const sendRef = useRef<(message: ClientMessage) => boolean>(() => false);
+  const reconnectRef = useRef<() => void>(() => undefined);
+
+  const setInflight = useCallback((next: InFlightAnswer | null) => {
+    inflightRef.current = next;
+    setPendingState(next);
+    if (!next || next.acked) clearTimeout(ackTimerRef.current);
+    if (!next) awaitingResumeRef.current = false;
+  }, []);
+
+  /** Sends the answer and gives the server ANSWER_ACK_TIMEOUT_MS to confirm it. */
+  const sendAnswer = useCallback(
+    (answer: InFlightAnswer): boolean => {
+      if (!sendRef.current({ type: "answer", questionIndex: answer.index, choice: answer.choice })) return false;
+      setInflight(answer);
+      clearTimeout(ackTimerRef.current);
+      ackTimerRef.current = setTimeout(() => {
+        const current = inflightRef.current;
+        if (!current || current.acked || current.index !== answer.index) return;
+        // A socket that swallowed the answer without an error is dead: replace it, and let
+        // the resumed view say whether the answer got through.
+        awaitingResumeRef.current = true;
+        reconnectRef.current();
+      }, ANSWER_ACK_TIMEOUT_MS);
+      return true;
+    },
+    [setInflight],
+  );
 
   const onMessage = useCallback(
     (message: ServerMessage) => {
@@ -49,14 +94,37 @@ export function PlayerGame({
         onRejected(message.reason);
       }
       if (message.type === "kicked") playerSeat.set(code, null);
+      if (message.type === "answer_progress") setProgress({ count: message.count, total: message.total });
+      if (message.type === "view" && message.view.role === "player") {
+        const view = message.view;
+        setProgress(view.phase === "question" ? view.answered : null);
+        const inflight = inflightRef.current;
+        if (inflight && awaitingResumeRef.current) {
+          awaitingResumeRef.current = false;
+          const decision = answerAfterResume(inflight, view);
+          if (decision === "received") setInflight({ ...inflight, acked: true });
+          else if (decision === "resend") {
+            if (!sendAnswer({ ...inflight, acked: false, resent: true })) setInflight(null);
+          } else {
+            setInflight(null);
+            if (decision === "give_up") setNotice(ANSWER_LOST_TEXT);
+          }
+        } else if (inflight && (view.phase !== "question" || view.question?.index !== inflight.index)) {
+          setInflight(null);
+        }
+      }
       if (message.type === "answer_ack") {
-        if (!message.accepted) {
-          setPending((current) => (current?.index === message.questionIndex ? null : current));
+        const inflight = inflightRef.current;
+        if (inflight?.index !== message.questionIndex) return;
+        // After a resend, "already answered" means the first copy arrived after all: that is a success.
+        if (message.accepted || message.reason === "already_answered") setInflight({ ...inflight, acked: true });
+        else {
+          setInflight(null);
           setNotice(REJECTION_TEXT[message.reason]);
         }
       }
     },
-    [code, onRejected],
+    [code, onRejected, sendAnswer, setInflight],
   );
 
   const { status, view, send, stop, reconnect, stopReason } = useGameSocket<PlayerView>({
@@ -68,6 +136,14 @@ export function PlayerGame({
     },
     onMessage,
   });
+  useEffect(() => {
+    sendRef.current = send;
+    reconnectRef.current = reconnect;
+  }, [send, reconnect]);
+
+  useWakeLock(status !== "stopped" && view !== null && AWAKE_PHASES.has(view.phase));
+
+  useEffect(() => () => clearTimeout(ackTimerRef.current), []);
 
   useEffect(() => {
     if (view?.phase !== "ended") return;
@@ -81,10 +157,15 @@ export function PlayerGame({
     void preloadMath();
   }, []);
 
-  // An answer sent into a socket that then died never reached the server; once we are
-  // reconnecting, let the resumed view decide whether the tiles are locked.
+  // An answer sent into a socket that then died may never have reached the server. Keep the
+  // tiles locked (showing "Sending…", never "Answer sent") and let the resumed view decide
+  // whether to resend it, exactly as after an ack timeout.
   useEffect(() => {
-    if (status === "reconnecting") setPending(null);
+    if (status !== "reconnecting") return;
+    const inflight = inflightRef.current;
+    if (!inflight || inflight.acked) return;
+    clearTimeout(ackTimerRef.current);
+    awaitingResumeRef.current = true;
   }, [status]);
 
   useEffect(() => {
@@ -95,16 +176,15 @@ export function PlayerGame({
 
   const question = view?.phase === "question" ? view.question : null;
   const choice = question && picked.index === question.index ? picked.choice : [];
-  const locked = question !== null && (view!.answer !== null || pending?.index === question.index);
+  const received = question !== null && view!.answer !== null;
+  const locked = question !== null && (received || pending?.index === question.index);
+  const confirmed = received || (pending !== null && pending.acked);
 
   function submit(answer: number[]) {
     if (!question || locked) return;
-    const sent = send({ type: "answer", questionIndex: question.index, choice: answer });
-    if (!sent) {
+    if (!sendAnswer({ index: question.index, choice: answer, acked: false, resent: false })) {
       setNotice("Not connected. Hold on, reconnecting…");
-      return;
     }
-    setPending({ index: question.index, choice: answer });
   }
 
   function pick(i: number) {
@@ -179,7 +259,7 @@ export function PlayerGame({
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
           >
-            <PhaseView view={view} code={code} locked={locked} choice={choice} sent={pending?.choice ?? null} onPick={pick} onLeave={onLeave} />
+            <PhaseView view={view} code={code} locked={locked} confirmed={confirmed} progress={progress} choice={choice} onPick={pick} onLeave={onLeave} />
           </motion.div>
         </AnimatePresence>
       )}
@@ -215,8 +295,10 @@ type PhaseProps = {
   view: PlayerView;
   code: string;
   locked: boolean;
+  /** The server has the answer (ack or resumed view), so "Answer sent" is true. */
+  confirmed: boolean;
+  progress: Progress | null;
   choice: number[];
-  sent: number[] | null;
   onPick: (index: number) => void;
   onLeave: () => void;
 };
@@ -255,16 +337,23 @@ function PhaseView(props: PhaseProps) {
   }
 }
 
-function AnswerScreen({ view, code, locked, choice, onPick }: PhaseProps) {
+function AnswerScreen({ view, code, locked, confirmed, progress, choice, onPick }: PhaseProps) {
   const question = view.question!;
   const { width } = useViewport();
 
   if (locked) {
     // Class feedback (9 Dec 2026): the pick stays off the screen until the reveal, so a
-    // neighbour glancing at this phone learns nothing they could copy.
+    // neighbour glancing at this phone learns nothing they could copy. The clock and the
+    // class count keep an early finisher watching instead of drifting into other apps.
     return (
       <Message title="Locked in!" detail="Waiting for everyone else…">
-        <p className="font-bold text-good">Answer sent ✓</p>
+        <TimerRing timer={view.timer} paused={view.paused} className="w-24 text-2xl" />
+        {progress && (
+          <p className="text-lg font-semibold">
+            {progress.count} of {progress.total} answered
+          </p>
+        )}
+        {confirmed ? <p className="font-bold text-good">Answer sent ✓</p> : <p className="font-bold text-muted">Sending your answer…</p>}
         <p className="text-sm text-muted">Your answer stays hidden until the reveal.</p>
       </Message>
     );
@@ -318,9 +407,43 @@ const OUTCOME = {
   skipped: { title: "Skipped", color: "var(--bb-text-muted)", mark: "–" },
 } as const;
 
+/**
+ * After the reveal, a student who missed it sees the right answer on their own phone, with
+ * the explanation folded so it doesn't push their result off a small screen. `view.reveal` is
+ * only ever sent in the reveal phase, so this can never leak an answer early.
+ */
+function CorrectAnswer({ view }: { view: PlayerView }) {
+  const reveal = view.reveal;
+  const question = view.question;
+  if (!reveal || !question || reveal.correct.length === 0) return null;
+  return (
+    <div className="bb-card w-full p-4 text-left">
+      <p className="mb-2 font-semibold text-muted">{reveal.correct.length > 1 ? "The right answers" : "The right answer"}</p>
+      <div className="grid gap-2" role="list" aria-label={reveal.correct.length > 1 ? "The right answers" : "The right answer"}>
+        {reveal.correct.map((i) => (
+          <AnswerTile key={i} index={i} text={question.answers[i]?.text ?? null} correct size="device-dense" />
+        ))}
+      </div>
+      {reveal.explanation && (
+        <details className="mt-3">
+          <summary className="cursor-pointer font-semibold">Why?</summary>
+          <p className="mt-2 [overflow-wrap:anywhere]">
+            <MathText text={reveal.explanation} />
+          </p>
+        </details>
+      )}
+    </div>
+  );
+}
+
 function ResultScreen({ view }: { view: PlayerView }) {
   const result = view.result;
-  if (!result) return <Message title="Watch the screen" detail="You joined after this question opened." />;
+  if (!result)
+    return (
+      <Message title="Watch the screen" detail="You joined after this question opened.">
+        <CorrectAnswer view={view} />
+      </Message>
+    );
   const outcome = OUTCOME[result.outcome];
   const parts = [`Speed ${formatPoints(result.points.speed)}`];
   if (result.points.first) parts.push(`First ${result.points.first}`);
@@ -348,6 +471,7 @@ function ResultScreen({ view }: { view: PlayerView }) {
         result.outcome === "correct" && <p className="text-lg text-muted">Practice question: no points</p>
       )}
       {result.streak >= 2 && <p className="font-bold text-amber">🔥 {result.streak} in a row</p>}
+      {result.outcome !== "correct" && <CorrectAnswer view={view} />}
       <div className="bb-card mt-2 w-full p-5">
         <p className="text-2xl font-bold">You're in {ordinal(result.rank)}</p>
         <p className="text-muted">{formatPoints(result.score)} points</p>

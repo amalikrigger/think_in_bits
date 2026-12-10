@@ -219,6 +219,33 @@ body {
     line-height: 1;
     letter-spacing: 0.06em;
   }
+  /* The lobby QR, about twice its old size so the back row can scan it. Capped by height,
+     so on a 1280x720 projector the code card and the player names still fit beside and below it. */
+  .bb-lobby-qr {
+    width: min(20rem, 80vw);
+  }
+  @media (min-width: 1024px) {
+    .bb-lobby-qr {
+      width: min(32rem, 52vh);
+    }
+  }
+  @media (min-width: 1536px) {
+    .bb-lobby-qr {
+      width: min(36rem, 52vh);
+    }
+  }
+  /* Reveal and leaderboard: one slim row with the join code and the "Moving on in" bar. */
+  .bb-room-strip {
+    font-size: clamp(1rem, 2.4vh, 1.5rem);
+  }
+  .bb-strip-code {
+    font-size: clamp(1.75rem, 4.4vh, 3.25rem);
+    line-height: 1;
+    letter-spacing: 0.06em;
+  }
+  .bb-next-bar {
+    height: clamp(2.5rem, 5vh, 3.5rem);
+  }
   /* Projector text must read from the back row of a 720p room: about 26 px at 1280x720. */
   .bb-lb-row {
     padding: clamp(0.35rem, 0.9vh, 0.75rem) clamp(0.75rem, 1.2vw, 1.25rem);

@@ -24,7 +24,7 @@
           "type": "boolean"
         },
         "revealSec": {
-          "default": 6,
+          "default": 12,
           "type": "integer",
           "minimum": 2,
           "maximum": 60

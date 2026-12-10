@@ -9,6 +9,8 @@ export type Env = {
   REQUIRE_HTTPS?: string;
   /** The git commit deployed, passed by `pnpm deploy:production`; "dev" when unset. */
   BUILD_SHA?: string;
+  /** Tests only: a shorter idle expiry in ms (never longer than the 6 hour default). */
+  IDLE_EXPIRY_MS?: string;
   /** Secret: `pbkdf2-sha256$<iterations>$<salt>$<hash>` from `pnpm hash-passphrase`. */
   HOST_PASSPHRASE_HASH?: string;
   /** Secret: at least 32 random characters, signs host session tokens. */

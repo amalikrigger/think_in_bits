@@ -17,7 +17,7 @@ mutations = [
   ("late answers accepted", "src/engine.ts", "if (responseMs > question.timeLimitMs) {", "if (responseMs > question.timeLimitMs + 5000) {"),
   ("kicked token can resume", "src/engine.ts", "if (this.state.bannedTokens.includes(token)) return this.rejectJoin(connectionId, \"kicked\");", ""),
   ("CSV formula guard removed", "src/export.ts", "const safe = /^[=+\\-@\\t\\r]/.test(value) ? `'${value}` : value;", "const safe = value;"),
-  ("Next while paused leaves the game paused", "src/engine.ts", "    this.state.paused = null;\n    this.state.timer = { at: this.now + COUNTDOWN_MS, totalMs: COUNTDOWN_MS };", "    this.state.timer = { at: this.now + COUNTDOWN_MS, totalMs: COUNTDOWN_MS };"),
+  ("Next while paused leaves the game paused", "src/engine.ts", "    this.state.paused = null;\n    this.state.heldTimer = null;\n    // The server pings", "    this.state.heldTimer = null;\n    // The server pings"),
   ("late joiner owes no time on the tie-break", "src/engine.ts", "totalResponseMs: this.missedTimeMs(),", "totalResponseMs: 0,"),
   ("blank-looking nicknames accepted", "src/nicknames.ts", "if (!VISIBLE.test(nickname) ||", "if (nickname.length === 0 ||"),
   ("look-alike folding removed", "src/nicknames.ts", "    .map((ch) => CONFUSABLES[ch] ?? ch)\n", ""),
@@ -25,12 +25,32 @@ mutations = [
   ("paused timer shows the grace close, not the visible clock", "src/views.ts", "const remaining = visibleEnd !== null ? visibleEnd - frozenAt : (state.paused.remainingMs ?? 0);", "const remaining = state.paused.remainingMs ?? 0;"),
   # Classroom test pass (3 Dec 2026)
   ("latency allowance read mid-question", "src/engine.ts", "const latencyMs = frozen?.[playerId] ?? Math.min(oneWayLatencyMs(player.rttSamplesMs), maxGrace);", "const latencyMs = oneWayLatencyMs(player.rttSamplesMs);"),
-  ("a dropped player gets no grace", "src/views.ts", "(p.connected || inGrace(p)) && !idle(p)", "p.connected && !idle(p)"),
-  # First real class (9 Dec 2026)
-  ("an idle player still holds the question open", "src/views.ts", "(p.connected || inGrace(p)) && !idle(p)", "(p.connected || inGrace(p))"),
-  ("an idle player who answers is not counted back in", "src/views.ts", "answers[p.id] || ((p.connected", "((p.connected"),
-  ("a miss never makes a player idle", "src/engine.ts", "player.missedInARow = answer ? 0 : (player.missedInARow ?? 0) + 1;", "player.missedInARow = 0;"),
-  ("reconnecting does not count an idle player back in", "src/engine.ts", "    player.missedInARow = 0;\n    this.send(", "    this.send("),
+  ("a dropped player gets no grace", "src/views.ts", "answers[p.id] || inGrace(p) || (p.connected", "answers[p.id] || (p.connected"),
+  # First real class (9 Dec 2026); the miss counter became liveness on 10 Dec 2026
+  ("a silent phone still holds the question open", "src/views.ts", "(p.connected && !unresponsive(state, p, now))", "p.connected"),
+  ("an answered player who drops stops counting", "src/views.ts", "(p) => answers[p.id] || inGrace(p) ||", "(p) => inGrace(p) ||"),
+  ("liveness ignores the grace after the countdown start", "src/views.ts", "return player.lastSeenAt < since && now >= since + LIVENESS_GRACE_MS;", "return player.lastSeenAt < since;"),
+  ("a pong at the countdown start does not count as seen", "src/views.ts", "return player.lastSeenAt < since && now", "return player.lastSeenAt <= since && now"),
+  ("an older save treats everyone as silent", "src/views.ts", "  if (since == null || player.lastSeenAt == null) return false;", "  if (player.lastSeenAt == null) return true;\n  if (since == null) return false;"),
+  ("liveness never judged afresh at a countdown", "src/engine.ts", "    this.state.countdownAt = this.now;\n", "    this.state.countdownAt ??= this.now;\n"),
+  ("a pong does not count a silent phone back in", "src/engine.ts", "    player.lastSeenAt = this.now;\n    // A silent phone that answers the ping late", "    // A silent phone that answers the ping late"),
+  ("an early tap does not count a silent phone back in", "src/engine.ts", "    // Answering, even too late, counts a silent player back in.\n    player.lastSeenAt = this.now;\n", ""),
+  ("reconnecting does not count a silent phone back in", "src/engine.ts", "    player.lastSeenAt = this.now;\n    this.send({ kind: \"connection\", connectionId }, {", "    this.send({ kind: \"connection\", connectionId }, {"),
+  ("the room never wakes for the liveness grace", "src/engine.ts", "    if (livenessAt != null && (deadline === null || livenessAt < deadline)) deadline = livenessAt;\n", ""),
+  # Teacher screen away (10 Dec 2026)
+  ("autoplay runs with no teacher screen", "src/engine.ts", "    if (this.state.hostConnected === false) {\n      this.state.timer = null;", "    if (false) {\n      this.state.timer = null;"),
+  ("the teacher coming back restarts the full reveal time", "src/engine.ts", "this.startWaitTimer(held.remainingMs, held.totalMs);", "this.startWaitTimer(held.totalMs, held.totalMs);"),
+  ("question and countdown clocks held while the teacher is away", "src/engine.ts", "if ((phase === \"reveal\" || phase === \"leaderboard\") && timer && !paused) {\n      this.startWaitTimer(", "if (timer && !paused) {\n      this.startWaitTimer("),
+  # Phones after the reveal, and the answer count (10 Dec 2026)
+  ("phones get the answer key before the reveal", "src/views.ts", "reveal: phase === \"reveal\" && question ? playerReveal(state, question) : null,", "reveal: question ? playerReveal(state, question) : null,"),
+  ("phone explanation ignores the explanation slide", "src/views.ts", "{ correct: question.correct, explanation: state.settings.explanationSlide ? question.explanation : null }", "{ correct: question.correct, explanation: question.explanation }"),
+  ("phones never hear the answer count", "src/engine.ts", "      if (player.connected) this.send({ kind: \"player\", playerId: player.id }, { type: \"answer_progress\", ...progress });\n", ""),
+  ("phones get an answer count outside the question", "src/views.ts", "every screen.\n    answered: phase === \"question\" ? answerProgress(state, now) : null,", "every screen.\n    answered: answerProgress(state, now),"),
+  # One join rule (10 Dec 2026)
+  ("late join off ignored", "src/engine.ts", "  if (phase !== \"lobby\" && !settings.lateJoin) return \"game_started\";\n", ""),
+  ("room capacity ignored", "src/engine.ts", "  if (Object.keys(state.players).length >= settings.lobbyCapacity) return \"room_full\";\n", ""),
+  ("a finished game takes newcomers", "src/engine.ts", "  if (phase === \"podium\" || phase === \"ended\") return \"game_over\";\n", ""),
+  ("reveal default back to 6 s", "../schema/src/quiz.ts", "revealSec: z.number().int().min(2).max(60).default(12),", "revealSec: z.number().int().min(2).max(60).default(6),"),
   ("NaN response time scores NaN", "src/scoring.ts", "Number.isNaN(responseMs) ? timeLimitMs : ", ""),
   ("rude emoji allowed", "src/nicknames.ts", "  if (BLOCKED_EMOJI.some((emoji) => nickname.includes(emoji))) return true;\n", ""),
   # Second adversarial review (Nov 2026)

@@ -1,11 +1,11 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { playerSeat } from "../lib/storage";
 import { installFakeServer, setViewport, skipAnimations, type FakeServer } from "../test/fake-server";
-import { aPlayerView, aResult, anOpenQuestion, CODE } from "../test/views";
-import { PlayerGame } from "./PlayerGame";
+import { aPlayerView, aQuestion, aResult, anOpenQuestion, CODE } from "../test/views";
+import { ANSWER_LOST_TEXT, PlayerGame } from "./PlayerGame";
 
 // A student's phone during the game. The test plays the game server: it opens the socket,
 // pushes PlayerViews and reads back what the phone sent.
@@ -112,6 +112,7 @@ describe("answering a single-choice question", () => {
     joinGame();
     server.view(anOpenQuestion({ index: 2, answers: [{ text: "90°" }, { text: "180°" }, { text: "270°" }, { text: "360°" }] }));
     await userEvent.click(screen.getByRole("button", { name: /^Answer 2,/ }));
+    server.send({ type: "answer_ack", questionIndex: 2, accepted: true });
 
     expect(screen.getByText("Answer sent ✓")).toBeInTheDocument();
     expect(screen.queryByRole("list", { name: "Your answer" })).not.toBeInTheDocument();
@@ -381,5 +382,317 @@ describe("losing the connection", () => {
     expect(server.socketCount).toBe(2);
     await userEvent.click(screen.getByRole("button", { name: "Different code" }));
     expect(onLeave).toHaveBeenCalled();
+  });
+});
+
+describe("an answer the server never confirms", () => {
+  // Fake timers drive the 2.5 s ack window; fireEvent because userEvent waits on real time.
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+
+  const answersSent = () => server.sent().filter((m) => m.type === "answer");
+  const tap = (name: RegExp) => fireEvent.click(screen.getByRole("button", { name }));
+  const wait = (ms: number) => act(() => vi.advanceTimersByTime(ms));
+
+  function answerQuestionTwo() {
+    joinGame();
+    server.view(anOpenQuestion({ index: 2 }));
+    tap(/^Answer 2,/);
+  }
+
+  it("says it is still sending, not that the answer was sent, until the server confirms it", () => {
+    answerQuestionTwo();
+    expect(screen.getByRole("heading", { name: "Locked in!" })).toBeInTheDocument();
+    expect(screen.getByText("Sending your answer…")).toBeInTheDocument();
+    expect(screen.queryByText("Answer sent ✓")).not.toBeInTheDocument();
+
+    server.send({ type: "answer_ack", questionIndex: 2, accepted: true });
+    expect(screen.getByText("Answer sent ✓")).toBeInTheDocument();
+    wait(5000);
+    expect(server.socketCount).toBe(1);
+  });
+
+  it("reconnects when no ack arrives within 2.5 s", () => {
+    answerQuestionTwo();
+    wait(2499);
+    expect(server.socketCount).toBe(1);
+    wait(1);
+    expect(server.socketCount).toBe(2);
+    expect(screen.queryByText("Answer sent ✓")).not.toBeInTheDocument();
+  });
+
+  it("stays locked and does not resend when the resumed view shows the answer arrived", () => {
+    answerQuestionTwo();
+    wait(2500);
+    server.accept();
+    expect(server.socket.sent[0]).toEqual({ type: "resume", token: "seat-token" });
+    server.view(anOpenQuestion({ index: 2 }, { answer: [1] }));
+
+    expect(answersSent()).toHaveLength(1);
+    expect(screen.getByRole("heading", { name: "Locked in!" })).toBeInTheDocument();
+    expect(screen.getByText("Answer sent ✓")).toBeInTheDocument();
+    wait(10_000);
+    expect(server.socketCount).toBe(2);
+  });
+
+  it("resends the same answer exactly once when the resumed view has no answer", () => {
+    answerQuestionTwo();
+    wait(2500);
+    server.accept();
+    server.view(anOpenQuestion({ index: 2 }));
+
+    expect(server.socket.sent).toContainEqual({ type: "answer", questionIndex: 2, choice: [1] });
+    expect(answersSent()).toEqual([
+      { type: "answer", questionIndex: 2, choice: [1] },
+      { type: "answer", questionIndex: 2, choice: [1] },
+    ]);
+    expect(screen.getByText("Sending your answer…")).toBeInTheDocument();
+    // More views on the same connection don't trigger another resend.
+    server.view(anOpenQuestion({ index: 2 }, { answered: { count: 3, total: 5 } }));
+    expect(answersSent()).toHaveLength(2);
+
+    server.send({ type: "answer_ack", questionIndex: 2, accepted: true });
+    expect(screen.getByText("Answer sent ✓")).toBeInTheDocument();
+  });
+
+  // Review finding (10 Dec 2026): the first copy can arrive after the resend; the server then
+  // refuses the second as "already answered", which is good news, not an error.
+  it("treats 'already answered' after a resend as the answer arriving", () => {
+    answerQuestionTwo();
+    wait(2500);
+    server.accept();
+    server.view(anOpenQuestion({ index: 2 }));
+    server.send({ type: "answer_ack", questionIndex: 2, accepted: false, reason: "already_answered" });
+    expect(screen.getByText("Answer sent ✓")).toBeInTheDocument();
+    expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Locked in!" })).toBeInTheDocument();
+  });
+
+  it("unlocks and asks for another tap when the resent answer is lost too, and never sends a third time", () => {
+    answerQuestionTwo();
+    wait(2500);
+    server.accept();
+    server.view(anOpenQuestion({ index: 2 }));
+    wait(2500);
+    expect(server.socketCount).toBe(3);
+    server.accept();
+    server.view(anOpenQuestion({ index: 2 }));
+
+    expect(answersSent()).toHaveLength(2);
+    expect(screen.getByRole("alert")).toHaveTextContent(ANSWER_LOST_TEXT);
+    expect(answers()).toHaveLength(4);
+  });
+
+  it("resends after a dropped connection too, when the resumed view has no answer", () => {
+    answerQuestionTwo();
+    server.drop();
+    expect(screen.queryByText("Answer sent ✓")).not.toBeInTheDocument();
+    wait(1500);
+    expect(server.socketCount).toBe(2);
+    server.accept();
+    server.view(anOpenQuestion({ index: 2 }));
+    expect(answersSent()).toHaveLength(2);
+  });
+
+  it("forgets the answer without resending when the question closed during the reconnect", () => {
+    answerQuestionTwo();
+    wait(2500);
+    server.accept();
+    server.view(aPlayerView({ phase: "reveal", result: aResult({ outcome: "no_answer" }) }));
+    expect(answersSent()).toHaveLength(1);
+  });
+
+  it("still unlocks on a rejected ack, and then does not reconnect", () => {
+    answerQuestionTwo();
+    server.send({ type: "answer_ack", questionIndex: 2, accepted: false, reason: "not_accepting" });
+
+    expect(screen.getByRole("alert")).toHaveTextContent("Answers aren't open right now.");
+    expect(answers()).toHaveLength(4);
+    wait(5000);
+    expect(server.socketCount).toBe(1);
+  });
+});
+
+describe("keeping the screen awake", () => {
+  type FakeSentinel = { released: boolean; release: ReturnType<typeof vi.fn> };
+  let sentinels: FakeSentinel[];
+  let request: ReturnType<typeof vi.fn>;
+
+  function supportWakeLock() {
+    sentinels = [];
+    request = vi.fn(async () => {
+      const sentinel: FakeSentinel = {
+        released: false,
+        release: vi.fn(async () => {
+          sentinel.released = true;
+        }),
+      };
+      sentinels.push(sentinel);
+      return sentinel;
+    });
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+  }
+
+  function setVisibility(state: "visible" | "hidden") {
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: state });
+    document.dispatchEvent(new Event("visibilitychange"));
+  }
+
+  const settle = () => act(async () => {});
+
+  afterEach(() => {
+    delete (navigator as { wakeLock?: unknown }).wakeLock;
+    Object.defineProperty(document, "visibilityState", { configurable: true, value: "visible" });
+  });
+
+  it("is not held in the lobby, is held from the countdown to the reveal, and is released at the podium", async () => {
+    supportWakeLock();
+    joinGame();
+    server.view(aPlayerView());
+    await settle();
+    expect(request).not.toHaveBeenCalled();
+
+    server.view(aPlayerView({ phase: "countdown", question: aQuestion() }));
+    await settle();
+    expect(request).toHaveBeenCalledWith("screen");
+
+    server.view(anOpenQuestion());
+    server.view(aPlayerView({ phase: "reveal", question: aQuestion(), result: aResult() }));
+    await settle();
+    expect(request).toHaveBeenCalledTimes(1);
+    expect(sentinels[0]!.release).not.toHaveBeenCalled();
+
+    server.view(aPlayerView({ phase: "podium", rank: 2 }));
+    await settle();
+    expect(sentinels[0]!.release).toHaveBeenCalled();
+  });
+
+  it("asks again when the page comes back, since the browser drops the lock while hidden", async () => {
+    supportWakeLock();
+    joinGame();
+    server.view(anOpenQuestion());
+    await settle();
+    expect(request).toHaveBeenCalledTimes(1);
+
+    sentinels[0]!.released = true;
+    setVisibility("hidden");
+    await settle();
+    expect(request).toHaveBeenCalledTimes(1);
+    setVisibility("visible");
+    await settle();
+    expect(request).toHaveBeenCalledTimes(2);
+  });
+
+  it("releases the lock when the game is over", async () => {
+    supportWakeLock();
+    joinGame();
+    server.view(anOpenQuestion());
+    await settle();
+    server.view(aPlayerView({ phase: "ended", rank: 3 }));
+    await settle();
+    expect(sentinels[0]!.release).toHaveBeenCalled();
+  });
+
+  it("plays on normally where the browser has no wake lock or refuses it", async () => {
+    joinGame();
+    server.view(anOpenQuestion());
+    await settle();
+    expect(answers()).toHaveLength(4);
+
+    Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request: vi.fn(async () => Promise.reject(new Error("NotAllowedError"))) } });
+    server.view(aPlayerView({ phase: "countdown", question: aQuestion({ index: 1 }) }));
+    server.view(anOpenQuestion({ index: 1 }));
+    await settle();
+    expect(answers()).toHaveLength(4);
+  });
+});
+
+describe("the right answer on the phone after the reveal", () => {
+  const question = aQuestion({ answers: [{ text: "4" }, { text: "3" }, { text: "5" }, { text: "22" }] });
+  const missed = (overrides = {}) =>
+    aPlayerView({
+      phase: "reveal",
+      question,
+      answer: [1],
+      result: aResult({ outcome: "wrong", points: { speed: 0, first: 0, streak: 0, total: 0 }, streak: 0, behind: null }),
+      reveal: { correct: [0], explanation: "Two plus two is four." },
+      ...overrides,
+    });
+
+  it("shows a wrong answer the correct tile, its shape and text, with the explanation folded under Why?", () => {
+    joinGame();
+    server.view(missed());
+
+    const right = screen.getByRole("list", { name: "The right answer" });
+    expect(within(right).getByRole("listitem")).toHaveTextContent(/cyan triangle: 4/);
+    expect(right.querySelector('svg[data-shape="triangle"]')).not.toBeNull();
+    const why = screen.getByText("Why?").closest("details")!;
+    expect(why).not.toHaveAttribute("open");
+    expect(why).toHaveTextContent("Two plus two is four.");
+  });
+
+  it("shows it after a missed question too", () => {
+    joinGame();
+    server.view(missed({ answer: null, result: aResult({ outcome: "no_answer", points: { speed: 0, first: 0, streak: 0, total: 0 }, behind: null }) }));
+    expect(screen.getByRole("heading", { name: "Time's up" })).toBeInTheDocument();
+    expect(screen.getByRole("list", { name: "The right answer" })).toHaveTextContent("4");
+  });
+
+  it("lists every right answer of a multi-select question and leaves out Why? when there is no explanation", () => {
+    joinGame();
+    server.view(missed({ reveal: { correct: [0, 2], explanation: null } }));
+    expect(within(screen.getByRole("list", { name: "The right answers" })).getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByText("Why?")).not.toBeInTheDocument();
+  });
+
+  it("names the shape when answer text is hidden on devices", () => {
+    joinGame();
+    server.view(missed({ showAnswersOnDevice: false, question: aQuestion({ answers: [{ text: null }, { text: null }, { text: null }, { text: null }] }) }));
+    expect(within(screen.getByRole("list", { name: "The right answer" })).getByRole("listitem")).toHaveTextContent(/cyan triangle/);
+  });
+
+  it("doesn't repeat the right answer to a student who got it", () => {
+    joinGame();
+    server.view(missed({ answer: [0], result: aResult() }));
+    expect(screen.getByRole("heading", { name: "Correct!" })).toBeInTheDocument();
+    expect(screen.queryByRole("list", { name: "The right answer" })).not.toBeInTheDocument();
+  });
+
+  it("shows nothing extra when the server sends no reveal (the leaderboard)", () => {
+    joinGame();
+    server.view(missed({ phase: "leaderboard", reveal: null }));
+    expect(screen.queryByRole("list", { name: /right answer/ })).not.toBeInTheDocument();
+  });
+});
+
+describe("the locked-in screen", () => {
+  it("shows the clock and how many have answered, and still never the pick", async () => {
+    joinGame();
+    server.view(anOpenQuestion({ index: 2, answers: [{ text: "90°" }, { text: "180°" }, { text: "270°" }, { text: "360°" }] }, { answered: { count: 17, total: 25 } }));
+    await userEvent.click(screen.getByRole("button", { name: /^Answer 2,/ }));
+    server.send({ type: "answer_progress", count: 18, total: 25 });
+
+    expect(screen.getByRole("timer")).toHaveAccessibleName("20 seconds left");
+    expect(screen.getByText("18 of 25 answered")).toBeInTheDocument();
+    expect(document.body).not.toHaveTextContent("180°");
+    expect(document.querySelector("svg[data-shape]")).toBeNull();
+    expect(document.body).not.toHaveTextContent(/coral|diamond/i);
+
+    server.view(anOpenQuestion({ index: 2 }, { answer: [1], answered: { count: 19, total: 25 } }));
+    expect(screen.getByText("19 of 25 answered")).toBeInTheDocument();
+  });
+});
+
+describe("the same seat opened somewhere else", () => {
+  it("stops reconnecting and tells the student to close this one", () => {
+    vi.useFakeTimers();
+    joinGame();
+    server.view(aPlayerView());
+    server.drop(4004);
+
+    expect(screen.getByRole("heading", { name: "This game is open in another tab or on another device. Close this one." })).toBeInTheDocument();
+    act(() => vi.advanceTimersByTime(30_000));
+    expect(server.socketCount).toBe(1);
   });
 });

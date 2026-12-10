@@ -50,7 +50,7 @@ export function Lobby({ view, code, command }: { view: HostView; code: string; c
         </div>
         {qr && (
           <div
-            className="mx-auto w-40 rounded-3xl bg-white p-3 sm:w-56 lg:w-64 2xl:w-72"
+            className="bb-lobby-qr mx-auto rounded-3xl bg-white p-3"
             role="img"
             aria-label="QR code that opens the join page"
             dangerouslySetInnerHTML={{ __html: qr }}

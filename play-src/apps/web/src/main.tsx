@@ -1,6 +1,8 @@
 import { MotionConfig } from "motion/react";
 import { lazy, StrictMode, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { ErrorBoundary } from "./components/ErrorBoundary";
+import { installGlobalErrorHandlers } from "./lib/client-errors";
 import { PlayerApp } from "./player/PlayerApp";
 import "./styles/app.css";
 
@@ -32,10 +34,15 @@ function Loading() {
   );
 }
 
+// Errors outside React's render (event handlers, timers, promises) reach the server log too.
+installGlobalErrorHandlers();
+
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <MotionConfig reducedMotion="user">
-      <App />
-    </MotionConfig>
+    <ErrorBoundary>
+      <MotionConfig reducedMotion="user">
+        <App />
+      </MotionConfig>
+    </ErrorBoundary>
   </StrictMode>,
 );

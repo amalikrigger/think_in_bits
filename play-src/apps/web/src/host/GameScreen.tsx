@@ -7,6 +7,7 @@ import { Leaderboard } from "../components/Leaderboard";
 import { preloadMath } from "../components/MathText";
 import { CenteredCard, Screen } from "../components/Screen";
 import { spacedCode } from "../lib/format";
+import { fullscreenSupported, toggleFullscreen, useIsFullscreen } from "../lib/fullscreen";
 import { useGameSfx } from "../lib/sfx";
 import { useSound } from "../lib/sound";
 import { lastHostGame, type HostGame } from "../lib/storage";
@@ -14,6 +15,7 @@ import { useCountdown, useGameSocket } from "../lib/useGameSocket";
 import { Lobby } from "./Lobby";
 import { PlayersPanel } from "./PlayersPanel";
 import { Results } from "./Results";
+import { RoomStrip } from "./RoomStrip";
 import { Stage } from "./Stage";
 
 // The projector screen. Everything shown comes from the server's HostView; this
@@ -150,6 +152,8 @@ export function GameScreen({ game, onLeave }: { game: HostGame; onLeave: () => v
           {(view.phase === "podium" || view.phase === "ended") && <Results view={view} game={game} />}
         </motion.div>
       </AnimatePresence>
+      {/* Outside the animated screen, so the code and the bar don't flicker from reveal to leaderboard. */}
+      {(view.phase === "reveal" || view.phase === "leaderboard") && <RoomStrip view={view} code={game.code} command={command} />}
 
       <AnimatePresence>
         {notice && (
@@ -182,6 +186,8 @@ function ControlBar({
   const [confirm, setConfirm] = useState<"end" | "cancel" | "skip" | null>(null);
   const [more, setMore] = useState(false);
   const [rosterOpen, setRosterOpen] = useState(false);
+  const [helpOpen, setHelpOpen] = useState(false);
+  const isFullscreen = useIsFullscreen();
   const { phase, paused, settings } = view;
   const running = phase === "countdown" || phase === "question" || phase === "reveal" || phase === "leaderboard";
   const canStart = phase === "lobby" && view.players.length > 0;
@@ -217,23 +223,40 @@ function ControlBar({
   // Presentation clickers send → or Page Down; Space pauses. Ignored while typing. Space is
   // also ignored while a button has focus (it would fire that button too), but the arrow keys
   // still work there, because the last mouse click leaves focus on a button.
+  // F, M, P and ? save reaching for the mouse in front of the class. Skip has no key: it
+  // needs its confirmation, and a stray key press must never throw a question away.
+  const toggleSound = useCallback(() => command({ kind: "update_settings", patch: { sound: !settings.sound } }), [command, settings.sound]);
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
       // With the Players panel open, keys belong to the panel (typing a new name, Escape).
       if (rosterOpen || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       const target = event.target as HTMLElement | null;
       if (target?.closest("input, textarea, select, [contenteditable=true]")) return;
-      if ((event.key === "ArrowRight" || event.key === "PageDown") && nextLabel && (phase !== "lobby" || canStart)) {
+      const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
+      // With the key list open, the only keys that work are the ones that close it.
+      if (helpOpen && key !== "?" && key !== "Escape") return;
+      if ((key === "ArrowRight" || key === "PageDown") && nextLabel && (phase !== "lobby" || canStart)) {
         event.preventDefault();
         next();
-      } else if (event.key === " " && running && !target?.closest("button")) {
+      } else if (key === " " && running && !target?.closest("button")) {
         event.preventDefault();
         command({ kind: paused ? "resume" : "pause" });
+      } else if (key === "f") {
+        toggleFullscreen();
+      } else if (key === "m") {
+        toggleSound();
+      } else if (key === "p" && running) {
+        setHelpOpen(false);
+        setRosterOpen(true);
+      } else if (key === "?") {
+        setHelpOpen((open) => !open);
+      } else if (key === "Escape") {
+        setHelpOpen(false);
       }
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [phase, paused, running, nextLabel, canStart, next, command, rosterOpen]);
+  }, [phase, paused, running, nextLabel, canStart, next, command, rosterOpen, helpOpen, toggleSound]);
 
   const secondary = `bb-btn bb-btn-sm bb-btn-quiet ${more ? "" : "hidden sm:inline-flex"}`;
 
@@ -242,7 +265,10 @@ function ControlBar({
       {/* Portalled: the bar's backdrop-blur would otherwise trap a fixed overlay inside it. */}
       {rosterOpen &&
         createPortal(<PlayersPanel players={view.players} command={command} onClose={() => setRosterOpen(false)} />, document.body)}
-      <p className="sr-only">Keyboard: right arrow or Page Down advances, Space pauses and resumes.</p>
+      {helpOpen && createPortal(<KeyHelp onClose={() => setHelpOpen(false)} />, document.body)}
+      <p className="sr-only">
+        Keyboard: right arrow or Page Down advances, Space pauses and resumes, F fullscreen, M sound, P players, question mark lists the keys.
+      </p>
       <div className="flex w-full flex-wrap items-center gap-2 px-3 pt-2 sm:px-4">
         <div className="flex flex-wrap items-center gap-2">
           {running && (
@@ -301,9 +327,17 @@ function ControlBar({
             className={secondary}
             aria-pressed={settings.sound}
             aria-label={settings.sound ? "Sound on" : "Sound off"}
-            onClick={() => command({ kind: "update_settings", patch: { sound: !settings.sound } })}
+            onClick={toggleSound}
           >
             {settings.sound ? "🔊" : "🔇"}
+          </button>
+          {fullscreenSupported() && (
+            <button type="button" className={secondary} aria-pressed={isFullscreen} onClick={toggleFullscreen}>
+              {isFullscreen ? "Exit fullscreen" : "Fullscreen"}
+            </button>
+          )}
+          <button type="button" className={secondary} aria-haspopup="dialog" aria-label="Keyboard shortcuts" onClick={() => setHelpOpen(true)}>
+            ?
           </button>
           {phase === "lobby" &&
             (confirm === "cancel" ? (
@@ -369,5 +403,42 @@ function ControlBar({
         </div>
       </div>
     </nav>
+  );
+}
+
+const KEYS: [string, string][] = [
+  ["→ or Page Down", "Next"],
+  ["Space", "Pause or resume"],
+  ["F", "Fullscreen on or off"],
+  ["M", "Sound on or off"],
+  ["P", "Players"],
+  ["?", "Show or hide this list"],
+];
+
+function KeyHelp({ onClose }: { onClose: () => void }) {
+  return (
+    <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4" onClick={onClose}>
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Keyboard shortcuts"
+        className="bb-card w-full max-w-md p-6"
+        onClick={(event) => event.stopPropagation()}
+      >
+        <h2 className="mb-4 text-2xl font-bold">Keyboard shortcuts</h2>
+        <dl className="grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-lg">
+          {KEYS.map(([key, action]) => (
+            <div key={key} className="contents">
+              <dt className="font-mono font-bold text-primary">{key}</dt>
+              <dd>{action}</dd>
+            </div>
+          ))}
+        </dl>
+        <p className="mt-4 text-muted">Skip is a button only, because it asks you to confirm.</p>
+        <button type="button" className="bb-btn bb-btn-primary mt-5" onClick={onClose} autoFocus>
+          Close
+        </button>
+      </div>
+    </div>
   );
 }

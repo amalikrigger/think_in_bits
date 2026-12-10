@@ -310,7 +310,11 @@ describe("control bar toggles", () => {
 
   it("tells the keyboard user which keys drive the game", () => {
     startGame(openQuestion());
-    expect(controls().getByText("Keyboard: right arrow or Page Down advances, Space pauses and resumes.")).toBeInTheDocument();
+    expect(
+      controls().getByText(
+        "Keyboard: right arrow or Page Down advances, Space pauses and resumes, F fullscreen, M sound, P players, question mark lists the keys.",
+      ),
+    ).toBeInTheDocument();
   });
 });
 
@@ -328,3 +332,146 @@ describe("when the game ends", () => {
   });
 });
 
+
+describe("reveal and leaderboard strip", () => {
+  const reveal = (overrides: Partial<HostView> = {}) =>
+    openQuestion({ phase: "reveal", timer: null, reveal: { correct: [0], counts: [15, 4, 3, 0], explanation: null }, ...overrides });
+  const board = (overrides: Partial<HostView> = {}) =>
+    aHostView({ phase: "leaderboard", questionIndex: 2, players: class24, leaderboard: [anEntry(1, "Ada", 900)], ...overrides });
+
+  it("shows a big game code on the reveal and the leaderboard, so late arrivals can join", () => {
+    startGame(reveal());
+    expect(screen.getByLabelText("Game code 4 8 2 9 1 3")).toHaveTextContent("482 913");
+    server.view(board());
+    expect(screen.getByLabelText("Game code 4 8 2 9 1 3")).toHaveTextContent("482 913");
+  });
+
+  it("has no Next-in bar without a timer (autoplay off), and none on an open question", () => {
+    startGame(reveal());
+    expect(screen.queryByRole("button", { name: /^Moving on in/ })).not.toBeInTheDocument();
+    server.view(openQuestion());
+    expect(screen.queryByRole("button", { name: /^Moving on in/ })).not.toBeInTheDocument();
+  });
+
+  it("drains a Next-in bar on the reveal with autoplay; a click pauses and a second click resumes", async () => {
+    startGame(reveal({ timer: { msRemaining: 9_000, totalMs: 12_000 } }));
+    const bar = screen.getByRole("button", { name: "Moving on in 9 seconds. Hold" });
+    expect(bar).toHaveTextContent("Moving on in 9s");
+    expect(parseFloat(bar.querySelector<HTMLElement>("[aria-hidden=true]")!.style.width)).toBeCloseTo(75, 0);
+    await userEvent.click(bar);
+    expect(server.commands()).toEqual([{ kind: "pause" }]);
+
+    server.view(reveal({ timer: { msRemaining: 9_000, totalMs: 12_000 }, paused: true }));
+    await userEvent.click(screen.getByRole("button", { name: "Paused with 9 seconds to go. Resume" }));
+    expect(server.commands()).toEqual([{ kind: "pause" }, { kind: "resume" }]);
+  });
+
+  it("shows the bar on the leaderboard too, and Space holds it", async () => {
+    startGame(board({ timer: { msRemaining: 6_000, totalMs: 6_000 } }));
+    expect(screen.getByRole("button", { name: "Moving on in 6 seconds. Hold" })).toBeInTheDocument();
+    // The bar must not read like the Next button (robot classroom found the clash, 10 Dec 2026).
+    expect(screen.queryAllByRole("button", { name: /^Next/ })).toHaveLength(1);
+    await userEvent.keyboard(" ");
+    expect(server.commands()).toEqual([{ kind: "pause" }]);
+  });
+});
+
+describe("room keys", () => {
+  const requestFullscreen = vi.fn(() => Promise.resolve());
+  const exitFullscreen = vi.fn(() => Promise.resolve());
+  beforeEach(() => {
+    requestFullscreen.mockClear();
+    exitFullscreen.mockClear();
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: true });
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, value: null });
+    Object.defineProperty(document, "exitFullscreen", { configurable: true, value: exitFullscreen });
+    document.documentElement.requestFullscreen = requestFullscreen;
+  });
+  afterEach(() => {
+    for (const key of ["fullscreenEnabled", "fullscreenElement", "exitFullscreen"]) Reflect.deleteProperty(document, key);
+    Reflect.deleteProperty(document.documentElement, "requestFullscreen");
+  });
+
+  it("F and the Fullscreen button enter fullscreen; F leaves it again", async () => {
+    startGame(openQuestion());
+    await userEvent.keyboard("f");
+    expect(requestFullscreen).toHaveBeenCalledTimes(1);
+    await userEvent.click(controls().getByRole("button", { name: "Fullscreen" }));
+    expect(requestFullscreen).toHaveBeenCalledTimes(2);
+
+    Object.defineProperty(document, "fullscreenElement", { configurable: true, value: document.documentElement });
+    act(() => document.dispatchEvent(new Event("fullscreenchange")));
+    expect(controls().getByRole("button", { name: "Exit fullscreen" })).toHaveAttribute("aria-pressed", "true");
+    await userEvent.keyboard("F");
+    expect(exitFullscreen).toHaveBeenCalledTimes(1);
+  });
+
+  it("hides the Fullscreen button where the browser has no fullscreen", () => {
+    Object.defineProperty(document, "fullscreenEnabled", { configurable: true, value: false });
+    startGame(openQuestion());
+    expect(controls().queryByRole("button", { name: "Fullscreen" })).not.toBeInTheDocument();
+  });
+
+  it("M switches the sound", async () => {
+    startGame(openQuestion());
+    await userEvent.keyboard("m");
+    expect(server.commands()).toEqual([{ kind: "update_settings", patch: { sound: false } }]);
+  });
+
+  it("P opens the Players panel during a game, not in the lobby", async () => {
+    startGame(aHostView({ phase: "lobby", players: class24 }));
+    await userEvent.keyboard("p");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    server.view(openQuestion());
+    await userEvent.keyboard("p");
+    expect(screen.getByRole("dialog", { name: "Players (24)" })).toBeInTheDocument();
+  });
+
+  it("? lists the keys, and Escape or ? closes the list", async () => {
+    startGame(openQuestion());
+    await userEvent.keyboard("?");
+    const help = screen.getByRole("dialog", { name: "Keyboard shortcuts" });
+    expect(help).toHaveTextContent("FFullscreen on or off");
+    expect(help).toHaveTextContent("MSound on or off");
+    expect(help).toHaveTextContent("PPlayers");
+    await userEvent.keyboard("{Escape}");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    await userEvent.click(controls().getByRole("button", { name: "Keyboard shortcuts" }));
+    expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
+    await userEvent.keyboard("?");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  // Review finding (10 Dec 2026): keys pressed while reading the key list must not run the game.
+  it("ignores game keys while the key list is open", async () => {
+    startGame(openQuestion());
+    await userEvent.keyboard("?");
+    const before = server.commands().length;
+    await userEvent.keyboard("{ArrowRight}{PageDown}mp"); // (Space would press the focused Close button, as it should)
+    expect(server.commands().slice(before)).toEqual([]);
+    expect(screen.queryByRole("dialog", { name: /^Players/ })).not.toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeInTheDocument();
+  });
+
+  it("ignores every key while the teacher types in a field", async () => {
+    startGame(aHostView({ phase: "lobby", players: class24 }));
+    const field = document.body.appendChild(Object.assign(document.createElement("input"), { "aria-label": "scratch" }));
+    field.focus();
+    await userEvent.keyboard("fmp? {ArrowRight}");
+    expect(requestFullscreen).not.toHaveBeenCalled();
+    expect(server.commands()).toEqual([]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    field.remove();
+  });
+
+  it("keeps the clicker keys: right arrow and Page Down advance", async () => {
+    startGame(reveal2());
+    await userEvent.keyboard("{ArrowRight}{PageDown}");
+    expect(server.commands()).toEqual([
+      { kind: "next", seen: { phase: "reveal", questionIndex: 2 } },
+      { kind: "next", seen: { phase: "reveal", questionIndex: 2 } },
+    ]);
+  });
+
+  const reveal2 = () => openQuestion({ phase: "reveal", timer: null, reveal: { correct: [0], counts: [1, 0, 0, 0], explanation: null } });
+});

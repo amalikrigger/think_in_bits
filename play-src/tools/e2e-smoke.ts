@@ -211,9 +211,16 @@ async function main(): Promise<void> {
   const csvDenied = await fetch(`${API}/api/games/${code}/results.csv`);
   check("results CSV refused without the host key", csvDenied.status === 401);
 
-  const playerMessages = [ada, ada2, ada3, bo, late, lateAgain].flatMap((c) => c.received).map((r) => JSON.stringify(r.message));
-  check("no player message ever carried the answer key", playerMessages.every((j) => !/"correct"\s*:/.test(j)), `${playerMessages.length} messages`);
-  check("no player message ever carried an explanation", playerMessages.every((j) => !j.includes("Two pairs make four")));
+  // Since batch 1 (10 Dec 2026) a phone learns the answer and the "Why" at the reveal, and only
+  // there: strip that one field from reveal views, then nothing else may carry either.
+  const received = [ada, ada2, ada3, bo, late, lateAgain].flatMap((c) => c.received).map((r) => r.message as ServerMessage);
+  const revealViews = received.filter((m) => m.type === "view" && m.view.role === "player" && m.view.phase === "reveal" && m.view.reveal);
+  check("phones get the answer at the reveal", revealViews.length > 0, `${revealViews.length} reveal views`);
+  const playerMessages = received.map((m) =>
+    JSON.stringify(m.type === "view" && m.view.role === "player" && m.view.phase === "reveal" ? { ...m, view: { ...m.view, reveal: null } } : m),
+  );
+  check("no player message outside the reveal ever carried the answer key", playerMessages.every((j) => !/"correct"\s*:/.test(j)), `${playerMessages.length} messages`);
+  check("no player message outside the reveal ever carried an explanation", playerMessages.every((j) => !j.includes("Two pairs make four")));
 
   // --- the web dev server (what students' phones load over the Wi-Fi) serves no repo secrets ---
   const web = process.env.BITBLITZ_WEB ?? "http://127.0.0.1:5173";

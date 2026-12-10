@@ -481,7 +481,7 @@ function generator(seed: number) {
 }
 
 /** Checks the rules that must hold after every single step, whatever happened. */
-function checkStep(before: GameState, after: GameState, messages: OutgoingMessage[], where: string) {
+function checkStep(before: GameState, after: GameState, event: EngineEvent, messages: OutgoingMessage[], where: string) {
   expect(PHASES, where).toContain(after.phase);
   if (after.phase !== before.phase) expect(ALLOWED_NEXT[before.phase], `${where}: ${before.phase} → ${after.phase}`).toContain(after.phase);
 
@@ -493,12 +493,26 @@ function checkStep(before: GameState, after: GameState, messages: OutgoingMessag
   // The game never stalls: a running countdown or question always has a timer to fire.
   if ((after.phase === "countdown" || after.phase === "question") && !after.paused) expect(after.timer, where).not.toBeNull();
 
+  // With the teacher screen away, reveal and leaderboard never move on by themselves, and a
+  // held timer only exists then.
+  if (before.hostConnected === false && event.type === "tick" && (before.phase === "reveal" || before.phase === "leaderboard")) {
+    expect(after.phase, `${where}: autoplay ran with no teacher screen`).toBe(before.phase);
+  }
+  if (after.heldTimer) {
+    expect(after.hostConnected, where).toBe(false);
+    expect(["reveal", "leaderboard"], where).toContain(after.phase);
+    expect(after.timer, where).toBeNull();
+    expect(after.heldTimer.remainingMs, where).toBeGreaterThanOrEqual(0);
+    expect(after.heldTimer.remainingMs, where).toBeLessThanOrEqual(after.heldTimer.totalMs);
+  }
+
   const scoredThisStep = before.phase === "question" && after.phase === "reveal";
   for (const p of Object.values(after.players)) {
     const who = `${where}, ${p.nickname}`;
     expect(Number.isInteger(p.score) && p.score >= 0, `${who}: score ${p.score}`).toBe(true);
     expect(Number.isInteger(p.streak) && p.streak >= 0, `${who}: streak ${p.streak}`).toBe(true);
     expect(Number.isFinite(p.totalResponseMs) && p.totalResponseMs >= 0, `${who}: time ${p.totalResponseMs}`).toBe(true);
+    expect(Number.isFinite(p.lastSeenAt), `${who}: last seen ${p.lastSeenAt}`).toBe(true);
     const earlier = before.players[p.id];
     if (earlier) {
       const gained = p.score - earlier.score;
@@ -511,7 +525,16 @@ function checkStep(before: GameState, after: GameState, messages: OutgoingMessag
   // Ranks follow the scores: the board is in score order, numbered 1, 2, 3… without gaps.
   const ranked = standings(after);
   for (let i = 1; i < ranked.length; i++) expect(ranked[i - 1]!.score, where).toBeGreaterThanOrEqual(ranked[i]!.score);
+  // Every screen that hears the answer count in one step hears the same numbers.
+  const counts = messages.flatMap((m) => (m.message.type === "answer_progress" ? [JSON.stringify(m.message)] : []));
+  expect(new Set(counts).size, `${where}: answer counts disagree`).toBeLessThanOrEqual(1);
   for (const m of messages) {
+    if (m.message.type === "view" && m.message.view.role === "player") {
+      const view = m.message.view;
+      expect(view.reveal !== null, `${where}: phone reveal in ${view.phase}`).toBe(view.phase === "reveal");
+      expect(view.answered !== null, `${where}: phone count in ${view.phase}`).toBe(view.phase === "question");
+      if (view.answered) expect(view.answered.count, where).toBeLessThanOrEqual(view.answered.total);
+    }
     if (m.to.kind === "host" && m.message.type === "view" && m.message.view.role === "host") {
       for (const board of [m.message.view.leaderboard, m.message.view.podium]) {
         if (!board) continue;
@@ -519,25 +542,29 @@ function checkStep(before: GameState, after: GameState, messages: OutgoingMessag
         expect(board.map((e) => e.playerId), where).toEqual(ranked.slice(0, board.length).map((p) => p.id));
       }
     }
-    // No answer key ever reaches a phone, in any phase.
-    if (m.to.kind !== "host") expect(JSON.stringify(m.message), where).not.toMatch(/"correct"\s*:/);
+    // No answer key reaches a phone before the question is scored: only a reveal view carries it.
+    const phoneReveal = m.message.type === "view" && m.message.view.role === "player" && m.message.view.phase === "reveal";
+    if (m.to.kind !== "host" && !phoneReveal) expect(JSON.stringify(m.message), where).not.toMatch(/"correct"\s*:/);
   }
 }
 
 class CheckedHarness extends Harness {
   steps = 0;
+  /** Steps that ended with an autoplay timer held for a missing teacher screen. */
+  heldSteps = 0;
   label = "";
   override send(event: EngineEvent): OutgoingMessage[] {
     const before = this.state;
     const messages = super.send(event);
     this.steps += 1;
-    checkStep(before, this.state, messages, `${this.label} step ${this.steps} (${JSON.stringify(event)})`);
+    checkStep(before, this.state, event, messages, `${this.label} step ${this.steps} (${JSON.stringify(event)})`);
+    if (this.state.heldTimer) this.heldSteps += 1;
     return messages;
   }
 }
 
 /** Plays one random game: students joining, dropping, answering anything; the teacher pressing anything. */
-function playRandomGame(seed: number): { state: GameState; log: unknown[] } {
+function playRandomGame(seed: number): { state: GameState; log: unknown[]; heldSteps: number } {
   const r = generator(seed);
   const quiz = sampleQuiz({
     settings: {
@@ -567,7 +594,9 @@ function playRandomGame(seed: number): { state: GameState; log: unknown[] } {
     if (roll < 12) {
       const token = `tok${tokens.length}`;
       tokens.push(token);
-      g.send({ type: "join", connectionId: `c${i}`, nickname: `Kid${tokens.length}`, token });
+      const welcome = g.send({ type: "join", connectionId: `c${i}`, nickname: `Kid${tokens.length}`, token })[0]?.message;
+      // Some phones fall asleep in a pocket and never answer the countdown ping.
+      if (welcome?.type === "welcome" && r.chance(0.3)) g.silent.add(welcome.playerId);
     } else if (roll < 17) {
       g.send({ type: "disconnect", playerId: r.pick(ids()) });
     } else if (roll < 21 && tokens.length) {
@@ -577,6 +606,9 @@ function playRandomGame(seed: number): { state: GameState; log: unknown[] } {
       g.send({ type: "answer", playerId: r.pick(ids()), questionIndex: g.state.questionIndex + r.int(-1, 1), choice });
     } else if (roll < 50) {
       g.send({ type: "latency", playerId: r.pick(ids()), rttMs: r.pick([-5, Number.NaN, 0, 40, 900, 5_000, Infinity]) });
+    } else if (roll < 54) {
+      // The projector's laptop lid closes and opens again.
+      g.send({ type: r.chance(0.5) ? "host_disconnected" : "host_connected" });
     } else if (roll < 75) {
       const stale = { phase: r.pick(PHASES), questionIndex: r.int(-1, 3) };
       const commands: HostCommand[] = [
@@ -605,18 +637,22 @@ function playRandomGame(seed: number): { state: GameState; log: unknown[] } {
   if (g.state.phase !== "ended") g.host({ kind: "end" });
   if (g.state.phase === "podium") g.press("next");
   expect(g.state.phase, `seed ${seed}`).toBe("ended");
-  return { state: g.state, log: g.log };
+  return { state: g.state, log: g.log, heldSteps: g.heldSteps };
 }
 
 describe("the state machine under 300 random games", () => {
   it("only moves along the plan's phases, never stalls, never takes points away, ranks by score and never leaks answers", () => {
     let playedToTheLastQuestion = 0;
+    let gamesWithAHeldTimer = 0;
     for (let seed = 1; seed <= 300; seed++) {
-      const { state } = playRandomGame(seed);
+      const { state, heldSteps } = playRandomGame(seed);
       if (state.records.filter((r) => !r.skipped).length === state.plan.length) playedToTheLastQuestion += 1;
+      if (heldSteps > 0) gamesWithAHeldTimer += 1;
     }
-    // A sanity check on the generator itself: plenty of games get through the whole quiz.
+    // A sanity check on the generator itself: plenty of games get through the whole quiz, and
+    // plenty hold autoplay for a missing teacher screen.
     expect(playedToTheLastQuestion).toBeGreaterThan(50);
+    expect(gamesWithAHeldTimer).toBeGreaterThan(20);
   }, 30_000); // generated cases: well under 2 s here, slower on CI runners
 
   it("is deterministic: the same seed and events give the same game, message for message", () => {

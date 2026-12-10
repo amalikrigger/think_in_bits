@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { buildPlan, DROP_GRACE_MS, IDLE_AFTER_MISSES } from "./engine";
+import { buildPlan, DROP_GRACE_MS, LIVENESS_GRACE_MS, newPlayerJoinRejection, nextDeadline } from "./engine";
 import { resultsCsv } from "./export";
 import { checkNickname, isInappropriate } from "./nicknames";
-import { COUNTDOWN_MS } from "./state";
+import { COUNTDOWN_MS, type GameState } from "./state";
+import { answerProgress } from "./views";
 import { Harness, sampleQuiz } from "./test-harness";
 
 // Question 1: single, 20 s, correct slot 0. Question 2: true/false, 10 s, correct "True" (slot 0).
@@ -216,8 +217,10 @@ describe("answers", () => {
   });
 
   // Class of 9 Dec 2026: a phone asleep in a pocket kept its socket, so every question waited
-  // for the clock. Two misses in a row and a connected player stops holding the room up.
-  describe("idle players (connected but not answering)", () => {
+  // for the clock. The first fix counted missed answers, which also cut off slow, careful
+  // students. Now a player stops holding the room up only when their phone stops answering
+  // the server's ping at the start of each countdown.
+  describe("silent phones (connected but not responding)", () => {
     const quiz4 = () =>
       sampleQuiz({
         questions: [1, 2, 3, 4].map((n) => ({ type: "true_false" as const, prompt: `Statement ${n}`, correct: true, timeLimitSec: 10 })),
@@ -228,89 +231,196 @@ describe("answers", () => {
       game.advance(COUNTDOWN_MS);
       expect(game.state.phase).toBe("question");
     };
-
-    it("waits for a player who has missed only one question", () => {
-      expect(IDLE_AFTER_MISSES).toBe(2);
-      const game = new Harness(quiz4());
-      const ada = game.join("Ada");
-      game.join("Bo");
-      game.startAndOpenFirstQuestion();
-      game.answer(ada, [0]);
-      game.advance(10_000); // Bo misses question 1
-      nextQuestion(game);
-      game.answer(ada, [0]);
-      expect(game.state.phase).toBe("question"); // one miss: Bo still counts
-      const progress = game.messagesFor("host").filter((m) => m.message.type === "answer_progress").at(-1)?.message;
-      expect(progress).toMatchObject({ count: 1, total: 2 });
-    });
-
-    it("stops waiting for a player after two misses in a row", () => {
-      const game = new Harness(quiz4());
-      const ada = game.join("Ada");
-      game.join("Bo");
-      game.startAndOpenFirstQuestion();
-      game.answer(ada, [0]);
-      game.advance(10_000);
-      nextQuestion(game);
-      game.answer(ada, [0]);
-      game.advance(10_000); // Bo's second miss
-      nextQuestion(game);
-      expect(game.hostView()).toMatchObject({ answered: { count: 0, total: 1 } });
-      game.answer(ada, [0]);
-      expect(game.state.phase).toBe("reveal"); // no waiting for the clock
-    });
-
-    it("counts an idle player back in as soon as they answer, and keeps them in", () => {
-      const game = new Harness(quiz4());
+    const lastProgress = (game: Harness, to: "host" | string) =>
+      game.log
+        .filter((m) => (to === "host" ? m.to.kind === "host" : m.to.kind === "player" && m.to.playerId === to))
+        .filter((m) => m.message.type === "answer_progress")
+        .at(-1)?.message;
+    /** The grace outlasts the 3 s countdown (review, 10 Dec 2026): this much of the open question is still inside it. */
+    const graceLeftAtOpen = LIVENESS_GRACE_MS - COUNTDOWN_MS;
+    /** Ada and Bo join, then a second passes before the start, so a silent phone is not "seen" by its join. */
+    const twoPlayers = (game: Harness) => {
       const ada = game.join("Ada");
       const bo = game.join("Bo");
+      game.advance(1000);
+      return { ada, bo };
+    };
+
+    it("keeps waiting for a slow student who ran out of time twice: their phone still answers pings", () => {
+      const game = new Harness(quiz4());
+      const { ada, bo } = twoPlayers(game);
       game.startAndOpenFirstQuestion();
       game.answer(ada, [0]);
-      game.advance(10_000);
+      game.advance(10_000); // Bo is still working when time runs out
       nextQuestion(game);
       game.answer(ada, [0]);
-      game.advance(10_000);
+      game.advance(10_000); // and again
       nextQuestion(game);
-      expect(game.answer(bo, [0])).toMatchObject({ type: "answer_ack", accepted: true });
-      expect(game.state.phase).toBe("question"); // Bo is back in, so Ada is still awaited
-      const progress = game.messagesFor("host").filter((m) => m.message.type === "answer_progress").at(-1)?.message;
-      expect(progress).toMatchObject({ count: 1, total: 2 }); // the projector counts Bo again
       game.answer(ada, [0]);
+      expect(game.state.phase).toBe("question"); // Bo is still waited for
+      expect(lastProgress(game, "host")).toEqual({ type: "answer_progress", count: 1, total: 2 });
+      game.answer(bo, [0]);
       expect(game.state.phase).toBe("reveal");
-      expect(game.state.records[2]!.results[bo]).toMatchObject({ outcome: "correct" });
-      nextQuestion(game);
-      game.answer(ada, [0]);
-      expect(game.state.phase).toBe("question"); // Bo answered last time: waited for again
     });
 
-    it("counts an idle player back in when their phone reconnects", () => {
+    it("stops waiting for a connected phone that never answers the countdown ping", () => {
       const game = new Harness(quiz4());
-      const ada = game.join("Ada");
-      const bo = game.join("Bo");
+      const { ada, bo } = twoPlayers(game);
+      game.silent.add(bo);
       game.startAndOpenFirstQuestion();
+      expect(game.state.players[bo]!.connected).toBe(true);
       game.answer(ada, [0]);
-      game.advance(10_000);
-      nextQuestion(game);
-      game.answer(ada, [0]);
-      game.advance(10_000);
-      game.send({ type: "disconnect", playerId: bo });
-      game.send({ type: "resume", connectionId: "c-bo-again", token: "token-Bo" });
-      nextQuestion(game);
-      game.answer(ada, [0]);
-      expect(game.state.phase).toBe("question");
-    });
-
-    it("still uses the clock when every player is idle", () => {
-      const game = new Harness(quiz4());
-      game.join("Ada");
-      game.startAndOpenFirstQuestion();
-      game.advance(10_000);
-      nextQuestion(game);
-      game.advance(10_000);
-      nextQuestion(game);
-      game.advance(9_999);
+      expect(game.state.phase).toBe("question"); // still inside the grace: a slow pong may yet arrive
+      game.advance(graceLeftAtOpen - 1);
       expect(game.state.phase).toBe("question");
       game.advance(1);
+      expect(game.state.phase).toBe("reveal"); // grace over: no waiting for the clock
+    });
+
+    it("waits for a silent phone until the grace after the countdown start has passed", () => {
+      const game = new Harness(quiz4());
+      const { bo } = twoPlayers(game);
+      game.silent.add(bo);
+      game.host({ kind: "start" });
+      const startedAt = game.now;
+      expect(answerProgress(game.state, startedAt + LIVENESS_GRACE_MS - 1)).toEqual({ count: 0, total: 2 });
+      expect(answerProgress(game.state, startedAt + LIVENESS_GRACE_MS)).toEqual({ count: 0, total: 1 });
+    });
+
+    it("wakes the room when a liveness grace ends after the question opened", () => {
+      // The countdown is never shorter than the grace today; this pins the rule for if it is.
+      const game = new Harness(quiz4());
+      const { ada, bo } = twoPlayers(game);
+      game.silent.add(bo);
+      game.host({ kind: "start" });
+      game.now += 1500;
+      game.state = { ...game.state, countdownAt: game.now }; // as if the countdown began 1.5 s late
+      game.send({ type: "latency", playerId: ada, rttMs: 0 });
+      game.advance(COUNTDOWN_MS - 1500);
+      expect(game.state.phase).toBe("question");
+      game.answer(ada, [0]);
+      expect(game.state.phase).toBe("question"); // Bo is still inside the grace
+      expect(nextDeadline(game.state)).toBe(game.state.countdownAt! + LIVENESS_GRACE_MS);
+      game.advance(graceLeftAtOpen + 1500 - 1);
+      expect(game.state.phase).toBe("question");
+      game.advance(1);
+      expect(game.state.phase).toBe("reveal");
+    });
+
+    it("counts a silent phone back in as soon as it answers a ping, and tells every screen", () => {
+      const game = new Harness(quiz4());
+      const { ada, bo } = twoPlayers(game);
+      game.silent.add(bo);
+      game.startAndOpenFirstQuestion();
+      game.advance(graceLeftAtOpen);
+      expect(lastProgress(game, "host")).toEqual({ type: "answer_progress", count: 0, total: 1 });
+      game.send({ type: "latency", playerId: bo, rttMs: 80 });
+      expect(lastProgress(game, "host")).toEqual({ type: "answer_progress", count: 0, total: 2 });
+      expect(lastProgress(game, ada)).toEqual({ type: "answer_progress", count: 0, total: 2 });
+      game.answer(ada, [0]);
+      expect(game.state.phase).toBe("question");
+      game.answer(bo, [0]);
+      expect(game.state.phase).toBe("reveal");
+    });
+
+    it("counts a silent phone back in when it answers, and its answer is scored", () => {
+      const game = new Harness(quiz4());
+      const { ada, bo } = twoPlayers(game);
+      game.silent.add(bo);
+      game.startAndOpenFirstQuestion();
+      expect(game.answer(bo, [0])).toMatchObject({ accepted: true });
+      expect(game.state.phase).toBe("question"); // Ada is still awaited
+      expect(lastProgress(game, "host")).toEqual({ type: "answer_progress", count: 1, total: 2 });
+      game.answer(ada, [0]);
+      expect(game.state.records[0]!.results[bo]).toMatchObject({ outcome: "correct" });
+    });
+
+    it("counts a silent phone back in when it taps an answer during the countdown, too early to count", () => {
+      const game = new Harness(quiz4());
+      const { ada, bo } = twoPlayers(game);
+      game.silent.add(bo);
+      game.host({ kind: "start" });
+      expect(game.answer(bo, [0], 0)).toMatchObject({ accepted: false, reason: "not_accepting" });
+      game.advance(COUNTDOWN_MS);
+      game.answer(ada, [0]);
+      expect(game.state.phase).toBe("question"); // Bo's phone is awake
+    });
+
+    it("keeps counting a player who answered and then dropped out for good", () => {
+      const game = new Harness(quiz4());
+      const { ada } = twoPlayers(game);
+      game.join("Cy");
+      game.startAndOpenFirstQuestion();
+      game.answer(ada, [0]);
+      game.send({ type: "disconnect", playerId: ada });
+      game.advance(DROP_GRACE_MS);
+      expect(game.hostView().answered).toEqual({ count: 1, total: 3 });
+      // Judged at this moment, after the grace: the last view sent may predate it.
+      expect(answerProgress(game.state, game.now)).toEqual({ count: 1, total: 3 });
+    });
+
+    it("counts a silent phone back in when it reconnects", () => {
+      const game = new Harness(quiz4());
+      const { ada, bo } = twoPlayers(game);
+      game.silent.add(bo);
+      game.startAndOpenFirstQuestion();
+      game.send({ type: "disconnect", playerId: bo });
+      game.send({ type: "resume", connectionId: "c-bo-again", token: "token-Bo" });
+      game.answer(ada, [0]);
+      game.advance(graceLeftAtOpen); // past the grace, only the reconnect keeps Bo counted
+      expect(game.state.phase).toBe("question");
+    });
+
+    it("judges each countdown afresh: a pong from an earlier question does not count", () => {
+      const game = new Harness(quiz4());
+      const { ada, bo } = twoPlayers(game);
+      game.startAndOpenFirstQuestion();
+      game.answer(ada, [0]);
+      game.answer(bo, [0]);
+      game.silent.add(bo); // Bo's phone falls asleep after question 1
+      game.advance(1000);
+      nextQuestion(game);
+      game.answer(ada, [0]);
+      game.advance(graceLeftAtOpen);
+      expect(game.state.phase).toBe("reveal");
+    });
+
+    it("still uses the clock when every phone is silent", () => {
+      const game = new Harness(quiz4());
+      const { ada } = twoPlayers(game);
+      game.silent.add(ada);
+      game.silent.add("p2");
+      game.startAndOpenFirstQuestion();
+      game.advance(graceLeftAtOpen);
+      expect(answerProgress(game.state, game.now)).toEqual({ count: 0, total: 0 });
+      game.advance(9_999 - graceLeftAtOpen);
+      expect(game.state.phase).toBe("question");
+      game.advance(1);
+      expect(game.state.phase).toBe("reveal");
+    });
+
+    it("loads a game saved before liveness existed, treating everyone as seen", () => {
+      const game = new Harness(quiz4());
+      const { ada, bo } = twoPlayers(game);
+      game.silent.add(bo);
+      game.startAndOpenFirstQuestion();
+      // An older save: no countdownAt, no lastSeenAt, and the retired miss counter.
+      const saved = structuredClone(game.state) as GameState & { players: Record<string, { missedInARow?: number }> };
+      delete saved.countdownAt;
+      for (const p of Object.values(saved.players)) {
+        delete p.lastSeenAt;
+        p.missedInARow = 5;
+      }
+      game.state = saved;
+      game.answer(ada, [0]);
+      expect(game.state.phase).toBe("question"); // Bo still counts
+      game.answer(bo, [0]);
+      expect(game.state.phase).toBe("reveal");
+      // The next countdown starts judging liveness again.
+      game.advance(1000);
+      nextQuestion(game);
+      game.answer(ada, [0]);
+      game.advance(graceLeftAtOpen);
       expect(game.state.phase).toBe("reveal");
     });
   });
@@ -876,12 +986,20 @@ describe("the server never leaks answers before the reveal", () => {
     game.host({ kind: "end" });
 
     const secrets = quiz.questions.flatMap((q) => (q.explanation ? [q.explanation] : []));
+    let revealsSeen = 0;
     for (const logged of game.messagesFor("player")) {
       const json = JSON.stringify(logged.message);
-      // Players learn how they did (result.outcome) but never the answer key or explanation.
+      const phase = logged.message.type === "view" ? logged.message.view.phase : null;
+      // Phones learn the key and explanation on the reveal, so a wrong answer can show the
+      // right one; never before it, and never on a later screen either.
+      if (phase === "reveal") {
+        revealsSeen += 1;
+        continue;
+      }
       expect(json).not.toMatch(/"correct"\s*:/);
       for (const secret of secrets) expect(json).not.toContain(secret);
     }
+    expect(revealsSeen).toBeGreaterThan(0);
     for (const logged of game.messagesFor("host")) {
       const json = JSON.stringify(logged.message);
       const phase = logged.message.type === "view" ? logged.message.view.phase : null;
@@ -1143,5 +1261,226 @@ describe("a 0× points multiplier is a no-points round (decided 6 Nov 2026)", ()
     game.advance(5000);
     game.answer(ada, [0]);
     expect(game.state.players[ada]!.totalResponseMs).toBe(0);
+  });
+});
+
+// Item 2 (10 Dec 2026): a closed laptop lid must not let autoplay run the game to the podium
+// with nobody watching.
+describe("autoplay holds while no teacher screen is connected", () => {
+  const autoplayGame = () => {
+    const game = new Harness(); // autoplay on, revealSec 12, leaderboardSec 6 by default
+    const ada = game.join("Ada");
+    game.startAndOpenFirstQuestion();
+    game.answer(ada, [0]);
+    expect(game.state.phase).toBe("reveal");
+    return { game, ada };
+  };
+
+  it("holds the reveal timer, and resumes with the time that was left", () => {
+    const { game } = autoplayGame();
+    game.advance(5_000);
+    game.send({ type: "host_disconnected" });
+    expect(game.state.timer).toBeNull();
+    game.advance(10 * 60_000);
+    expect(game.state.phase).toBe("reveal");
+
+    game.send({ type: "host_connected" });
+    expect(game.hostView().timer).toEqual({ msRemaining: 7_000, totalMs: 12_000 });
+    game.advance(6_999);
+    expect(game.state.phase).toBe("reveal");
+    game.advance(1);
+    expect(game.state.phase).toBe("leaderboard");
+  });
+
+  it("holds the leaderboard timer the same way", () => {
+    const { game } = autoplayGame();
+    game.advance(12_000);
+    expect(game.state.phase).toBe("leaderboard");
+    game.advance(2_000);
+    game.send({ type: "host_disconnected" });
+    game.advance(60_000);
+    expect(game.state.phase).toBe("leaderboard");
+    game.send({ type: "host_connected" });
+    game.advance(3_999);
+    expect(game.state.phase).toBe("leaderboard");
+    game.advance(1);
+    expect(game.state.phase).toBe("countdown");
+  });
+
+  it("keeps question and countdown clocks running, then holds the reveal they lead to at its full time", () => {
+    const game = new Harness();
+    game.join("Ada");
+    game.host({ kind: "start" });
+    game.send({ type: "host_disconnected" });
+    game.advance(COUNTDOWN_MS);
+    expect(game.state.phase).toBe("question"); // the countdown ran without the teacher
+    game.advance(20_000);
+    expect(game.state.phase).toBe("reveal"); // and so did the question clock
+    game.advance(60_000);
+    expect(game.state.phase).toBe("reveal");
+    game.send({ type: "host_connected" });
+    expect(game.state.timer).toMatchObject({ at: game.now + 12_000, totalMs: 12_000 });
+  });
+
+  it("a second disconnect does not reset the time that was saved", () => {
+    const { game } = autoplayGame();
+    game.advance(4_000);
+    game.send({ type: "host_disconnected" });
+    game.advance(3_000);
+    game.send({ type: "host_disconnected" });
+    game.send({ type: "host_connected" });
+    expect(game.state.timer!.at - game.now).toBe(8_000);
+  });
+
+  it("shows phones no running timer while held", () => {
+    const { game, ada } = autoplayGame();
+    game.send({ type: "host_disconnected" });
+    expect(game.playerView(ada)).toMatchObject({ phase: "reveal", timer: null });
+  });
+
+  it("a teacher's pause still holds across a disconnect, and resuming restarts the saved time", () => {
+    const { game } = autoplayGame();
+    game.advance(2_000);
+    game.host({ kind: "pause" });
+    game.send({ type: "host_disconnected" });
+    game.advance(60_000);
+    game.send({ type: "host_connected" });
+    expect(game.state.phase).toBe("reveal");
+    game.host({ kind: "resume" });
+    expect(game.state.timer!.at - game.now).toBe(10_000);
+  });
+
+  it("without a disconnect event (a restarted server) autoplay runs as normal", () => {
+    const { game } = autoplayGame();
+    expect(game.state.hostConnected).toBeUndefined();
+    game.advance(12_000);
+    expect(game.state.phase).toBe("leaderboard");
+  });
+
+  it("the default reveal lasts 12 s and the leaderboard 6 s", () => {
+    const { game } = autoplayGame();
+    expect(game.state.settings).toMatchObject({ revealSec: 12, leaderboardSec: 6 });
+    expect(game.state.timer!.totalMs).toBe(12_000);
+  });
+});
+
+// Item 12 and 23 (10 Dec 2026): phones show the right answer after the reveal, and how many
+// classmates have answered while they wait.
+describe("what phones learn about the question", () => {
+  it("gets the answer key and explanation on the reveal only", () => {
+    const game = new Harness();
+    const ada = game.join("Ada");
+    const bo = game.join("Bo");
+    game.host({ kind: "start" });
+    expect(game.playerView(ada).reveal).toBeNull(); // countdown
+    game.advance(COUNTDOWN_MS);
+    expect(game.playerView(ada).reveal).toBeNull(); // question
+    game.answer(ada, [1]);
+    expect(game.playerView(ada).reveal).toBeNull(); // answered, still open
+    game.answer(bo, [0]);
+    expect(game.playerView(ada).reveal).toEqual({ correct: [0], explanation: "Signs flip inside the brackets." });
+    game.press("next");
+    expect(game.playerView(ada)).toMatchObject({ phase: "leaderboard", reveal: null });
+  });
+
+  it("leaves out the explanation when the explanation slide is off, and follows shuffled answers", () => {
+    const quiz = sampleQuiz({ settings: { explanationSlide: false, shuffleAnswers: true } });
+    const game = new Harness(quiz, 3);
+    const ada = game.join("Ada");
+    game.startAndOpenFirstQuestion();
+    game.press("reveal_now");
+    expect(game.playerView(ada).reveal).toEqual({ correct: game.state.plan[0]!.correct, explanation: null });
+  });
+
+  it("shows the same answered count as the projector during the question, and none otherwise", () => {
+    const game = new Harness();
+    const ada = game.join("Ada");
+    const bo = game.join("Bo");
+    game.join("Cy");
+    game.host({ kind: "start" });
+    expect(game.playerView(ada).answered).toBeNull();
+    game.advance(COUNTDOWN_MS);
+    expect(game.playerView(ada).answered).toEqual({ count: 0, total: 3 });
+    game.answer(ada, [0]);
+    expect(game.playerView(ada).answered).toEqual({ count: 1, total: 3 });
+    // The projector gets the count as an answer_progress message on each answer.
+    const hostProgress = game.messagesFor("host").filter((m) => m.message.type === "answer_progress").at(-1)!.message;
+    expect(hostProgress).toEqual({ type: "answer_progress", ...game.playerView(ada).answered });
+    game.answer(bo, [0]);
+    game.press("reveal_now");
+    expect(game.playerView(ada).answered).toBeNull();
+  });
+
+  it("sends every connected phone the answer count whenever the projector gets it", () => {
+    const game = new Harness();
+    const ada = game.join("Ada");
+    const bo = game.join("Bo");
+    const cy = game.join("Cy");
+    game.startAndOpenFirstQuestion();
+    game.send({ type: "disconnect", playerId: cy });
+    game.answer(ada, [0]);
+    const progress = game.send({ type: "answer", playerId: bo, questionIndex: 0, choice: [0] }).filter((m) => m.message.type === "answer_progress");
+    const expected = { type: "answer_progress", count: 2, total: 3 };
+    expect(progress).toEqual([
+      { to: { kind: "host" }, message: expected },
+      { to: { kind: "player", playerId: ada }, message: expected },
+      { to: { kind: "player", playerId: bo }, message: expected },
+    ]); // Cy is offline (still inside the drop grace, so still counted)
+  });
+});
+
+// Item 19 (10 Dec 2026): the game lookup page and the join check share one rule.
+describe("newPlayerJoinRejection", () => {
+  it("allows a join in an open lobby", () => {
+    expect(newPlayerJoinRejection(new Harness().state)).toBeNull();
+  });
+
+  it("names each reason, and the engine's own join check agrees", () => {
+    const cases: [string, Harness, string | null][] = [];
+
+    const locked = new Harness();
+    locked.host({ kind: "lock", locked: true });
+    cases.push(["locked", locked, "room_locked"]);
+
+    const full = new Harness(sampleQuiz({ settings: { lobbyCapacity: 2 } }));
+    full.join("Ada");
+    full.join("Bo");
+    cases.push(["full", full, "room_full"]);
+
+    const started = new Harness(sampleQuiz({ settings: { lateJoin: false } }));
+    started.join("Ada");
+    started.startAndOpenFirstQuestion();
+    cases.push(["started, late join off", started, "game_started"]);
+
+    const lateJoin = new Harness(sampleQuiz({ settings: { lateJoin: true } }));
+    lateJoin.join("Ada");
+    lateJoin.startAndOpenFirstQuestion();
+    cases.push(["started, late join on", lateJoin, null]);
+
+    const podium = new Harness();
+    const ada = podium.join("Ada");
+    podium.startAndOpenFirstQuestion();
+    podium.answer(ada, [0]);
+    podium.host({ kind: "end" });
+    expect(podium.state.phase).toBe("podium");
+    cases.push(["podium", podium, "game_over"]);
+
+    const ended = new Harness();
+    ended.host({ kind: "end" });
+    cases.push(["ended", ended, "game_over"]);
+
+    for (const [label, game, reason] of cases) {
+      expect(newPlayerJoinRejection(game.state), label).toBe(reason);
+      const result = game.joinResult("Newcomer");
+      expect(result, label).toEqual(reason === null ? expect.objectContaining({ type: "welcome" }) : { type: "join_rejected", reason });
+    }
+  });
+
+  it("a finished game is over even when it is also locked and full", () => {
+    const game = new Harness(sampleQuiz({ settings: { lobbyCapacity: 1 } }));
+    game.join("Ada");
+    game.host({ kind: "lock", locked: true });
+    game.host({ kind: "end" });
+    expect(newPlayerJoinRejection(game.state)).toBe("game_over");
   });
 });
