@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="../../assets/katex/katex.min.css">
   <link rel="stylesheet" href="../../assets/deck.css">
   <style>
+    .q7line { display: block; margin: 0.6vh auto 0; font: inherit; font-size: 0.85em; color: var(--accent); background: transparent; border: 1px solid currentColor; border-radius: 999px; padding: 0.3em 0.9em; cursor: pointer; }
     svg.cg { width: 100%; max-width: 300px; height: auto; display: block; margin: 0 auto; background: #0f0f0f; border-radius: 14px; cursor: zoom-in; }
     .slide.duo .card svg.cg { max-width: 260px; }
     #cgZoom { position: fixed; inset: 0; z-index: 60; background: rgba(5,5,8,0.94); display: none; flex-direction: column; align-items: center; justify-content: center; gap: 2vh; cursor: zoom-out; padding: 3vh 3vw; }
@@ -217,18 +218,19 @@
       <p class="small"><b>(a)</b> State the greatest and least values of \(y\). <b>[2]</b></p>
       <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans"><div class="math small">\(-1 \le \sin\tfrac{1}{2}x \le 1\), so \(2 - 3 \le y \le 2 + 3\)</div><div class="math small result">greatest 5, least −1 [B1 B1]</div></div></div>
       <p class="small"><b>(b)</b> Sketch the curve. <b>[2]</b></p>
-      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans"><div class="math small">Period \(4\pi\): one cycle. \((0, 2)\), top \((\pi, 5)\), bottom \((3\pi, -1)\), \((4\pi, 2)\)</div><div class="math small result">one cycle, max 5, min −1 [B1 B1]</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans"><div class="math small">Period \(4\pi\): one cycle. Top \((\pi, 5)\), bottom \((3\pi, -1)\). Sketch on the right.</div><div class="math small result">one cycle, max 5, min −1 [B1 B1]</div></div></div>
       <p class="small"><b>(c)</b> State the number of solutions of \(2 + 3\sin\tfrac{1}{2}x = 5 - 2x\) for \(0 \le x \le 4\pi\). <b>[1]</b></p>
-      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans"><div class="math small">Draw \(y = 5 - 2x\) on the sketch; count crossings.</div><div class="math small result">1 [B1]</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">Tap to check.</div><div class="ans"><div class="math small">A <b>solution</b> is an \(x\) where curve and line meet. Draw \(y = 5 - 2x\); count crossings.</div><div class="math small result">1 [B1]</div></div></div>
     </div></div>
     <div><div class="card">
-      <p class="eyebrow">What lost marks (examiner report)</p>
+      <p class="eyebrow">The sketch for (b), then the line for (c)</p>
+      <div class="check" tabindex="0"><div class="math small">Tap to see the sketch.</div><div class="ans"><svg class="cg" id="fig-q7" aria-label="Sketch of y = 2 + 3 sin half x from 0 to 4 pi: one wave starting at 2, up to 5 at pi, back to 2 at 2 pi, down to minus 1 at 3 pi, back to 2 at 4 pi"></svg><button type="button" class="q7line" aria-pressed="false">+ add the line \(y = 5 - 2x\) for (c)</button></div></div>
+      <p class="eyebrow" style="margin-top:0.8vh">What lost marks (examiner report)</p>
       <ul class="small">
-        <li>(a) Putting \(x = 0\) and \(x = 4\pi\) into the equation and calling those the greatest and least. Use the range of sin.</li>
-        <li>(b) The wrong period, usually two cycles instead of one. Sketch from the shape: <b>no table of values</b>.</li>
-        <li>(c) Trying to solve the equation, or guessing. The sketch answers it: count where the line crosses the curve.</li>
+        <li>(a) Putting \(x = 0\) and \(x = 4\pi\) into the equation. Use the range of sin instead.</li>
+        <li>(b) Two cycles instead of one. Sketch from the shape: <b>no table of values</b>.</li>
+        <li>(c) Trying to solve the equation. Count where the line crosses the curve.</li>
       </ul>
-      <p class="small">A sketch that shows the right top and bottom still earns the (b) mark even if (a) was wrong (follow through).</p>
     </div></div>
   </div>
 </section>
@@ -353,6 +355,27 @@
     put('fig-we', '0 8 345 162', s);
   })();
 
+  /* slide 9: Cambridge Q7, y = 2 + 3 sin(x/2) for 0 to 4 pi; the button adds y = 5 - 2x for (c) */
+  (function () {
+    var F = frame(0, 4 * P, -2, 6, 34, 330, 160, 16), s = axes(F, [[P, 'π'], [2 * P, '2π'], [3 * P, '3π'], [4 * P, '4π']], [-1, 2, 5]);
+    s += T.line([F.X0, F.py(2)], [F.X1, F.py(2)], GO, 1, '3 4');
+    s += curve(F, function (x) { return 2 + 3 * Math.sin(x / 2); }, 0, 4 * P, CY, 2.8);
+    s += dot(F, 0, 2, CY) + dot(F, P, 5, CY) + dot(F, 2 * P, 2, CY) + dot(F, 3 * P, -1, CY) + dot(F, 4 * P, 2, CY);
+    s += T.txt(F.px(P), F.py(5) - 8, '(π, 5)', CY, 11) + T.txt(F.px(3 * P), F.py(-1) + 16, '(3π, ' + M + '1)', CY, 11);
+    var xr = 0, lo = 0, hi = 2;
+    for (var k = 0; k < 50; k++) { xr = (lo + hi) / 2; if (2 + 3 * Math.sin(xr / 2) - (5 - 2 * xr) > 0) hi = xr; else lo = xr; }
+    var l = curve(F, function (x) { return 5 - 2 * x; }, 0, 4 * P, W, 2.4);
+    l += '<circle cx="' + F.px(xr).toFixed(1) + '" cy="' + F.py(5 - 2 * xr).toFixed(1) + '" r="6.5" fill="none" stroke="' + GN + '" stroke-width="2.4"/>';
+    l += T.txt(F.px(2.35 * P), F.py(5.4), '1 crossing', GN, 12, 'start') + T.txt(F.px(2.35 * P), F.py(4.6), '= 1 solution', GN, 12, 'start') + T.txt(F.px(3.6) + 4, F.py(-1.6), 'y = 5 ' + M + ' 2x', W, 11, 'start');
+    put('fig-q7', '0 4 345 180', s + '<g class="q7l" style="display:none">' + l + '</g>');
+    var btn = document.querySelector('.q7line');
+    if (btn) btn.addEventListener('click', function (e) {
+      e.stopPropagation(); var on = btn.getAttribute('aria-pressed') !== 'true'; btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      var g = document.querySelector('#fig-q7 .q7l'); if (g) g.style.display = on ? '' : 'none';
+      btn.firstChild.nodeValue = on ? '− hide the line ' : '+ add the line ';
+    });
+  })();
+
   /* slide 13: y = 3 sin 2x + 2 */
   (function () {
     var F = frame(0, 360, -1.6, 5.6, 34, 330, 200, 16), s = axes(F, [[90, '90°'], [180, '180°'], [270, '270°'], [360, '360°']], [-1, 1, 2, 3, 4, 5]);
@@ -369,7 +392,7 @@
   [].slice.call(document.querySelectorAll('svg.cg')).forEach(function (svg) {
     svg.setAttribute('tabindex', '0'); svg.setAttribute('role', 'img');
     function open() { var c = svg.cloneNode(true); c.removeAttribute('tabindex'); c.removeAttribute('id'); box.innerHTML = ''; box.appendChild(c); var p = document.createElement('p'); p.textContent = 'Click or press Esc to close'; box.appendChild(p); box.classList.add('on'); }
-    svg.addEventListener('click', open);
+    svg.addEventListener('click', function (e) { e.stopPropagation(); open(); });
     svg.addEventListener('keydown', function (e) { if (e.key === 'Enter') open(); });
   });
 })();
