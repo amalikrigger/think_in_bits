@@ -355,12 +355,81 @@ window.TrigKit = (function () {
     if (pre) { var v = pre.split(',').map(Number); Q = { fn: kind === 'tan' ? 'tan' : (v[4] ? 'cos' : 'sin'), a: v[0], b: v[1], x0: v[2], c: -v[1] * v[2], d: v[3] }; } else deal();
     draw();
   }
+  /* Second Solution Lab: <div class="lab second"></div>
+     Pick sin, cos or tan and a value k. Left: the graph from -90 to 360 degrees with the line y = k, the calculator
+     answer alpha, the mirror (sin: x = 90, cos: x = 180) or the +180 jump (tan), and every solution in 0 to 360.
+     Right: the unit circle with both angles, showing the same height (sin), same width (cos) or opposite point (tan). */
+  function secondLab(box) {
+    var fn = 'sin', k = 0.5;
+    var presets = [['sin x = 0.5', 'sin', 0.5], ['sin x = ' + M + '0.4', 'sin', -0.4], ['cos x = 0.6', 'cos', 0.6], ['cos x = ' + M + '0.5', 'cos', -0.5], ['tan x = 2', 'tan', 2], ['tan x = ' + M + '0.75', 'tan', -0.75]];
+    box.innerHTML = '<svg class="fig" viewBox="0 0 660 300" style="width:min(680px,54vw)" role="img" aria-label="Graph and unit circle showing both solutions"></svg>' +
+      '<div class="panel" style="min-width:220px"><div class="picks" role="group" aria-label="Function">' +
+      ['sin', 'cos', 'tan'].map(function (f) { return '<button type="button" data-f="' + f + '" aria-pressed="false">' + f + '</button>'; }).join('') + '</div>' +
+      '<label><span data-eq></span></label><input type="range" aria-label="k">' +
+      '<div class="picks pre" role="group" aria-label="Examples">' + presets.map(function (p, i) { return '<button type="button" data-i="' + i + '">' + p[0] + '</button>'; }).join('') + '</div>' +
+      '<div class="read" data-r style="font-size:clamp(12px,1.25vw,16px);line-height:1.55"></div></div>';
+    var svg = box.querySelector('svg'), rd = box.querySelector('[data-r]'), rg = box.querySelector('input[type=range]'), eqs = box.querySelector('[data-eq]');
+    var fb = [].slice.call(box.querySelectorAll('button[data-f]'));
+    function setRange() { if (fn === 'tan') { rg.min = -3; rg.max = 3; rg.step = 0.05; } else { rg.min = -1; rg.max = 1; rg.step = 0.05; } rg.value = k; }
+    function D(v) { return fmtNum(Math.round(v * 10) / 10) + '°'; }
+    function draw() {
+      fb.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-f') === fn ? 'true' : 'false'); });
+      eqs.innerHTML = fn + ' x = <span class="cval">' + fmtNum(k) + '</span>';
+      var R = Math.PI / 180, a, sols = [], second, rule;
+      if (fn === 'sin') { a = Math.asin(k) / R; second = 180 - a; rule = '180° ' + M + ' α'; }
+      else if (fn === 'cos') { a = Math.acos(k) / R; second = 360 - a; rule = '360° ' + M + ' α'; }
+      else { a = Math.atan(k) / R; second = a + 180; rule = 'α + 180°'; }
+      [a, second, a + 360, second + 360, a - 360, second - 360].forEach(function (v) { v = Math.round(v * 10) / 10; if (v >= -0.01 && v <= 360.01 && sols.indexOf(v) < 0) sols.push(v); });
+      sols.sort(function (p, q) { return p - q; });
+      /* graph */
+      var L = 40, Rr = 430, T = 18, B = 262, x0 = -90, x1 = 360, ym = fn === 'tan' ? 3.4 : 1.3;
+      var px = function (x) { return L + (x - x0) / (x1 - x0) * (Rr - L); }, py = function (y) { return (T + B) / 2 - y / ym * (B - T) / 2; };
+      var s = '<rect x="' + px(0).toFixed(1) + '" y="' + T + '" width="' + (px(360) - px(0)).toFixed(1) + '" height="' + (B - T) + '" fill="' + CY + '" opacity="0.05"/>';
+      [-90, 0, 90, 180, 270, 360].forEach(function (x) { s += line([px(x), T], [px(x), B], '#1f1f1f', 1) + txt(px(x), B + 16, (x < 0 ? M + (-x) : x) + '°', GR, 10.5); });
+      (fn === 'tan' ? [-3, -2, -1, 1, 2, 3] : [-1, 1]).forEach(function (y) { s += line([L, py(y)], [Rr, py(y)], '#1f1f1f', 1) + txt(L - 6, py(y) + 4, String(y).replace('-', M), GR, 10.5, 'end'); });
+      s += line([L, py(0)], [Rr, py(0)], GR, 1.2) + line([px(0), T], [px(0), B], GR, 1.2);
+      if (fn === 'tan') [-90, 90, 270].forEach(function (x) { s += line([px(x), T], [px(x), B], '#555', 1, '3 4'); });
+      var seg = [], out = '';
+      function flush() { if (seg.length > 1) out += '<polyline points="' + seg.join(' ') + '" fill="none" stroke="#9a9a9a" stroke-width="2"/>'; seg = []; }
+      for (var i = 0; i <= 900; i++) { var x = x0 + (x1 - x0) * i / 900, y = fn === 'sin' ? Math.sin(x * R) : fn === 'cos' ? Math.cos(x * R) : Math.tan(x * R); if (!isFinite(y) || Math.abs(y) > ym) { flush(); continue; } seg.push(px(x).toFixed(1) + ',' + py(y).toFixed(1)); }
+      flush(); s += out;
+      s += line([L, py(k)], [Rr, py(k)], GO, 1.6, '6 4') + txt(Rr - 2, py(k) + (k > 0 ? 16 : -8), 'y = ' + fmtNum(k), GO, 11, 'end');
+      if (fn === 'sin') s += line([px(90), T], [px(90), B], GN, 1.6, '4 3') + txt(px(90) + 4, T + 10, 'mirror 90°', GN, 10.5, 'start');
+      if (fn === 'cos') s += line([px(180), T], [px(180), B], GN, 1.6, '4 3') + txt(px(180) + 4, T + 10, 'mirror 180°', GN, 10.5, 'start');
+      if (fn === 'tan') { var yy = Math.min(B - 8, py(k) + 22); s += line([px(a), yy], [px(a + 180), yy], GN, 1.6) + '<polygon points="' + px(a + 180).toFixed(1) + ',' + yy + ' ' + (px(a + 180) - 8).toFixed(1) + ',' + (yy - 4) + ' ' + (px(a + 180) - 8).toFixed(1) + ',' + (yy + 4) + '" fill="' + GN + '"/>' + txt((px(a) + px(a + 180)) / 2, yy + 14, '+180°', GN, 11); }
+      s += '<circle cx="' + px(a).toFixed(1) + '" cy="' + py(k).toFixed(1) + '" r="6.5" fill="none" stroke="' + CY + '" stroke-width="2.4"/>' + txt(px(a), py(k) - 12, 'α', CY, 13);
+      sols.forEach(function (v) { s += '<circle cx="' + px(v).toFixed(1) + '" cy="' + py(k).toFixed(1) + '" r="4.5" fill="' + W + '"/>' + line([px(v), py(k)], [px(v), py(0)], W, 1, '2 3'); });
+      /* unit circle */
+      var cx = 560, cy = 140, Rc = 84;
+      s += '<circle cx="' + cx + '" cy="' + cy + '" r="' + Rc + '" fill="none" stroke="#3a3a3a" stroke-width="1.4"/>' + line([cx - Rc - 10, cy], [cx + Rc + 10, cy], GR, 1) + line([cx, cy - Rc - 10], [cx, cy + Rc + 10], GR, 1);
+      var p1 = at(cx, cy, Rc, a * R), p2 = at(cx, cy, Rc, second * R);
+      if (fn === 'sin') s += line([cx - Rc - 6, p1[1]], [cx + Rc + 6, p1[1]], GO, 1.4, '5 4') + txt(cx, 38, 'same height', GO, 11);
+      if (fn === 'cos') s += line([p1[0], cy - Rc - 6], [p1[0], cy + Rc + 6], GO, 1.4, '5 4') + txt(cx, 38, 'same width', GO, 11);
+      if (fn === 'tan') s += line(p1, p2, GO, 1.4, '5 4') + txt(cx, 38, 'opposite point', GO, 11);
+      s += line([cx, cy], p1, CY, 2.2) + line([cx, cy], p2, GN, 2.2);
+      s += '<circle cx="' + p1[0].toFixed(1) + '" cy="' + p1[1].toFixed(1) + '" r="5.5" fill="' + CY + '"/><circle cx="' + p2[0].toFixed(1) + '" cy="' + p2[1].toFixed(1) + '" r="5.5" fill="' + GN + '"/>';
+      s += txt(cx, 20, 'unit circle', GR, 11) + txt(cx - Rc, cy + Rc + 28, 'α = ' + D(a), CY, 11, 'start') + txt(cx + Rc, cy + Rc + 28, D(second), GN, 11, 'end');
+      svg.innerHTML = s;
+      var why = fn === 'sin' ? 'sin is the <b>height</b>. Two points on the circle have this height: mirror images across the y-axis. The mirror of α is <b>180° ' + M + ' α</b>.'
+        : fn === 'cos' ? 'cos is the <b>width</b>. Two points have this width: mirror images across the x-axis, at α and ' + M + 'α. Going ' + M + 'α is the same as <b>360° ' + M + ' α</b>.'
+        : 'tan is height ÷ width. The <b>opposite point</b> (half a turn, <b>α + 180°</b>) flips both signs, so the ratio is the same.';
+      rd.innerHTML = '<span class="lw">calculator</span> <b>α = ' + fn + '⁻¹(' + fmtNum(k) + ') = ' + D(a) + '</b><br>' +
+        '<span class="lw">second</span> <b>' + rule + ' = ' + D(second) + '</b>' + (a < 0 ? '<br><span class="lw">α is negative, so add 360°:</span> <b>' + D(a) + ' + 360° = ' + D(a + 360) + '</b>' : '') +
+        (second > 360 ? '<br><span class="lw">over 360°, so subtract 360°:</span> <b>' + D(second - 360) + '</b>' : '') +
+        '<br><span class="lw">in 0° to 360°:</span> <b>x = ' + sols.map(D).join(', ') + '</b><br><span class="lw">' + why + '</span>';
+    }
+    fb.forEach(function (b) { b.addEventListener('click', function () { fn = b.getAttribute('data-f'); if (fn !== 'tan' && Math.abs(k) > 1) k = 0.5; setRange(); draw(); }); });
+    rg.addEventListener('input', function () { k = +rg.value; draw(); });
+    [].slice.call(box.querySelectorAll('.pre button')).forEach(function (b) { b.addEventListener('click', function () { var p = presets[+b.getAttribute('data-i')]; fn = p[1]; k = p[2]; setRange(); draw(); }); });
+    setRange(); draw();
+  }
   function init() {
     [].slice.call(document.querySelectorAll('.lab.unit')).forEach(unitLab);
     [].slice.call(document.querySelectorAll('.lab.wheel')).forEach(wheelLab);
     [].slice.call(document.querySelectorAll('.lab.stick')).forEach(stickLab);
     [].slice.call(document.querySelectorAll('.lab.graph')).forEach(graphLab);
     [].slice.call(document.querySelectorAll('.lab.sketch')).forEach(sketchLab);
+    [].slice.call(document.querySelectorAll('.lab.second')).forEach(secondLab);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   return { piStr: piStr, EX: EX, at: at, txt: txt, line: line, f: f, CY: CY, W: W, GR: GR, GO: GO, GN: GN };
