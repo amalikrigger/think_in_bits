@@ -265,11 +265,102 @@ window.TrigKit = (function () {
     tog.addEventListener('click', function () { rad = !rad; tog.setAttribute('aria-pressed', rad ? 'true' : 'false'); draw(); });
     draw();
   }
+  /* Sketch Steps Lab: <div class="lab sketch" data-kind="sc"></div> (sin and cos) or data-kind="tan".
+     Shows a random y = a·f(bx + c) + d and builds the sketch one step at a time, with the working for each step,
+     so students can do each step on paper first and then check it. "New equation" deals another one. */
+  function sketchLab(box) {
+    var kind = box.getAttribute('data-kind') === 'tan' ? 'tan' : 'sc', rad = false, step = 0, Q = null;
+    var STEPS = kind === 'sc' ?
+      ['Midline: draw y = d', 'Greatest and least: d + |a| and d − |a|', 'Period: 360° ÷ b (2π ÷ b)', 'Start: set the inside bx + c = 0', 'Quarter: period ÷ 4, then mark 5 x-values', 'Plot the 5 key points in the shape\'s order', 'Join them with a smooth wave'] :
+      ['Period: 180° ÷ b (π ÷ b)', 'Asymptotes: set the inside = 90°, then add the period', 'Centers: set the inside = 0°, halfway between asymptotes', 'Quarter: period ÷ 4; mark a + d to the right, −a + d to the left', 'Draw each branch up between the dashed lines'];
+    box.innerHTML = '<svg class="fig" viewBox="0 0 480 290" role="img" aria-label="Sketch built one step at a time"></svg>' +
+      '<div class="panel"><div class="eq" data-e style="font-family:var(--mono);font-size:clamp(16px,1.9vw,24px);color:var(--accent);font-weight:700"></div>' +
+      '<ol class="sk-steps" style="margin:0;padding-left:1.4em"></ol>' +
+      '<div class="read" data-r style="min-height:3.2em;font-size:clamp(12px,1.25vw,16px);line-height:1.5"></div>' +
+      '<div class="picks"><button type="button" data-a="back">← back</button><button type="button" data-a="next">next step →</button><button type="button" data-a="all">show all</button><button type="button" data-a="new">new equation</button><button type="button" class="toggle" aria-pressed="false">x in radians</button></div></div>';
+    var svg = box.querySelector('svg'), eq = box.querySelector('[data-e]'), ol = box.querySelector('.sk-steps'), rd = box.querySelector('[data-r]'), tog = box.querySelector('.toggle');
+    ol.innerHTML = STEPS.map(function (s) { return '<li style="font-size:clamp(12px,1.12vw,15px);line-height:1.35;margin:0">' + s.replace(/−/g, M) + '</li>'; }).join('');
+    var lis = [].slice.call(ol.children);
+    function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+    function U(deg) {
+      if (!rad) return fmtNum(deg) + '°';
+      if (Math.abs(deg) < 1e-9) return '0';
+      var t = Math.round(deg * 2); var g = gcd(t, 360), n = t / g, dd = 360 / g, sg = n < 0 ? M : '', an = Math.abs(n);
+      return sg + (an === 1 ? '' : an) + 'π' + (dd === 1 ? '' : '/' + dd);
+    }
+    function deal() {
+      var fn = kind === 'tan' ? 'tan' : pick(['sin', 'cos']), b = pick([1, 2, 3, 0.5, 2]), x0 = pick([0, 0, -30, 30, -45, 45, 60, -60]);
+      if (b === 3) x0 = pick([0, -30, 30, 10, -10]);
+      if (b === 0.5) x0 = pick([0, -60, 60, 90, -90]);
+      var a = kind === 'tan' ? pick([1, 1, 2, -1, 3]) : pick([1, 2, 3, 4, -2, -3]), d = pick([0, 0, 1, 2, -1, 3]);
+      if (kind === 'tan' && b === 2) x0 = pick([0, -45, 45, 90]);
+      Q = { fn: fn, a: a, b: b, c: -b * x0, d: d, x0: x0 };
+    }
+    function eqStr() {
+      var a = Q.a, b = Q.b, c = Q.c, d = Q.d;
+      var sa = a === 1 ? '' : a === -1 ? M : fmtNum(a) + ' ';
+      var sb = b === 1 ? 'x' : b === 0.5 ? '½x' : fmtNum(b) + 'x';
+      var cc = rad ? U(Math.abs(c)) : Math.abs(c) + '°';
+      var inner = c === 0 ? sb : '(' + sb + (c > 0 ? ' + ' : ' ' + M + ' ') + cc + ')';
+      return 'y = ' + sa + Q.fn + (c === 0 ? ' ' : '') + inner + (d === 0 ? '' : (d > 0 ? ' + ' : ' ' + M + ' ') + Math.abs(d));
+    }
+    function inside() { var sb = Q.b === 1 ? 'x' : Q.b === 0.5 ? '½x' : fmtNum(Q.b) + 'x'; return Q.c === 0 ? sb : sb + (Q.c > 0 ? ' + ' : ' ' + M + ' ') + (rad ? U(Math.abs(Q.c)) : Math.abs(Q.c) + '°'); }
+    function draw() {
+      var a = Q.a, b = Q.b, d = Q.d, fn = Q.fn, per = (fn === 'tan' ? 180 : 360) / b, q = per / 4, x0 = Q.x0;
+      var xa, xb, ylo, yhi;
+      if (kind === 'sc') { xa = x0 - q / 2; xb = x0 + per + q / 2; ylo = Math.min(d - Math.abs(a), 0) - 1; yhi = Math.max(d + Math.abs(a), 0) + 1; }
+      else { xa = x0 - per / 2 - q / 3; xb = x0 + 1.5 * per + q / 3; var sp = Math.abs(a) * 2.6; ylo = Math.min(d - sp, -1); yhi = Math.max(d + sp, 1); }
+      var L = 40, Rr = 470, T = 14, B = 252;
+      var px = function (x) { return L + (x - xa) / (xb - xa) * (Rr - L); }, py = function (y) { return B - (y - ylo) / (yhi - ylo) * (B - T); };
+      var s = '', cap = [];
+      var ys = yhi - ylo > 12 ? 2 : 1;
+      for (var g = Math.ceil(ylo); g <= Math.floor(yhi); g++) if (g && g % ys === 0) { s += line([L, py(g)], [Rr, py(g)], '#1f1f1f', 1) + txt(L - 6, py(g) + 4, String(g).replace('-', M), GR, 10.5, 'end'); }
+      s += line([L, py(0)], [Rr, py(0)], GR, 1.2);
+      if (xa < 0 && xb > 0) s += line([px(0), T], [px(0), B], GR, 1.2);
+      s += txt(Rr - 2, py(0) - 6, 'x', GR, 11, 'end');
+      var keyX = [0, 1, 2, 3, 4].map(function (k) { return x0 + k * q; });
+      function lab(x, y, t, col) { return txt(px(x), y, t, col || GR, 10.5); }
+      if (kind === 'sc') {
+        var hi = d + Math.abs(a), lo = d - Math.abs(a);
+        var pat = fn === 'sin' ? [0, 1, 0, -1, 0] : [1, 0, -1, 0, 1];
+        var yk = pat.map(function (p) { return d + (a < 0 ? -p : p) * Math.abs(a); });
+        if (step >= 1) { s += line([L, py(d)], [Rr, py(d)], GO, 1.4, '5 4') + txt(Rr - 2, py(d) - 5, 'y = ' + String(d).replace('-', M), GO, 10.5, 'end'); cap.push('<span class="lw">midline</span> <b>y = ' + fmtNum(d) + '</b>'); }
+        if (step >= 2) { s += line([L, py(hi)], [Rr, py(hi)], GN, 1.1, '2 4') + line([L, py(lo)], [Rr, py(lo)], GN, 1.1, '2 4'); cap.push('<span class="lw">greatest</span> <b>' + fmtNum(d) + ' + ' + Math.abs(a) + ' = ' + fmtNum(hi) + '</b>  <span class="lw">least</span> <b>' + fmtNum(d) + ' ' + M + ' ' + Math.abs(a) + ' = ' + fmtNum(lo) + '</b>'); }
+        if (step >= 3) cap.push('<span class="lw">period</span> <b>' + (rad ? '2π' : '360°') + ' ÷ ' + (b === 0.5 ? '½' : b) + ' = ' + U(per) + '</b>');
+        if (step >= 4) { s += line([px(x0), T], [px(x0), B], CY, 1.2, '3 3'); cap.push('<span class="lw">start</span> <b>' + inside() + ' = 0 → x = ' + U(x0) + '</b>'); }
+        if (step >= 5) { keyX.forEach(function (x, k) { if (k) s += line([px(x), T], [px(x), B], '#3a3a3a', 1); s += lab(x, py(0) + 15, U(x)); }); cap.push('<span class="lw">quarter</span> <b>' + U(per) + ' ÷ 4 = ' + U(q) + '</b> <span class="lw">→ x =</span> <b>' + keyX.map(U).join(', ') + '</b>'); }
+        if (step >= 6) { keyX.forEach(function (x, k) { s += '<circle cx="' + px(x).toFixed(1) + '" cy="' + py(yk[k]).toFixed(1) + '" r="5" fill="' + CY + '"/>'; }); cap.push('<span class="lw">' + fn + (a < 0 ? ' flipped (a < 0)' : '') + ':</span> <b>' + yk.map(function (y) { return y === hi ? 'top' : y === lo ? 'bottom' : 'mid'; }).join(', ') + '</b>'); }
+        if (step >= 7) { var pts = []; for (var i = 0; i <= 200; i++) { var x = x0 + per * i / 200; pts.push(px(x).toFixed(1) + ',' + py(a * F(fn, b * x + Q.c) + d).toFixed(1)); } s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + CY + '" stroke-width="2.6"/>'; }
+      } else {
+        var asy = [x0 - per / 2, x0 + per / 2, x0 + 1.5 * per], cen = [x0, x0 + per];
+        if (step >= 1) cap.push('<span class="lw">period</span> <b>' + (rad ? 'π' : '180°') + ' ÷ ' + (b === 0.5 ? '½' : b) + ' = ' + U(per) + '</b>');
+        if (step >= 2) { asy.forEach(function (x) { s += line([px(x), T], [px(x), B], GO, 1.5, '5 4') + lab(x, B + 14, U(x), GO); }); cap.push('<span class="lw">asymptotes</span> <b>' + inside() + ' = ' + (rad ? 'π/2' : '90°') + ' → x = ' + U(asy[1]) + '</b><span class="lw">, ± period:</span> <b>' + U(asy[0]) + ', ' + U(asy[2]) + '</b>'); }
+        if (step >= 3) { cen.forEach(function (x) { s += '<circle cx="' + px(x).toFixed(1) + '" cy="' + py(d).toFixed(1) + '" r="5" fill="' + CY + '"/>' + lab(x, py(0) + 15, U(x)); }); cap.push('<span class="lw">centers</span> <b>' + inside() + ' = 0 → x = ' + U(x0) + '</b><span class="lw">, then</span> <b>' + U(x0 + per) + '</b><span class="lw">; height d =</span> <b>' + fmtNum(d) + '</b>'); }
+        if (step >= 4) { cen.forEach(function (x) { s += '<circle cx="' + px(x + q).toFixed(1) + '" cy="' + py(d + a).toFixed(1) + '" r="4.5" fill="' + GN + '"/>' + '<circle cx="' + px(x - q).toFixed(1) + '" cy="' + py(d - a).toFixed(1) + '" r="4.5" fill="' + GN + '"/>'; }); cap.push('<span class="lw">quarter</span> <b>' + U(per) + ' ÷ 4 = ' + U(q) + '</b><span class="lw">: right of center y =</span> <b>' + fmtNum(d + a) + '</b><span class="lw">, left y =</span> <b>' + fmtNum(d - a) + '</b>'); }
+        if (step >= 5) { cen.forEach(function (xc) { var pts = []; for (var i = 1; i < 200; i++) { var x = xc - per / 2 + per * i / 200, y = a * F('tan', b * x + Q.c) + d; if (y < ylo - 0.2 || y > yhi + 0.2) continue; pts.push(px(x).toFixed(1) + ',' + py(y).toFixed(1)); } s += '<polyline points="' + pts.join(' ') + '" fill="none" stroke="' + CY + '" stroke-width="2.6"/>'; }); }
+      }
+      svg.innerHTML = s;
+      eq.textContent = eqStr();
+      lis.forEach(function (li, i) { li.style.color = i < step ? 'var(--accent)' : i === step ? 'var(--text)' : 'var(--text-2)'; li.style.fontWeight = i === step ? '700' : '400'; });
+      rd.innerHTML = step === 0 ? '<span class="lw">Do step 1 on paper, then press next step to check.</span>' : cap.slice(-2).join('<br>') + (step === STEPS.length ? '<br><span class="lw">Done. Press new equation for another.</span>' : '');
+    }
+    function F(k, xd) { var t = xd * Math.PI / 180; return k === 'sin' ? Math.sin(t) : k === 'cos' ? Math.cos(t) : Math.tan(t); }
+    box.querySelector('.picks').addEventListener('click', function (e) {
+      var t = e.target.closest('button'); if (!t || t === tog) return; var act = t.getAttribute('data-a');
+      if (act === 'next') step = Math.min(STEPS.length, step + 1); else if (act === 'back') step = Math.max(0, step - 1); else if (act === 'all') step = STEPS.length; else if (act === 'new') { deal(); step = 0; }
+      draw();
+    });
+    tog.addEventListener('click', function () { rad = !rad; tog.setAttribute('aria-pressed', rad ? 'true' : 'false'); draw(); });
+    var pre = box.getAttribute('data-q');
+    if (pre) { var v = pre.split(',').map(Number); Q = { fn: kind === 'tan' ? 'tan' : (v[4] ? 'cos' : 'sin'), a: v[0], b: v[1], x0: v[2], c: -v[1] * v[2], d: v[3] }; } else deal();
+    draw();
+  }
   function init() {
     [].slice.call(document.querySelectorAll('.lab.unit')).forEach(unitLab);
     [].slice.call(document.querySelectorAll('.lab.wheel')).forEach(wheelLab);
     [].slice.call(document.querySelectorAll('.lab.stick')).forEach(stickLab);
     [].slice.call(document.querySelectorAll('.lab.graph')).forEach(graphLab);
+    [].slice.call(document.querySelectorAll('.lab.sketch')).forEach(sketchLab);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init); else init();
   return { piStr: piStr, EX: EX, at: at, txt: txt, line: line, f: f, CY: CY, W: W, GR: GR, GO: GO, GN: GN };
