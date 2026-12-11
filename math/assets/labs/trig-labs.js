@@ -178,7 +178,7 @@ window.TrigKit = (function () {
   function graphLab(box) {
     var fn = box.getAttribute('data-fn') || 'sin';
     var presets = [['3 sin x', 'sin', 3, 1, 0, 0], ['cos 2x', 'cos', 1, 2, 0, 0], ['1 ' + M + ' cos 2x', 'cos', -1, 2, 0, 1],
-      ['2 + 3 sin ½x', 'sin', 3, 0.5, 0, 2], ['tan(x + 45°)', 'tan', 1, 1, 45, 0], ['reset', fn, 1, 1, 0, 0]];
+      ['2 + 3 sin ½x', 'sin', 3, 0.5, 0, 2], ['tan 2x', 'tan', 1, 2, 0, 0], ['tan(x + 45°)', 'tan', 1, 1, 45, 0], ['reset', fn, 1, 1, 0, 0]];
     box.innerHTML = '<svg class="fig" viewBox="0 0 480 270" role="img" aria-label="Graph of the original trig function dashed and the transformed function solid"></svg>' +
       '<div class="panel"><div class="picks" role="group" aria-label="Function">' +
       ['sin', 'cos', 'tan'].map(function (k) { return '<button type="button" data-f="' + k + '" aria-pressed="false">' + k + '</button>'; }).join('') + '</div>' +
@@ -219,6 +219,14 @@ window.TrigKit = (function () {
         flush();
         return out;
       }
+      /* one period shaded: from where the inside bx + c is 0 (moved into the window), for 360/b or 180/b degrees */
+      var per0 = (fn === 'tan' ? 180 : 360) / b, xs = ((-c / b) % per0 + per0) % per0, xe = Math.min(xs + per0, X1);
+      if (xe - xs > 1) { s += '<rect x="' + px(xs).toFixed(1) + '" y="' + py(YM) + '" width="' + (px(xe) - px(xs)).toFixed(1) + '" height="' + (py(-YM) - py(YM)) + '" fill="' + CY + '" opacity="0.09"/>';
+        s += txt((px(xs) + px(xe)) / 2, py(YM) + 12, 'one period = ' + fmtNum(per0) + '°', CY, 10.5); }
+      /* tan: asymptotes where the inside bx + c = 90° + 180°k */
+      var asy = [];
+      if (fn === 'tan') { for (var k = -8; k <= 16; k++) { var xa = (90 + 180 * k - c) / b; if (xa > 0.01 && xa < X1 - 0.01) asy.push(xa); } }
+      asy.forEach(function (xa) { s += line([px(xa), py(YM)], [px(xa), py(-YM)], GO, 1.4, '5 4'); });
       s += curve(function (x) { return F(fn, x); }, '#7a7a7a', 1.6, '5 4');
       if (fn !== 'tan') { s += line([L, py(d)], [Rr, py(d)], GO, 1.2, '3 4'); }
       s += curve(function (x) { return a * F(fn, b * x + c) + d; }, CY, 2.6);
@@ -243,6 +251,8 @@ window.TrigKit = (function () {
         lines.push('<span class="lw">greatest</span> <b>' + fmtNum(d + Math.abs(a)) + '</b>  <span class="lw">least</span> <b>' + fmtNum(d - Math.abs(a)) + '</b>  <span class="lw">midline</span> <b>y = ' + fmtNum(d) + '</b>');
       } else {
         lines.push('<span class="lw">period</span> <b>' + fmtNum(per) + '°' + (rad ? ' = ' + piStr(per) : '') + '</b>  <span class="lw">no greatest or least value</span>');
+        var inside = (b === 1 ? 'x' : b === 0.5 ? '½x' : fmtNum(b) + 'x') + (c === 0 ? '' : (c > 0 ? ' + ' : ' ' + M + ' ') + Math.abs(c) + '°');
+        lines.push('<span class="lw">asymptotes (dashed) where</span> <b>' + inside + ' = 90°, 270°, …</b> <span class="lw">→</span> <b>x = ' + (asy.length ? asy.slice(0, 4).map(function (v) { return fmtNum(v) + '°'; }).join(', ') : 'none here') + '</b>');
       }
       lines.push('<span class="lw">' + (words.length ? 'Compared with y = ' + fn + ' x: ' + words.join('; ') + '.' : 'This is y = ' + fn + ' x itself.') + '</span>');
       rd.innerHTML = lines.join('<br>');
