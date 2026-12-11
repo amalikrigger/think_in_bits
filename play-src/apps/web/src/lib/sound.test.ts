@@ -25,6 +25,11 @@ describe("musicSource", () => {
 });
 
 describe("builtInTrack", () => {
+  // The real bundled tracks (chosen 11 Dec 2026; see assets/music/CREDITS.md): every slot has one.
+  it("ships a built-in track for every music slot", () => {
+    for (const slot of ["lobby", "question", "podium"] as const) expect(builtInTrack(slot)).toMatch(/\.mp3/);
+  });
+
   it("finds a slot's bundled file by name", () => {
     const tracks = { "../assets/music/lobby.mp3": "/play/assets/lobby-abc.mp3", "../assets/music/podium.mp3": "/play/assets/podium-def.mp3" };
     expect(builtInTrack("lobby", tracks)).toBe("/play/assets/lobby-abc.mp3");

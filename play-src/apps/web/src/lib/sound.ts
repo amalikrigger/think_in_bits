@@ -60,8 +60,14 @@ export function useSound(
     const element = new Audio(src);
     element.loop = slot !== "podium";
     element.volume = 0.5;
-    // Browsers block autoplay until the teacher has clicked something; that's fine.
-    element.play().catch(() => undefined);
+    // Browsers block autoplay until the teacher has clicked something; that's fine. Some
+    // browsers (and jsdom) return nothing or throw instead of a promise: music must never
+    // break the projector, so every outcome is ignored.
+    try {
+      void element.play()?.catch(() => undefined);
+    } catch {
+      // No audio here: stay silent.
+    }
     audio.current = element;
   }, [code, phase, music, uploaded, soundOn, musicOn]);
 
