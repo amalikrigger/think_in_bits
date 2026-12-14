@@ -367,12 +367,12 @@ window.TrigKit = (function () {
       ['sin', 'cos', 'tan'].map(function (f) { return '<button type="button" data-f="' + f + '" aria-pressed="false">' + f + '</button>'; }).join('') + '</div>' +
       '<label><span data-eq></span></label><input type="range" aria-label="k">' +
       '<div class="picks pre" role="group" aria-label="Examples">' + presets.map(function (p, i) { return '<button type="button" data-i="' + i + '">' + p[0] + '</button>'; }).join('') + '<button type="button" class="sl-show" aria-pressed="false" style="border-color:var(--accent);color:var(--accent)">show the second answer</button></div>' +
-            '<div class="read" data-r style="font-size:clamp(12px,1.25vw,16px);line-height:1.55"></div></div>';
+            '<div class="read" data-r style="font-size:clamp(12px,1.12vw,15px);line-height:1.45"></div></div>';
     var svg = box.querySelector('svg'), rd = box.querySelector('[data-r]'), rg = box.querySelector('input[type=range]'), eqs = box.querySelector('[data-eq]'), shb = box.querySelector('.sl-show');
     var fb = [].slice.call(box.querySelectorAll('button[data-f]'));
     function setRange() { if (fn === 'tan') { rg.min = -3; rg.max = 3; rg.step = 0.05; } else { rg.min = -1; rg.max = 1; rg.step = 0.05; } rg.value = k; }
     function D(v) { return fmtNum(Math.round(v * 10) / 10) + '°'; }
-    function draw() {
+    function draw(anim) {
       fb.forEach(function (b) { b.setAttribute('aria-pressed', b.getAttribute('data-f') === fn ? 'true' : 'false'); });
       eqs.innerHTML = fn + ' x = <span class="cval">' + fmtNum(k) + '</span>';
       var R = Math.PI / 180, a, sols = [], second, rule;
@@ -396,7 +396,12 @@ window.TrigKit = (function () {
       s += line([L, py(k)], [Rr, py(k)], GO, 1.6, '6 4') + txt(Rr - 2, py(k) + (k > 0 ? 16 : -8), 'y = ' + fmtNum(k), GO, 11, 'end');
       if (fn === 'sin') s += line([px(90), T], [px(90), B], GN, 1.6, '4 3') + txt(px(90) + 4, T + 10, 'mirror 90°', GN, 10.5, 'start');
       if (fn === 'cos') s += line([px(180), T], [px(180), B], GN, 1.6, '4 3') + txt(px(180) + 4, T + 10, 'mirror 180°', GN, 10.5, 'start');
-      if (fn === 'tan') { var yy = Math.min(B - 8, py(k) + 22); s += line([px(a), yy], [px(a + 180), yy], GN, 1.6) + '<polygon points="' + px(a + 180).toFixed(1) + ',' + yy + ' ' + (px(a + 180) - 8).toFixed(1) + ',' + (yy - 4) + ' ' + (px(a + 180) - 8).toFixed(1) + ',' + (yy + 4) + '" fill="' + GN + '"/>' + txt((px(a) + px(a + 180)) / 2, yy + 14, '+180°', GN, 11); }
+      if (fn === 'tan' && shown) { var yy = Math.min(B - 8, py(k) + 22); s += line([px(a), yy], [px(a + 180), yy], GN, 1.6) + '<polygon points="' + px(a + 180).toFixed(1) + ',' + yy + ' ' + (px(a + 180) - 8).toFixed(1) + ',' + (yy - 4) + ' ' + (px(a + 180) - 8).toFixed(1) + ',' + (yy + 4) + '" fill="' + GN + '"/>' + txt((px(a) + px(a + 180)) / 2, yy + 14, '+180°', GN, 11); }
+      if (shown && fn !== 'tan') {
+        var mm = fn === 'sin' ? 90 : 180, dd = Math.abs(mm - a), yb = Math.min(B - 22, py(k) + 20);
+        s += line([px(a), yb], [px(second), yb], GN, 1.6) + line([px(a), yb - 5], [px(a), yb + 5], GN, 1.6) + line([px(second), yb - 5], [px(second), yb + 5], GN, 1.6) + line([px(mm), yb - 5], [px(mm), yb + 5], GN, 1.6);
+        s += txt((px(a) + px(mm)) / 2, yb + 14, D(dd), GN, 10.5) + txt((px(mm) + px(second)) / 2, yb + 14, D(dd), GN, 10.5);
+      }
       s += '<circle cx="' + px(a).toFixed(1) + '" cy="' + py(k).toFixed(1) + '" r="6.5" fill="none" stroke="' + CY + '" stroke-width="2.4"/>' + txt(px(a), py(k) - 12, 'α', CY, 13);
       if (shown) sols.forEach(function (v) { s += '<circle cx="' + px(v).toFixed(1) + '" cy="' + py(k).toFixed(1) + '" r="4.5" fill="' + W + '"/>' + line([px(v), py(k)], [px(v), py(0)], W, 1, '2 3'); });
       /* unit circle */
@@ -410,9 +415,22 @@ window.TrigKit = (function () {
       s += '<circle cx="' + p1[0].toFixed(1) + '" cy="' + p1[1].toFixed(1) + '" r="5.5" fill="' + CY + '"/>' + (shown ? '<circle cx="' + p2[0].toFixed(1) + '" cy="' + p2[1].toFixed(1) + '" r="5.5" fill="' + GN + '"/>' : '');
       s += txt(cx, 20, 'unit circle', GR, 11) + txt(cx - Rc, cy + Rc + 28, 'α = ' + D(a), CY, 11, 'start') + txt(cx + Rc, cy + Rc + 28, D(second), GN, 11, 'end');
       svg.innerHTML = s;
-      var why = fn === 'sin' ? 'sin is the <b>height</b>. Two points on the circle have this height: mirror images across the y-axis. The mirror of α is <b>180° ' + M + ' α</b>.'
-        : fn === 'cos' ? 'cos is the <b>width</b>. Two points have this width: mirror images across the x-axis, at α and ' + M + 'α. Going ' + M + 'α is the same as <b>360° ' + M + ' α</b>.'
-        : 'tan is height ÷ width. The <b>opposite point</b> (half a turn, <b>α + 180°</b>) flips both signs, so the ratio is the same.';
+      /* fly a ring from the calculator answer to its partner */
+      if (shown && anim && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        var fx1 = px(a), fx2 = px(second), fy = py(k), t0 = null;
+        svg.insertAdjacentHTML('beforeend', '<circle class="sl-fly" r="8" cx="' + fx1.toFixed(1) + '" cy="' + fy.toFixed(1) + '" fill="none" stroke="' + GN + '" stroke-width="3"/>');
+        var fly = svg.querySelector('.sl-fly');
+        requestAnimationFrame(function step(ts) {
+          if (!fly || !fly.parentNode) return;
+          if (t0 === null) t0 = ts;
+          var u = Math.min(1, (ts - t0) / 1000), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+          fly.setAttribute('cx', (fx1 + (fx2 - fx1) * e).toFixed(1)); fly.setAttribute('cy', (fy - 46 * Math.sin(Math.PI * e)).toFixed(1));
+          if (u < 1) requestAnimationFrame(step); else fly.parentNode.removeChild(fly);
+        });
+      }
+      var why = fn === 'sin' ? 'sin = <b>height</b>. Two points share it, mirrored at 90°: equal steps each side, so <b>180° ' + M + ' α</b>.'
+        : fn === 'cos' ? 'cos = <b>width</b>. Two points share it, mirrored at 180°: equal steps each side, so <b>360° ' + M + ' α</b>.'
+        : 'tan = height ÷ width. The <b>opposite point</b> (α + 180°) flips both signs, so the ratio is the same.';
       shb.setAttribute('aria-pressed', shown ? 'true' : 'false'); shb.textContent = shown ? 'hide the second answer' : 'show the second answer';
       if (!shown) { rd.innerHTML = '<span class="lw">calculator</span> <b>α = ' + fn + '⁻¹(' + fmtNum(k) + ') = ' + D(a) + '</b><br><span class="lw">Predict: where else does the line cross the curve between 0° and 360°? Then press “show the second answer”.</span>'; return; }
       rd.innerHTML = '<span class="lw">calculator</span> <b>α = ' + fn + '⁻¹(' + fmtNum(k) + ') = ' + D(a) + '</b><br>' +
@@ -422,7 +440,7 @@ window.TrigKit = (function () {
     }
     fb.forEach(function (b) { b.addEventListener('click', function () { fn = b.getAttribute('data-f'); if (fn !== 'tan' && Math.abs(k) > 1) k = 0.5; shown = false; setRange(); draw(); }); });
     rg.addEventListener('input', function () { k = +rg.value; draw(); });
-    shb.addEventListener('click', function () { shown = !shown; draw(); });
+    shb.addEventListener('click', function () { shown = !shown; draw(shown); });
     [].slice.call(box.querySelectorAll('.pre button[data-i]')).forEach(function (b) { b.addEventListener('click', function () { var p = presets[+b.getAttribute('data-i')]; fn = p[1]; k = p[2]; shown = false; setRange(); draw(); }); });
     setRange(); draw();
   }
