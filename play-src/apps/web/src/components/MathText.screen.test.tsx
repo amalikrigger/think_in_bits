@@ -27,3 +27,15 @@ describe("MathText safety options", () => {
     expect(await screen.findByText("Half is")).toBeInTheDocument();
   });
 });
+
+// Class, 14 and 17 Dec 2026: stems written "$\\cos 300^\\circ = $" showed their TeX source.
+// The quizzes now end the formula without a space ("... =$"); this is the form they render in.
+describe("MathText question stems", () => {
+  it.each(["$\\cos 300^\\circ =$", "$\\sin^{-1}\\left(\\frac{1}{2}\\right) =$ (no calculator)", "we let $u =$…"])("renders %s as math, not TeX source", async (stem) => {
+    await preloadMath();
+    const { container } = render(<MathText text={stem} />);
+    await vi.waitFor(() => expect(container.querySelector(".katex")).not.toBeNull());
+    expect(container.querySelector(".katex-html")?.textContent).not.toContain("\\");
+    expect(container.textContent).not.toContain("$");
+  });
+});
