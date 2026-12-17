@@ -4,6 +4,9 @@
 // Quizzes also mention money, so a dollar sign only delimits math the way Pandoc reads it:
 // an opening $ is followed by a non-space, a closing $ follows a non-space and is not
 // followed by a digit, and \$ is always a literal dollar sign. "Costs $3 and $12" stays text.
+// One exception: a span that is plainly TeX (a \command, ^, _, braces or =) is math even with
+// a space inside its edges, because quiz stems like "$\cos 300^\circ = $" end that way
+// (class, 14 and 17 Dec 2026). Money never contains those, so "$5 and $ 10" is still text.
 
 export type MathSegment = { math: boolean; text: string };
 
@@ -39,7 +42,6 @@ export function splitMath(source: string): MathSegment[] {
 
 /** Index of the $ closing a formula opened at `open`, or null when `open` is just a dollar sign. */
 function closingDollar(source: string, open: number): number | null {
-  if (!isVisible(source[open + 1])) return null;
   for (let i = open + 1; i < source.length; i++) {
     if (source[i] === "\\" && source[i + 1] === "$") {
       i++;
@@ -47,10 +49,14 @@ function closingDollar(source: string, open: number): number | null {
     }
     if (source[i] !== "$") continue;
     // The first unescaped $ decides: either it closes this formula, or this $ was money.
-    return isVisible(source[i - 1]) && !/[0-9]/.test(source[i + 1] ?? "") ? i : null;
+    if (/[0-9]/.test(source[i + 1] ?? "")) return null;
+    const tightEdges = isVisible(source[open + 1]) && isVisible(source[i - 1]);
+    return tightEdges || looksLikeTex(source.slice(open + 1, i)) ? i : null;
   }
   return null;
 }
+
+const looksLikeTex = (span: string): boolean => /\\[a-zA-Z]|[\^_{}=]/.test(span);
 
 const isVisible = (char: string | undefined): boolean => char !== undefined && !/\s/.test(char);
 

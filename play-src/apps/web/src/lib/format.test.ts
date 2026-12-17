@@ -55,6 +55,21 @@ describe("splitMath", () => {
     expect(hasMath("\\$x\\$")).toBe(false);
   });
 
+  // Class, 14 and 17 Dec 2026: "$\\cos 300^\\circ = $" showed as raw TeX on the projector,
+  // because the space before the closing $ made the money rule read it as text.
+  it("reads a formula that ends in a space, like a 'what is it equal to?' stem", () => {
+    expect(splitMath("$\\cos 300^\\circ = $")).toEqual([{ math: true, text: "\\cos 300^\\circ = " }]);
+    expect(splitMath("$\\tan 60^\\circ = $ ?").filter((s) => s.math).map((s) => s.text)).toEqual(["\\tan 60^\\circ = "]);
+    expect(splitMath("Find $ \\sin x$ here").filter((s) => s.math).map((s) => s.text)).toEqual([" \\sin x"]);
+    expect(splitMath("we let $u = $…").filter((s) => s.math).map((s) => s.text)).toEqual(["u = "]);
+  });
+
+  it("still reads spaced dollar signs around plain words as money", () => {
+    expect(hasMath("between $5 and $ 10")).toBe(false);
+    expect(hasMath("Pay $ 5 now, $ 6 later")).toBe(false);
+    expect(hasMath("$ $")).toBe(false);
+  });
+
   it("knows when KaTeX is needed at all, so plain quizzes never download it", () => {
     expect(hasMath("Which is a prime?")).toBe(false);
     expect(hasMath("costs $5")).toBe(false);

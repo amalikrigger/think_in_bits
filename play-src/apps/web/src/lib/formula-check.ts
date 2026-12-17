@@ -29,7 +29,13 @@ export function findFormulaProblems(quiz: Quiz, katex: Katex): QuizProblem[] {
 
   function check(text: string, where: string) {
     for (const segment of splitMath(text)) {
-      if (!segment.math) continue;
+      if (!segment.math) {
+        // A TeX command outside math reaches the screen as source, e.g. "What is \\sin 60^\\circ?"
+        // with no dollar signs (class, 14 and 17 Dec 2026: raw TeX on the projector).
+        const command = /\\[a-zA-Z]+/.exec(segment.text)?.[0];
+        if (command) problems.push({ where, message: `\`${command}\` would show as raw TeX, because it isn't inside a formula: put the math between dollar signs, like \`$\\sin 60^\\circ =$\`` });
+        continue;
+      }
       const reason = formulaError(segment.text, katex);
       if (reason !== null) problems.push({ where, message: `the formula \`${segment.text}\` has a typo (${reason})` });
     }
