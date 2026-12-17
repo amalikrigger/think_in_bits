@@ -446,60 +446,92 @@ window.TrigKit = (function () {
   }
   /* Multiple Angle Lab: <div class="lab multi"></div>
      Equations like sin 2x = 0.5 or cos(x + 30°) = −0.5 on 0° to 360°. Five stages, one press each:
-     0 graph and line (predict the number of crossings) · 1 crossings shown · 2 let u = the angle, widen the interval ·
-     3 solve for u · 4 go back to x (labels on the crossings). */
+     0 graph and line (predict the number of crossings) · 1 crossings shown · 2 let u = the angle, widen the interval
+     (a u ruler appears under the x axis; "watch u run" animates x and u together) · 3 solve for u (u on each crossing,
+     with α, the partner and every +360° written out) · 4 go back to x (x on each crossing). */
   function multiLab(box) {
     var P = [['sin 2x = 0.5', 'sin', 2, 0, 0.5], ['cos 2x = ' + M + '0.5', 'cos', 2, 0, -0.5], ['tan 2x = 1', 'tan', 2, 0, 1], ['sin 3x = 0.5', 'sin', 3, 0, 0.5],
       ['cos(x + 30°) = ' + M + '0.5', 'cos', 1, 30, -0.5], ['sin ½x = 0.5', 'sin', 0.5, 0, 0.5]];
-    var cur = P[0], stage = 0, XM = 360;
-    box.innerHTML = '<svg class="fig" viewBox="0 0 480 280" role="img" aria-label="Graph of the trig curve and the horizontal line, with the solutions marked"></svg>' +
+    var cur = P[0], stage = 0, XM = 360, ax = null, raf = 0;
+    box.innerHTML = '<svg class="fig" viewBox="0 0 480 312" role="img" aria-label="Graph of the trig curve and the horizontal line, with the solutions marked, and a ruler showing u under the x axis"></svg>' +
       '<div class="panel"><div class="eq" data-e></div>' +
       '<div class="picks pre" role="group" aria-label="Examples">' + P.map(function (p, i) { return '<button type="button" data-i="' + i + '" aria-pressed="false">' + p[0] + '</button>'; }).join('') + '</div>' +
-      '<div class="picks"><button type="button" data-a="back">← back</button><button type="button" data-a="next" style="border-color:var(--accent);color:var(--accent)">next step →</button></div>' +
+      '<div class="picks"><button type="button" data-a="back">← back</button><button type="button" data-a="next" style="border-color:var(--accent);color:var(--accent)">next step →</button><button type="button" data-a="play" style="border-color:' + GO + ';color:' + GO + '">▶ watch u run</button></div>' +
       '<div class="read" data-r></div></div>';
     var svg = box.querySelector('svg'), rd = box.querySelector('[data-r]'), eq = box.querySelector('[data-e]');
     var pb = [].slice.call(box.querySelectorAll('button[data-i]'));
-    function D(v) { return fmtNum(Math.round(v * 10) / 10) + '°'; }
+    function r1(v) { return Math.round(v * 10) / 10; }
+    function D(v) { return fmtNum(r1(v)) + '°'; }
     function F(k, d) { var t = d * Math.PI / 180; return k === 'sin' ? Math.sin(t) : k === 'cos' ? Math.cos(t) : Math.tan(t); }
     function draw() {
       var fn = cur[1], b = cur[2], c = cur[3], k = cur[4], R = Math.PI / 180;
       pb.forEach(function (x) { x.setAttribute('aria-pressed', P[+x.getAttribute('data-i')] === cur ? 'true' : 'false'); });
       var a = (fn === 'sin' ? Math.asin(k) : fn === 'cos' ? Math.acos(k) : Math.atan(k)) / R;
-      var bases = fn === 'sin' ? [a, 180 - a] : fn === 'cos' ? [a, 360 - a] : [a], per = fn === 'tan' ? 180 : 360;
+      var bases = (fn === 'sin' ? [a, 180 - a] : fn === 'cos' ? [a, 360 - a] : [a]).map(r1), per = fn === 'tan' ? 180 : 360;
       var lo = c, hi = b * XM + c, us = [];
-      bases.forEach(function (v) { for (var n = -4; n <= 8; n++) { var u = Math.round((v + per * n) * 10) / 10; if (u >= lo - 1e-6 && u <= hi + 1e-6 && us.indexOf(u) < 0) us.push(u); } });
+      bases.forEach(function (v) { for (var n = -4; n <= 8; n++) { var u = r1(v + per * n); if (u >= lo - 1e-6 && u <= hi + 1e-6 && us.indexOf(u) < 0) us.push(u); } });
       us.sort(function (p, q) { return p - q; });
       var xs = us.map(function (u) { return (u - c) / b; });
       var inner = (b === 1 ? 'x' : b === 0.5 ? '½x' : b + 'x') + (c === 0 ? '' : (c > 0 ? ' + ' : ' ' + M + ' ') + Math.abs(c) + '°');
       var back = c === 0 ? (b === 0.5 ? 'x = u × 2' : 'x = u ÷ ' + b) : 'x = u ' + (c > 0 ? M : '+') + ' ' + Math.abs(c) + '°' + (b === 1 ? '' : ', then ÷ ' + b);
-      var L = 40, Rr = 468, T = 16, B = 244, ym = fn === 'tan' ? 3.4 : 1.35;
+      var L = 40, Rr = 468, T = 16, B = 244, ym = fn === 'tan' ? 3.4 : 1.35, RY = 284;
       var px = function (x) { return L + x / XM * (Rr - L); }, py = function (y) { return (T + B) / 2 - y / ym * (B - T) / 2; };
       var s = '';
       [90, 180, 270, 360].forEach(function (x) { s += line([px(x), T], [px(x), B], '#1f1f1f', 1) + txt(px(x), B + 16, x + '°', GR, 10.5); });
       (fn === 'tan' ? [-3, -2, -1, 1, 2, 3] : [-1, 1]).forEach(function (y) { s += line([L, py(y)], [Rr, py(y)], '#1f1f1f', 1) + txt(L - 6, py(y) + 4, String(y).replace('-', M), GR, 10.5, 'end'); });
-      s += line([L, py(0)], [Rr, py(0)], GR, 1.2) + line([L, T], [L, B], GR, 1.2) + txt(L - 6, B + 16, '0°', GR, 10.5, 'end');
+      s += line([L, py(0)], [Rr, py(0)], GR, 1.2) + line([L, T], [L, B], GR, 1.2) + txt(L - 6, B + 16, 'x 0°', GR, 10.5, 'end');
       var seg = [], out = '';
       function flush() { if (seg.length > 1) out += '<polyline points="' + seg.join(' ') + '" fill="none" stroke="' + CY + '" stroke-width="2.4"/>'; seg = []; }
       for (var i = 0; i <= 1080; i++) { var x = XM * i / 1080, y = F(fn, b * x + c); if (!isFinite(y) || Math.abs(y) > ym) { flush(); continue; } seg.push(px(x).toFixed(1) + ',' + py(y).toFixed(1)); }
       flush(); s += out;
       s += line([L, py(k)], [Rr, py(k)], GO, 1.6, '6 4') + txt(Rr - 2, py(k) - 7, 'y = ' + fmtNum(k), GO, 11, 'end');
+      if (stage >= 2 || ax !== null) {
+        /* the u ruler: same positions as x, labelled with u = bx + c */
+        s += line([L, RY], [Rr, RY], GO, 2) + txt(L - 6, RY + 4, 'u', GO, 12, 'end');
+        [0, 90, 180, 270, 360].forEach(function (x) { s += line([px(x), RY - 4], [px(x), RY + 4], GO, 1.6) + txt(px(x), RY + 18, D(b * x + c), GO, 10.5); });
+      }
       if (stage >= 1) xs.forEach(function (x, i) {
         s += '<circle cx="' + px(x).toFixed(1) + '" cy="' + py(k).toFixed(1) + '" r="5" fill="' + W + '"/>';
-        if (stage >= 4) s += line([px(x), py(k)], [px(x), py(0)], W, 1, '2 3') + txt(px(x), py(k) + (k > 0 ? -11 : 19), D(x), GN, xs.length > 4 ? 9.5 : 11);
+        var fs = xs.length > 4 ? 9.5 : 11, ly = py(k) + (k > 0 ? -11 : 19);
+        if (stage === 3) s += txt(px(x), ly, D(us[i]), GO, fs);
+        if (stage >= 4) s += line([px(x), py(k)], [px(x), py(0)], W, 1, '2 3') + txt(px(x), ly, D(x), GN, fs);
       });
+      if (ax !== null) {
+        var yv = F(fn, b * ax + c);
+        s += line([px(ax), T], [px(ax), RY], W, 1, '3 3');
+        if (isFinite(yv) && Math.abs(yv) <= ym) s += '<circle cx="' + px(ax).toFixed(1) + '" cy="' + py(yv).toFixed(1) + '" r="6" fill="' + GO + '"/>';
+        s += '<circle cx="' + px(ax).toFixed(1) + '" cy="' + RY + '" r="5" fill="' + GO + '"/>';
+      }
       svg.innerHTML = s;
       eq.textContent = 'Solve ' + cur[0] + '   for 0° ≤ x ≤ 360°';
       var lines = [];
-      if (stage === 0) lines.push('<span class="lw">Predict: how many times does the line cross the curve between 0° and 360°? Then press next step.</span>');
+      if (ax !== null) lines.push('<b style="color:' + GO + '">x = ' + Math.round(ax) + '°, so u = ' + inner + ' = ' + D(b * Math.round(ax) + c) + '</b>');
+      if (stage === 0 && ax === null) lines.push('<span class="lw">Predict: how many times does the line cross the curve between 0° and 360°? Then press next step.</span>');
       if (stage >= 1) lines.push('<b>' + xs.length + ' crossing' + (xs.length === 1 ? '' : 's') + '</b><span class="lw">, so ' + xs.length + ' solution' + (xs.length === 1 ? '' : 's') + '.</span>');
       if (stage >= 2) lines.push('<span class="lw">1. Let</span> <b>u = ' + inner + '</b><span class="lw">. 2. Widen: x from 0° to 360°, so u from</span> <b>' + D(lo) + ' to ' + D(hi) + '</b>');
+      if (stage === 2 && ax === null) lines.push('<span class="lw">Read the gold u ruler under the axis: at every point u = ' + inner + '. ' +
+        (b > 1 ? 'u runs ' + b + ' times as fast as x, so it goes round ' + b + ' times and there are ' + b + ' times as many answers.' : b < 1 ? 'u runs half as fast as x, so it only goes half way round.' : 'u starts ' + Math.abs(c) + '° ahead of x, so its window slides along.') + ' Press ▶ watch u run.</span>');
       if (stage >= 3) lines.push('<span class="lw">3. Solve ' + fn + ' u = ' + fmtNum(k) + ':</span> <b>u = ' + us.map(D).join(', ') + '</b>');
+      if (stage === 3) {
+        var extra = us.filter(function (u) { return bases.indexOf(u) < 0; });
+        var nxt = Math.min.apply(null, bases.map(function (v) { var u = v; while (u <= hi + 1e-6) u += per; return r1(u); }));
+        lines.push('<span class="lw">How: calculator α = ' + D(a) + '. ' + (fn === 'sin' ? 'Partner 180° ' + M + ' α = ' + D(180 - a) + '. ' : fn === 'cos' ? 'Partner 360° ' + M + ' α = ' + D(360 - a) + '. ' : 'tan repeats every 180°. ') +
+          (extra.length ? 'u goes up to ' + D(hi) + ', so keep adding ' + per + '°: ' + extra.map(D).join(', ') + '. ' : 'u only goes up to ' + D(hi) + ', so nothing more fits. ') + 'Next would be ' + D(nxt) + ': past ' + D(hi) + ', stop.</span>');
+      }
       if (stage >= 4) lines.push('<span class="lw">4. Go back, ' + back + ':</span> <b>x = ' + xs.map(D).join(', ') + '</b>');
       rd.innerHTML = lines.join('<br>');
     }
-    pb.forEach(function (x) { x.addEventListener('click', function () { cur = P[+x.getAttribute('data-i')]; stage = 0; draw(); }); });
-    box.querySelector('[data-a="next"]').addEventListener('click', function () { stage = Math.min(4, stage + 1); draw(); });
-    box.querySelector('[data-a="back"]').addEventListener('click', function () { stage = Math.max(0, stage - 1); draw(); });
+    function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; ax = null; }
+    function play() {
+      stop(); if (stage < 2) stage = 2;
+      var t0 = null, dur = 6000;
+      function step(t) { if (t0 === null) t0 = t; var p = Math.min(1, (t - t0) / dur); ax = 360 * p; draw(); if (p < 1) raf = requestAnimationFrame(step); else raf = 0; }
+      raf = requestAnimationFrame(step);
+    }
+    pb.forEach(function (x) { x.addEventListener('click', function () { stop(); cur = P[+x.getAttribute('data-i')]; stage = 0; draw(); }); });
+    box.querySelector('[data-a="next"]').addEventListener('click', function () { stop(); stage = Math.min(4, stage + 1); draw(); });
+    box.querySelector('[data-a="back"]').addEventListener('click', function () { stop(); stage = Math.max(0, stage - 1); draw(); });
+    box.querySelector('[data-a="play"]').addEventListener('click', play);
     draw();
   }
   function init() {

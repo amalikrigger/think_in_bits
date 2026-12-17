@@ -130,10 +130,10 @@
       <ol class="small">
         <li><b>Substitute.</b> Let \(u\) be the whole angle: \(u = 2x\), or \(u = x + 30^\circ\).</li>
         <li><b>Widen the interval.</b> Do to the interval exactly what you did to \(x\).</li>
-        <li><b>Solve for \(u\)</b> with the Session 3 rules. Keep <b>every</b> \(u\) in the new interval.</li>
+        <li><b>Solve for \(u\)</b> the Session 3 way: calculator \(\alpha\), then its partner (sin \(180^\circ - \alpha\), cos \(360^\circ - \alpha\), tan \(\alpha + 180^\circ\)), then keep adding \(360^\circ\) until you pass the end of the \(u\) interval.</li>
         <li><b>Go back to \(x\).</b> Undo the substitution. Check the count against your sketch.</li>
       </ol>
-      <p class="small">Why widen? \(2x\) runs twice as fast as \(x\). When \(x\) has gone once round, \(2x\) has gone round <b>twice</b>, so there are twice as many answers to collect.</p>
+      
     </div></div>
     <div><div class="card">
       <table class="ev rule"><tr><th>Equation</th><th>Let \(u =\)</th><th>\(0^\circ \le x \le 360^\circ\) becomes</th></tr>
@@ -141,6 +141,7 @@
         <tr><td>\(\cos(x + 30^\circ) = k\)</td><td>\(x + 30^\circ\)</td><td>\(30^\circ \le u \le 390^\circ\)</td></tr>
         <tr><td>\(\tan \tfrac{1}{2}x = k\)</td><td>\(\tfrac{1}{2}x\)</td><td>\(0^\circ \le u \le 180^\circ\)</td></tr></table>
       <div class="check" tabindex="0"><div class="math small">Your turn: for \(\sin 3x = k\) with \(0^\circ \le x \le 360^\circ\), what is the interval for \(u\)?</div><div class="ans"><div class="math small">\(u = 3x\), so multiply both ends by 3</div><div class="math small result">\(0^\circ \le u \le 1080^\circ\)</div></div></div>
+      <div class="check" tabindex="0"><div class="small"><b>Why does this work?</b> Tap.</div><div class="ans"><p class="small">Your calculator and the Session 3 rules only solve \(\sin(\text{angle}) = k\). Calling the whole angle \(u\) turns a new problem into one you already know. Widening matters because \(2x\) runs twice as fast as \(x\): when \(x\) goes once round, \(u\) goes round <b>twice</b>, so there are twice as many answers. Going back turns each \(u\) into the \(x\) the question asks for. The same four steps work for \(3x\), \(\tfrac{1}{2}x\), \(x + 30^\circ\) and, after the break, harder equations.</p></div></div>
     </div></div>
   </div>
 </section>
@@ -155,7 +156,7 @@
       <div class="check" tabindex="0"><div class="math small">Step 2: widen. \(x\) runs from \(0^\circ\) to \(360^\circ\). What does \(u\) run from?</div><div class="ans"><div class="math small">\(u = 2x\): double both ends</div><div class="math small result">\(0^\circ \le u \le 720^\circ\)</div></div></div>
     </div></div>
     <div><div class="card">
-      <div class="check" tabindex="0"><div class="math small">Step 3: solve \(\sin u = 0.5\) for \(0^\circ \le u \le 720^\circ\).</div><div class="ans"><div class="math small">\(\alpha = 30^\circ\); \(180^\circ - 30^\circ = 150^\circ\); then \(+360^\circ\) to each</div><div class="math small result">\(u = 30^\circ,\ 150^\circ,\ 390^\circ,\ 510^\circ\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">Step 3: solve \(\sin u = 0.5\) for \(0^\circ \le u \le 720^\circ\).</div><div class="ans"><div class="math small">\(\alpha = 30^\circ\); partner \(180^\circ - 30^\circ = 150^\circ\)</div><div class="math small">\(u\) goes up to \(720^\circ\), so add \(360^\circ\): \(390^\circ,\ 510^\circ\). Next, \(750^\circ\), is too big.</div><div class="math small result">\(u = 30^\circ,\ 150^\circ,\ 390^\circ,\ 510^\circ\)</div></div></div>
       <div class="check" tabindex="0"><div class="math small">Step 4: go back to \(x\).</div><div class="ans"><div class="math small">\(x = u \div 2\)</div><div class="math small result">\(x = 15^\circ,\ 75^\circ,\ 195^\circ,\ 255^\circ\)</div></div></div>
       <p class="small">Four answers, and the sketch showed four crossings. ✓</p>
     </div></div>
@@ -223,14 +224,14 @@
   <h2>Solve each one. State the interval for \(u\) first.</h2>
   <div class="cols" style="margin-top:0.4vh">
     <div><div class="card">
-      <div class="check" tabindex="0"><div class="math small">1. \(\tan 2x = 1\) for \(0^\circ \le x \le 360^\circ\)</div><div class="ans"><div class="math small">\(0^\circ \le u \le 720^\circ\): \(u = 45^\circ, 225^\circ, 405^\circ, 585^\circ\)</div><div class="math small result">\(x = 22.5^\circ,\ 112.5^\circ,\ 202.5^\circ,\ 292.5^\circ\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">1. \(\tan 2x = 1\) for \(0^\circ \le x \le 360^\circ\)</div><div class="ans"><div class="math small">\(0^\circ \le u \le 720^\circ\). \(\alpha = 45^\circ\); tan adds \(180^\circ\) each time: \(u = 45^\circ, 225^\circ, 405^\circ, 585^\circ\)</div><div class="math small result">\(x = 22.5^\circ,\ 112.5^\circ,\ 202.5^\circ,\ 292.5^\circ\)</div></div></div>
       <div class="check" tabindex="0"><div class="math small">2. \(\cos 2x = 0.5\) for \(0^\circ \le x \le 180^\circ\)</div><div class="ans"><div class="math small">\(0^\circ \le u \le 360^\circ\): \(u = 60^\circ, 300^\circ\)</div><div class="math small result">\(x = 30^\circ,\ 150^\circ\)</div></div></div>
       <div class="check" tabindex="0"><div class="math small">3. \(\sin(x - 20^\circ) = 0.5\) for \(0^\circ \le x \le 360^\circ\)</div><div class="ans"><div class="math small">\(-20^\circ \le u \le 340^\circ\): \(u = 30^\circ, 150^\circ\); \(x = u + 20^\circ\)</div><div class="math small result">\(x = 50^\circ,\ 170^\circ\)</div></div></div>
     </div></div>
     <div><div class="card">
-      <div class="check" tabindex="0"><div class="math small">4. \(2\cos 3x = 1\) for \(0^\circ \le x \le 180^\circ\)</div><div class="ans"><div class="math small">\(\cos 3x = 0.5\); \(0^\circ \le u \le 540^\circ\): \(u = 60^\circ, 300^\circ, 420^\circ\)</div><div class="math small result">\(x = 20^\circ,\ 100^\circ,\ 140^\circ\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">4. \(2\cos 3x = 1\) for \(0^\circ \le x \le 180^\circ\)</div><div class="ans"><div class="math small">\(\cos 3x = 0.5\); \(u = 3x\): \(0^\circ \le u \le 540^\circ\)</div><div class="math small">\(\alpha = 60^\circ\), partner \(300^\circ\), \(+360^\circ\): \(420^\circ\)</div><div class="math small result">\(x = 20^\circ,\ 100^\circ,\ 140^\circ\)</div></div></div>
       <div class="check" tabindex="0"><div class="math small">5. \(\sin \tfrac{1}{2}x = 0.5\) for \(0^\circ \le x \le 360^\circ\)</div><div class="ans"><div class="math small">\(0^\circ \le u \le 180^\circ\): \(u = 30^\circ, 150^\circ\); \(x = 2u\)</div><div class="math small result">\(x = 60^\circ,\ 300^\circ\)</div></div></div>
-      <div class="check" tabindex="0"><div class="math small">6. Stretch: \(\sin 2x = 0.5\) for \(-180^\circ \le x \le 180^\circ\)</div><div class="ans"><div class="math small">\(-360^\circ \le u \le 360^\circ\): \(u = -330^\circ, -210^\circ, 30^\circ, 150^\circ\)</div><div class="math small result">\(x = -165^\circ,\ -105^\circ,\ 15^\circ,\ 75^\circ\)</div></div></div>
+      <div class="check" tabindex="0"><div class="math small">6. \(\sin 2x = 0.5\) for \(-180^\circ \le x \le 180^\circ\)</div><div class="ans"><div class="math small">\(-360^\circ \le u \le 360^\circ\); \(\alpha = 30^\circ\), partner \(150^\circ\)</div><div class="math small">Go <b>down</b> \(360^\circ\): \(-330^\circ,\ -210^\circ\)</div><div class="math small result">\(x = -165^\circ,\ -105^\circ,\ 15^\circ,\ 75^\circ\)</div></div></div>
     </div></div>
   </div>
 </section>
